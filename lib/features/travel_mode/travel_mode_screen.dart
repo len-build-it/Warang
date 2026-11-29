@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../app/app.dart';
 import '../../app/app_state.dart';
+import '../../app/device_providers.dart';
 import '../../app/shell/you_sheet.dart';
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
@@ -19,6 +20,7 @@ import '../../core/place_categories.dart';
 import '../../data/files/photo_store.dart';
 import '../../data/places/place_book.dart';
 import '../../data/repository.dart';
+import '../directions/directions_controller.dart';
 import '../map/warang_map.dart';
 import '../maya/maya_companion.dart';
 import '../places/place_picker_sheet.dart';
@@ -51,6 +53,16 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
   /// A place chosen from map search (FEAT-004 F1).
   BookPlace? _markedPlace;
 
+  /// Directions state owned alongside [_markedPlace] (FEAT-005).
+  late final DirectionsController _directions = DirectionsController(
+    readLocation: () => ref.read(locationReaderProvider)(),
+    readRouteSource: () => ref.read(routeSourceProvider),
+  );
+
+  /// Exposed for widget tests verifying directions state.
+  @visibleForTesting
+  DirectionsController get directionsController => _directions;
+
   /// A place chosen from placement search (FEAT-004 F2); cleared if the user
   /// pans away before confirming.
   BookPlace? _pendingPlacementPlace;
@@ -76,6 +88,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
   @override
   void dispose() {
     _creditTimer?.cancel();
+    _directions.dispose();
     _moving.dispose();
     super.dispose();
   }
@@ -168,7 +181,15 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
     ref.read(selectedMomentProvider.notifier).select(pinned[next], focus: true);
   }
 
+  void _clearMarkedPlaceAndDirections() {
+    _directions.clear();
+    if (_markedPlace != null) {
+      setState(() => _markedPlace = null);
+    }
+  }
+
   void _startPlacement(Moment moment) {
+    _directions.clear();
     setState(() {
       _markedPlace = null;
       _pendingPlacementPlace = null;
@@ -230,6 +251,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
       showNearbyWhenEmpty: false,
     );
     if (!mounted || picked is! BookPlacePick) return;
+    _directions.clear();
     setState(() => _markedPlace = picked.place);
     _mapKey.currentState?.moveToPlace(picked.place.latLng, zoom: 16);
   }
@@ -382,12 +404,13 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                 tileStore: ref.watch(mapTileStoreProvider),
                 photoStore: photoStore,
                 onMomentTap: selectionNotifier.select,
-                onMapTap: selected != null || _markedPlace != null
+                onMapTap:
+                    selected != null ||
+                        _markedPlace != null ||
+                        _directions.state.isActive
                     ? () {
                         if (selected != null) selectionNotifier.clear();
-                        if (_markedPlace != null) {
-                          setState(() => _markedPlace = null);
-                        }
+                        _clearMarkedPlaceAndDirections();
                       }
                     : null,
                 dimmed: selected != null,
@@ -395,7 +418,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                 landingId: _landingId,
                 moving: _moving,
                 markedPlace: _markedPlace,
-                onClearMarkedPlace: () => setState(() => _markedPlace = null),
+                onClearMarkedPlace: _clearMarkedPlaceAndDirections,
                 onUserPan: () {
                   if (_pendingPlacementPlace != null) {
                     setState(() => _pendingPlacementPlace = null);

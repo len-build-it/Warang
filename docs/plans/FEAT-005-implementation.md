@@ -118,18 +118,18 @@ Checkpoint message: `feat(directions): route source, OSRM client, and straight-l
 ## Phase 3: Directions state
 
 Requirements: REQ-002, REQ-007, REQ-009, REQ-010, REQ-011
-State: Awaiting approval
+State: Complete
 
 ### Tasks
 
-- [ ] A directions controller owned by `TravelModeScreen` next to `_markedPlace`, with states: idle, locating, routing, shown (road), shown (fallback with reason), no location, already here.
-- [ ] Reads the location once with `locationReaderProvider`; never sends a request when it returns null or when the straight-line distance is under 50 m.
-- [ ] Each request carries a generation number; a result from an older generation is dropped (REQ-011).
-- [ ] Clearing the marked place, closing the card, or tapping the map resets to idle.
+- [x] A directions controller owned by `TravelModeScreen` next to `_markedPlace`, with states: idle, locating, routing, shown (road), shown (fallback with reason), no location, already here.
+- [x] Reads the location once with `locationReaderProvider`; never sends a request when it returns null or when the straight-line distance is under 50 m.
+- [x] Each request carries a generation number; a result from an older generation is dropped (REQ-011).
+- [x] Clearing the marked place, closing the card, or tapping the map resets to idle.
 
 ### Verification
 
-- [ ] Tests with fake location and route sources cover every state and REQ-002, REQ-009, REQ-010, and REQ-011 exactly as written in the spec.
+- [x] Tests with fake location and route sources cover every state and REQ-002, REQ-009, REQ-010, and REQ-011 exactly as written in the spec.
 
 ### Review and checkpoint
 
