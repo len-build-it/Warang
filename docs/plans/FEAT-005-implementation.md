@@ -138,21 +138,21 @@ Checkpoint message: `feat(directions): directions state on the travel map`
 ## Phase 4: Map line and directions card
 
 Requirements: REQ-001, REQ-004, REQ-005, REQ-007, REQ-012, REQ-013
-State: Awaiting approval
+State: Complete (awaiting Len's visual review stop)
 
 ### Tasks
 
-- [ ] Directions control on `_placeMarker` in `lib/features/map/warang_map.dart`, 48 dp, tooltip "Directions", new `directions` glyph only if the icon font already has one; otherwise reuse the closest existing glyph and note it in `HANDOFF.md`.
-- [ ] `PolylineLayer` above tiles and below markers, styled per spec D-3, solid for roads and dashed for the fallback.
-- [ ] Camera fit to the route bounds with padding that clears the card and the top pill, using the FEAT-003 map spring or a jump under reduced motion.
-- [ ] `lib/features/directions/directions_card.dart`: clay card with the Walk/Drive toggle, distance (`formatting.dart` style: metres under 1 km, one decimal km above), "about N min" or "about N h M min", source line, Try again, and close.
-- [ ] About screen privacy text adds the routing service and what it receives.
-- [ ] Add directions screens to `tool/ux_screenshots_test.dart`: road route, fallback, no location, both themes, text scale 1.0 and 2.0.
+- [x] Directions control on `_placeMarker` in `lib/features/map/warang_map.dart`, 48 dp, tooltip "Directions", new `directions` glyph only if the icon font already has one; otherwise reuse the closest existing glyph and note it in `HANDOFF.md`.
+- [x] `PolylineLayer` above tiles and below markers, styled per spec D-3, solid for roads and dashed for the fallback.
+- [x] Camera fit to the route bounds with padding that clears the card and the top pill, using the FEAT-003 map spring or a jump under reduced motion.
+- [x] `lib/features/directions/directions_card.dart`: clay card with the Walk/Drive toggle, distance (`formatting.dart` style: metres under 1 km, one decimal km above), "about N min" or "about N h M min", source line, Try again, and close.
+- [x] About screen privacy text adds the routing service and what it receives.
+- [x] Add directions screens to `tool/ux_screenshots_test.dart`: road route, fallback, no location, both themes, text scale 1.0 and 2.0.
 
 ### Verification
 
-- [ ] Widget tests for REQ-001, REQ-004, REQ-005, REQ-007, and REQ-012.
-- [ ] Visual gate output checked against REQ-013; every clip or overlap fixed before the stop.
+- [x] Widget tests for REQ-001, REQ-004, REQ-005, REQ-007, and REQ-012.
+- [x] Visual gate output checked against REQ-013; every clip or overlap fixed before the stop.
 - [ ] **Planned stop:** send Len the directions screenshots in both themes and wait for approval; record his words and time in `HANDOFF.md`.
 
 ### Review and checkpoint

@@ -70,7 +70,12 @@ class AboutScreen extends StatelessWidget {
                 child: Text(
                   'Places and map © OpenStreetMap contributors.\n'
                   'Place data is available under the ODbL '
-                  '(openstreetmap.org/copyright), built with tool/place_book.',
+                  '(openstreetmap.org/copyright), built with tool/place_book.\n\n'
+                  'When you tap Directions, Warang sends only your start '
+                  'coordinate, destination coordinate, and travel mode '
+                  '(Walk or Drive) to FOSSGIS OSRM (routing.openstreetmap.de). '
+                  'No moments, photos, place names, or device identifiers '
+                  'are sent.',
                   textAlign: TextAlign.center,
                   style: WarangType.meta.copyWith(color: neutrals.inkFaint),
                 ),

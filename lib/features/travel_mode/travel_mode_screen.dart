@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../app/app.dart';
@@ -20,7 +21,9 @@ import '../../core/place_categories.dart';
 import '../../data/files/photo_store.dart';
 import '../../data/places/place_book.dart';
 import '../../data/repository.dart';
+import '../directions/directions_card.dart';
 import '../directions/directions_controller.dart';
+import '../directions/route_source.dart';
 import '../map/warang_map.dart';
 import '../maya/maya_companion.dart';
 import '../places/place_picker_sheet.dart';
@@ -42,7 +45,9 @@ class TravelModeScreen extends ConsumerStatefulWidget {
 class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
   final _mapKey = GlobalKey<WarangMapSurfaceState>();
   final _cardKey = GlobalKey();
+  final _directionsCardKey = GlobalKey();
   final _moving = ValueNotifier<bool>(false);
+  RouteResult? _lastFittedRoute;
 
   /// The selection and screen size the open card last made room for.
   ({MomentSelection selection, Size size})? _revealed;
@@ -75,9 +80,36 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
   @override
   void initState() {
     super.initState();
+    _directions.addListener(_onDirectionsChanged);
     _creditTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) setState(() => _creditOpen = false);
     });
+  }
+
+  void _onDirectionsChanged() {
+    if (!mounted) return;
+    setState(() {});
+    final route = _directions.state.route;
+    if (route == null) {
+      _lastFittedRoute = null;
+      return;
+    }
+    if (!identical(route, _lastFittedRoute)) {
+      _lastFittedRoute = route;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final topInset = MediaQuery.paddingOf(context).top;
+        final topPad = math.max(topInset, 12.0) + 80.0;
+        final navHeight = WarangLayout.navigationHeight(context);
+        final cardBox =
+            _directionsCardKey.currentContext?.findRenderObject() as RenderBox?;
+        final bottomPad = (cardBox?.size.height ?? 180.0) + navHeight + 28.0;
+        _mapKey.currentState?.fitRouteBounds(
+          route.points,
+          padding: EdgeInsets.fromLTRB(36, topPad, 36, bottomPad),
+        );
+      });
+    }
   }
 
   void _toggleCredit() {
@@ -88,6 +120,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
   @override
   void dispose() {
     _creditTimer?.cancel();
+    _directions.removeListener(_onDirectionsChanged);
     _directions.dispose();
     _moving.dispose();
     super.dispose();
@@ -419,6 +452,10 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                 moving: _moving,
                 markedPlace: _markedPlace,
                 onClearMarkedPlace: _clearMarkedPlaceAndDirections,
+                onDirections: _markedPlace == null
+                    ? null
+                    : () => unawaited(_directions.request(_markedPlace!)),
+                route: _directions.state.route,
                 onUserPan: () {
                   if (_pendingPlacementPlace != null) {
                     setState(() => _pendingPlacementPlace = null);
@@ -490,35 +527,55 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                 ),
               ),
             ] else if (selected == null) ...[
-              Positioned(
-                left: 16,
-                right: 16,
-                // High enough to clear the map buttons and the capture
-                // button at any width.
-                bottom: navHeight + 54,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedSwitcher(
-                      duration: WarangMotion.fade,
-                      child: _creditOpen
-                          ? const _MapCredit()
-                          : const SizedBox.shrink(),
-                    ),
-                    const SizedBox(height: 12),
-                    // A short screen, such as landscape, has room for one
-                    // of them, so the hint waits for the credit to fold.
-                    if (moments.isEmpty && (!_creditOpen || size.height >= 500))
-                      const Center(
-                        child: WarangSpeechBubble(
-                          text: 'Tap the camera to drop your first pin',
-                          persistent: true,
-                        ),
+              if (!_directions.state.isActive)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  // High enough to clear the map buttons and the capture
+                  // button at any width.
+                  bottom: navHeight + 54,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AnimatedSwitcher(
+                        duration: WarangMotion.fade,
+                        child: _creditOpen
+                            ? const _MapCredit()
+                            : const SizedBox.shrink(),
                       ),
-                  ],
+                      const SizedBox(height: 12),
+                      // A short screen, such as landscape, has room for one
+                      // of them, so the hint waits for the credit to fold.
+                      if (moments.isEmpty &&
+                          (!_creditOpen || size.height >= 500))
+                        const Center(
+                          child: WarangSpeechBubble(
+                            text: 'Tap the camera to drop your first pin',
+                            persistent: true,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+              if (_directions.state.isActive)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: navHeight + 12,
+                  child: KeyedSubtree(
+                    key: _directionsCardKey,
+                    child: DirectionsCard(
+                      state: _directions.state,
+                      onModeChanged: (mode) =>
+                          unawaited(_directions.switchMode(mode)),
+                      onRetry: () => unawaited(_directions.retry()),
+                      onOpenLocationSettings: () =>
+                          unawaited(Geolocator.openLocationSettings()),
+                      onClose: _directions.clear,
+                    ),
+                  ),
+                ),
               // Each 48 touch target is 4 wider all round than its 40 disc,
               // which sits 16 from the edge and 16 above the dock.
               Positioned(

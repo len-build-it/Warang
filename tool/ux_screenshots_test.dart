@@ -30,7 +30,11 @@ import 'package:warang/data/places/place_book.dart';
 import 'package:warang/data/places/place_book_installer.dart';
 import 'package:warang/data/repository.dart';
 import 'package:warang/features/capture/capture_screen.dart';
+import 'package:warang/features/directions/directions_card.dart';
+import 'package:warang/features/directions/directions_controller.dart';
+import 'package:warang/features/directions/route_source.dart';
 import 'package:warang/features/map/map_tile_store.dart';
+import 'package:warang/features/map/warang_map.dart';
 import 'package:warang/features/places/place_picker_sheet.dart';
 import 'package:warang/features/search/search_tab_screen.dart';
 
@@ -650,6 +654,141 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Coffee connoisseur, Cafe'));
       await shot(tester, '29_stamp_page_$theme');
+    });
+
+    testWidgets('render FEAT-005 directions screens ($theme)', (tester) async {
+      phone(tester);
+      final dark = brightness == Brightness.dark;
+      final palette = dark ? MapPalette.dark : MapPalette.light;
+      const airport = BookPlace(
+        osmRef: 'node/kalibo-airport',
+        name: 'Kalibo International Airport',
+        category: 'transit',
+        latitude: 11.6794,
+        longitude: 122.3762,
+        town: 'Kalibo',
+        province: 'Aklan',
+      );
+      const roadPoints = [
+        LatLng(11.7109, 122.3652),
+        LatLng(11.7010, 122.3680),
+        LatLng(11.6900, 122.3720),
+        LatLng(11.6794, 122.3762),
+      ];
+      const roadRoute = RouteResult(
+        points: roadPoints,
+        metres: 2430,
+        seconds: 1860,
+        isStraightLine: false,
+      );
+      const fallbackRoute = RouteResult(
+        points: [LatLng(11.7109, 122.3652), LatLng(11.6794, 122.3762)],
+        metres: 3700,
+        seconds: null,
+        isStraightLine: true,
+      );
+
+      Widget directionsScene(DirectionsState state, {RouteResult? route}) {
+        return Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              WarangMapSurface(
+                moments: const [],
+                selectedId: null,
+                palette: palette,
+                dark: dark,
+                tileStore: tileStore,
+                onMomentTap: (_) {},
+                markedPlace: airport,
+                onClearMarkedPlace: () {},
+                onDirections: () {},
+                route: route,
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 24,
+                child: DirectionsCard(
+                  state: state,
+                  onModeChanged: (_) {},
+                  onRetry: () {},
+                  onOpenLocationSettings: () {},
+                  onClose: () {},
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        host(
+          directionsScene(
+            const DirectionsState(
+              status: DirectionsStatus.road,
+              mode: TravelMode.walk,
+              place: airport,
+              route: roadRoute,
+            ),
+            route: roadRoute,
+          ),
+          brightness,
+        ),
+      );
+      await settle(tester);
+      tester
+          .state<WarangMapSurfaceState>(find.byType(WarangMapSurface))
+          .fitRouteBounds(
+            roadPoints,
+            padding: const EdgeInsets.fromLTRB(36, 120, 36, 260),
+          );
+      await settle(tester);
+      await shot(tester, '30_directions_road_$theme');
+
+      await tester.pumpWidget(
+        host(
+          directionsScene(
+            const DirectionsState(
+              status: DirectionsStatus.fallback,
+              mode: TravelMode.drive,
+              place: airport,
+              route: fallbackRoute,
+              failureReason: RouteFailureReason.offline,
+            ),
+            route: fallbackRoute,
+          ),
+          brightness,
+        ),
+      );
+      await settle(tester);
+      tester
+          .state<WarangMapSurfaceState>(find.byType(WarangMapSurface))
+          .fitRouteBounds(
+            fallbackRoute.points,
+            padding: const EdgeInsets.fromLTRB(36, 120, 36, 280),
+          );
+      await settle(tester);
+      await shot(tester, '31_directions_fallback_$theme');
+
+      await tester.pumpWidget(
+        host(
+          directionsScene(
+            const DirectionsState(
+              status: DirectionsStatus.noLocation,
+              mode: TravelMode.walk,
+              place: airport,
+            ),
+          ),
+          brightness,
+        ),
+      );
+      await settle(tester);
+      tester
+          .state<WarangMapSurfaceState>(find.byType(WarangMapSurface))
+          .moveToCoordinate(airport.latitude, airport.longitude, 15);
+      await settle(tester);
+      await shot(tester, '32_directions_no_location_$theme');
     });
   }
 }

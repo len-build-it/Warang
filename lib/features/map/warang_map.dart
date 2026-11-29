@@ -15,6 +15,7 @@ import '../../core/models.dart';
 import '../../core/place_categories.dart';
 import '../../data/files/photo_store.dart';
 import '../../data/places/place_book.dart';
+import '../directions/route_source.dart';
 import 'map_tile_store.dart';
 
 class WarangMapSurface extends StatefulWidget {
@@ -36,6 +37,8 @@ class WarangMapSurface extends StatefulWidget {
     this.moving,
     this.markedPlace,
     this.onClearMarkedPlace,
+    this.onDirections,
+    this.route,
     this.onUserPan,
   });
 
@@ -73,6 +76,12 @@ class WarangMapSurface extends StatefulWidget {
   /// A place chosen from map search (FEAT-004 F1), shown as a stamp marker.
   final BookPlace? markedPlace;
   final VoidCallback? onClearMarkedPlace;
+
+  /// Called when the user taps Directions on the marked place (FEAT-005).
+  final VoidCallback? onDirections;
+
+  /// Active route polyline drawn above tiles and below markers (FEAT-005 D-3).
+  final RouteResult? route;
 
   /// Called when the user pans or zooms the map by gesture.
   final VoidCallback? onUserPan;
@@ -272,6 +281,21 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
                     : const TileDisplay.fadeIn(),
               ),
             ),
+            if (widget.route case final route? when route.points.length >= 2)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: route.points,
+                    strokeWidth: 5,
+                    color: WarangKeepsake.amber.fill,
+                    borderStrokeWidth: 1.5,
+                    borderColor: WarangNeutrals.of(context).boundary,
+                    pattern: route.isStraightLine
+                        ? StrokePattern.dashed(segments: const [10, 8])
+                        : const StrokePattern.solid(),
+                  ),
+                ],
+              ),
             MarkerLayer(
               markers: [
                 if (_position != null) _positionMarker(_position!),
@@ -480,6 +504,29 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     );
   }
 
+  /// Current visible geographic bounds of the map camera.
+  LatLngBounds get visibleBounds => _mapController.camera.visibleBounds;
+
+  /// Fits the camera to [points] with [padding], using the FEAT-003 map spring
+  /// or jumping under reduced motion (FEAT-005 REQ-004).
+  void fitRouteBounds(
+    List<LatLng> points, {
+    EdgeInsets padding = const EdgeInsets.all(48),
+  }) {
+    if (points.isEmpty) return;
+    if (points.length == 1) {
+      moveToPlace(points.first, zoom: 16);
+      return;
+    }
+    final bounds = LatLngBounds.fromPoints(points);
+    final fitted = CameraFit.bounds(
+      bounds: bounds,
+      padding: padding,
+      maxZoom: 17,
+    ).fit(_mapController.camera);
+    moveToPlace(fitted.center, zoom: fitted.zoom);
+  }
+
   Marker _placeMarker(BookPlace place) {
     final category =
         PlaceCategories.byKey(place.category) ?? PlaceCategories.town;
@@ -487,9 +534,13 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     final textScale = MediaQuery.textScalerOf(
       context,
     ).scale(1.0).clamp(1.0, 2.5);
+    final maxWidth = math.max(240.0, MediaQuery.sizeOf(context).width - 24.0);
     return Marker(
       point: place.latLng,
-      width: (260 * (1 + (textScale - 1) * 0.35)).clamp(260.0, 350.0),
+      width: math.min(
+        (296 * (1 + (textScale - 1) * 0.25)).clamp(296.0, 356.0),
+        maxWidth,
+      ),
       height: (_markedPlaceUncached ? 108.0 : 82.0) * textScale,
       alignment: Alignment.topCenter,
       child: Column(
@@ -527,6 +578,16 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
                     ],
                   ),
                 ),
+                if (widget.onDirections != null)
+                  IconButton(
+                    tooltip: 'Directions',
+                    onPressed: widget.onDirections,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    icon: const WarangIcon(WarangGlyphs.explore, size: 18),
+                  ),
                 IconButton(
                   tooltip: 'Close place marker',
                   onPressed: widget.onClearMarkedPlace,
