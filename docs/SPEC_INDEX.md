@@ -27,4 +27,7 @@ Updated: 2026-11-29T21:02:00+08:00
 | Audit report | AUDIT-001 | [docs/audits/AUDIT-001-code-quality-report.md](audits/AUDIT-001-code-quality-report.md) | Revision 2 (audits `7d6703f`) | Complete and re-verified by Gemini; 51 findings across 6 remediation batches (changes no app code) | - |
 | Evidence | AUDIT-001 | [docs/evidence/AUDIT-001-verification.md](evidence/AUDIT-001-verification.md) | - | Phases 0-4, revision 2 review, and Gemini re-verification recorded; physical-device checks remain with Len | - |
 | Plan | AUDIT-001 remediation | [docs/plans/AUDIT-001-remediation-implementation.md](plans/AUDIT-001-remediation-implementation.md) | 2 | Phases 1-6 complete; awaiting Independent verification | - |
+| Feature | FEAT-006 | [docs/features/FEAT-006-living-maya.md](features/FEAT-006-living-maya.md) | 1 | Approved - Phase 0 in progress | Extends FEAT-003 M1 and M3 |
+| Plan | FEAT-006 | [docs/plans/FEAT-006-implementation.md](plans/FEAT-006-implementation.md) | 1 | Approved - Phase 0 in progress | - |
+| Evidence | FEAT-006 | [docs/evidence/FEAT-006-verification.md](evidence/FEAT-006-verification.md) | - | Baseline recorded | - |
 | Handoff | - | [HANDOFF.md](../HANDOFF.md) | - | Current | - |

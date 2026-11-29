@@ -7,6 +7,7 @@ Feature: AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 
 
 ## Read first
 
+- [docs/features/FEAT-006-living-maya.md](docs/features/FEAT-006-living-maya.md) and [docs/plans/FEAT-006-implementation.md](docs/plans/FEAT-006-implementation.md) (approved; active on `feat/living-maya`)
 - [AGENTS.md](AGENTS.md), [GEMINI.md](GEMINI.md), and [CLAUDE.md](CLAUDE.md)
 - [docs/SPEC_INDEX.md](docs/SPEC_INDEX.md)
 - [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) (architecture; T17 keeps the tile cache in `sqflite`)
