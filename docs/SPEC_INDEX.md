@@ -27,4 +27,7 @@ Updated: 2026-11-29T21:02:00+08:00
 | Audit report | AUDIT-001 | [docs/audits/AUDIT-001-code-quality-report.md](audits/AUDIT-001-code-quality-report.md) | Revision 2 (audits `7d6703f`) | Complete and re-verified by Gemini; 51 findings across 6 remediation batches (changes no app code) | - |
 | Evidence | AUDIT-001 | [docs/evidence/AUDIT-001-verification.md](evidence/AUDIT-001-verification.md) | - | Phases 0-4, revision 2 review, and Gemini re-verification recorded; physical-device checks remain with Len | - |
 | Plan | AUDIT-001 remediation | [docs/plans/AUDIT-001-remediation-implementation.md](plans/AUDIT-001-remediation-implementation.md) | 2 | Phases 1-6 complete; awaiting Independent verification | - |
+| Feature | FEAT-005 | [docs/features/FEAT-005-directions-to-a-place.md](features/FEAT-005-directions-to-a-place.md) | 1 | Approved - Phase 0 in progress | Narrows IMPLEMENTATION_PLAN section 2 for online routing |
+| Plan | FEAT-005 | [docs/plans/FEAT-005-implementation.md](plans/FEAT-005-implementation.md) | 1 | Approved - Phase 0 in progress | - |
+| Evidence | FEAT-005 | [docs/evidence/FEAT-005-verification.md](evidence/FEAT-005-verification.md) | - | Baseline recorded | - |
 | Handoff | - | [HANDOFF.md](../HANDOFF.md) | - | Current | - |

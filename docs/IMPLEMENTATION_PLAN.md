@@ -95,6 +95,10 @@ These are settled decisions. If a task seems to require breaking one, **stop and
 > The "gamification" row is narrowed: private category stamps under the kindness rules of [FEAT-004](features/FEAT-004-places-search-stamps.md) are allowed; points, streaks, fog of war, leaderboards, and anything social stay rejected.
 > The `Moments.placeLabel` column is replaced by a `Places` table and `Moments.placeId` in schema 3, as FEAT-004 D-2 describes.
 
+> **Amendment (2026-11-29, FEAT-005).** Len approved online routing in the project thread on 2026-11-29 18:02 and 18:07 (Asia/Manila) ("road directions on the phone to save space can we only implement this as an online feature?" and decision card "Approve as written").
+> This narrows section 2 exactly as stated in [FEAT-005](features/FEAT-005-directions-to-a-place.md) "Relationship to existing documents": one route request may be sent to FOSSGIS OSRM (`routing.openstreetmap.de`) only on a Directions tap or mode change, carrying only start coordinate, end coordinate, travel mode, and the User-Agent header.
+> Every other part of section 2 stands: no geocoding, no network place search, no analytics, no sync, and a straight-line fallback when offline.
+
 ### Always do these
 
 - Every table gets `id` (UUID v4), `createdAt`, `updatedAt`, `deletedAt` (nullable), and `authorId`.
