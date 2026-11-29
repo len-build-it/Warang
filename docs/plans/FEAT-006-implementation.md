@@ -58,12 +58,12 @@ Checkpoint: `docs(plan): FEAT-006 phase 0 - documents and baseline`
 
 Requirements: REQ-001 (art)
 
-- [ ] Build `tool/maya/trace` that splits the source art into parts by colour and region and vectorises each part.
-- [ ] Parts: body, belly with "W", head, eyes (open, closed, happy, swirl), cheeks, beak (closed, open), left wing, right wing, tail, two feet, camera, and props (bag, postcard, binoculars, nightcap, party hat).
-- [ ] Paint the hidden areas under the wings and head once, by hand, in the source parts sheet.
-- [ ] Generate `lib/features/maya/rig/maya_paths.g.dart` with each part's paths, colours, and pivot; mark it generated.
-- [ ] Render a parts sheet PNG for the art stop.
-- [ ] If any Kabi code is adapted, add the CC BY 4.0 credit to a `NOTICE` file and the About screen.
+- [x] Build `tool/maya/trace` that splits the source art into parts by colour and region and vectorises each part.
+- [x] Parts: body, belly with "W", head, eyes (open, closed, happy, swirl), cheeks, beak (closed, open), left wing, right wing, tail, two feet, camera, and props (bag, postcard, binoculars, nightcap, party hat).
+- [x] Paint the hidden areas under the wings and head once, by hand, in the source parts sheet.
+- [x] Generate `lib/features/maya/rig/maya_paths.g.dart` with each part's paths, colours, and pivot; mark it generated.
+- [x] Render a parts sheet PNG for the art stop.
+- [x] If any Kabi code is adapted, add the CC BY 4.0 credit to a `NOTICE` file and the About screen. (None adapted; pure Dart tracer.)
 
 Verification: the generated file is deterministic (running the tool twice gives no diff); app size grows by less than 100 KB.
 Checkpoint: `feat(maya): FEAT-006 phase 1 - traced parts`
