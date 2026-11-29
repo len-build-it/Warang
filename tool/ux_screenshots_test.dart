@@ -121,9 +121,13 @@ void main() {
     ]);
     await _loadFont('WarangIcons', [p.join(fonts, 'WarangIcons.ttf')]);
     final material = _materialFontsDirectory();
-    await _loadFont('MaterialIcons', [
-      p.join(material, 'materialicons-regular.otf'),
-    ]);
+    // The SDK names this file MaterialIcons-Regular.otf; Windows matches it
+    // case-insensitively, Linux and macOS do not, so find it by name.
+    final icons = Directory(material).listSync().whereType<File>().firstWhere(
+      (file) =>
+          p.basename(file.path).toLowerCase() == 'materialicons-regular.otf',
+    );
+    await _loadFont('MaterialIcons', [icons.path]);
   });
 
   setUp(() async {
