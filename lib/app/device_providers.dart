@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../features/directions/osrm_route_source.dart';
+import '../features/directions/route_source.dart';
+
 /// Device adapters for the capture flow. Each is a plain function so tests
 /// can substitute a fake camera, permission answer, or location fix.
 
@@ -100,4 +103,11 @@ final locationReaderProvider = Provider<LocationReader>((ref) {
       return null;
     }
   };
+});
+
+/// Online road-routing source (FEAT-005 D-2), overridable in tests.
+final routeSourceProvider = Provider<RouteSource>((ref) {
+  final source = OsrmRouteSource();
+  ref.onDispose(source.dispose);
+  return source;
 });

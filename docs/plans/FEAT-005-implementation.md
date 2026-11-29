@@ -96,20 +96,20 @@ Checkpoint message: `docs(feat-005): routing service probe evidence`
 ## Phase 2: Routing core
 
 Requirements: REQ-002, REQ-003, REQ-006, REQ-007, REQ-008, REQ-011
-State: Awaiting approval
+State: Complete
 
 ### Tasks
 
-- [ ] `lib/features/directions/route_source.dart`: `TravelMode` (walk, drive), `RouteResult` (points, metres, seconds, `isStraightLine`), `RouteFailure` (offline, timeout, rateLimited, service, noRoute), and the abstract `RouteSource`.
-- [ ] `lib/features/directions/osrm_route_source.dart`: builds the D-1 URL, sets only the User-Agent, uses a 10 s connect and response timeout, maps HTTP and OSRM codes to `RouteFailure`, and enforces a minimum one-second gap between requests.
-- [ ] `lib/features/directions/polyline.dart`: `decodePolyline6`.
-- [ ] `lib/features/directions/straight_line.dart`: `straightLine(start, end)` returning a two-point `RouteResult` with `isStraightLine: true` and the `Distance` metres.
-- [ ] `routeSourceProvider` in `lib/app/device_providers.dart`, overridable in tests like `locationReaderProvider`.
+- [x] `lib/features/directions/route_source.dart`: `TravelMode` (walk, drive), `RouteResult` (points, metres, seconds, `isStraightLine`), `RouteFailure` (offline, timeout, rateLimited, service, noRoute), and the abstract `RouteSource`.
+- [x] `lib/features/directions/osrm_route_source.dart`: builds the D-1 URL, sets only the User-Agent, uses a 10 s connect and response timeout, maps HTTP and OSRM codes to `RouteFailure`, and enforces a minimum one-second gap between requests.
+- [x] `lib/features/directions/polyline.dart`: `decodePolyline6`.
+- [x] `lib/features/directions/straight_line.dart`: `straightLine(start, end)` returning a two-point `RouteResult` with `isStraightLine: true` and the `Distance` metres.
+- [x] `routeSourceProvider` in `lib/app/device_providers.dart`, overridable in tests like `locationReaderProvider`.
 
 ### Verification
 
-- [ ] Unit tests: polyline decoding against the Phase 1 sample; URL and headers for both modes match REQ-003 exactly; 200, `NoRoute`, 429, 500, socket error, and timeout each map to the right result or failure, using a local `HttpServer`.
-- [ ] A test shows a second request within one second waits rather than being sent at once.
+- [x] Unit tests: polyline decoding against the Phase 1 sample; URL and headers for both modes match REQ-003 exactly; 200, `NoRoute`, 429, 500, socket error, and timeout each map to the right result or failure, using a local `HttpServer`.
+- [x] A test shows a second request within one second waits rather than being sent at once.
 
 ### Review and checkpoint
 
