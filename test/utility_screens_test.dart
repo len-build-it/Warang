@@ -230,7 +230,7 @@ void main() {
       final trackingStore = _TrackingMapTileStore(
         databasePath: sqflite.inMemoryDatabasePath,
       );
-      addTearDown(trackingStore.close);
+      addTearDown(() => tester.runAsync(trackingStore.close));
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -276,7 +276,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Clear map areas'));
       await tester.pump();
-      await tester.runAsync(() => trackingStore.cleared.future);
+      for (var i = 0; i < 200 && !trackingStore.cleared.isCompleted; i++) {
+        await tester.runAsync(() => Future<void>(() {}));
+        await tester.pump();
+      }
+      expect(trackingStore.cleared.isCompleted, isTrue);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
@@ -386,8 +390,9 @@ void main() {
       final createButton = find.widgetWithText(WarangButton, 'Create');
       expect(createButton, findsOneWidget);
       await tester.tap(createButton);
-      for (var i = 0; i < 20 && !created.isCompleted; i++) {
-        await tester.pump(const Duration(milliseconds: 20));
+      for (var i = 0; i < 200 && !created.isCompleted; i++) {
+        await tester.runAsync(() => Future<void>(() {}));
+        await tester.pump();
       }
       await tester.pump();
       // Animate SnackBar entrance

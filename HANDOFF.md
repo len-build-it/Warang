@@ -1,9 +1,9 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-27T23:47:00+08:00
-State: AUDIT-001 remediation Phases 1-5 complete and pushed, Phase 6 WIP committed and pushed with flutter test pending; AUDIT-001 Phases 0-4 complete and report revision 2 re-verified by Gemini (51 findings, 0 app files changed); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
-Feature: AUDIT-001 remediation (plan revision 2, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
+Updated: 2026-11-29T21:02:00+08:00
+State: AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); AUDIT-001 Phases 0-4 complete and report revision 2 re-verified by Gemini (51 findings, 0 app files changed); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
+Feature: AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
 ## Read first
 
@@ -43,6 +43,13 @@ Reread these files and inspect actual Git status before acting; prior chat memor
 | AUDIT-001 remediation D-1 (delete `WarangToggle`, amend FEAT-003 C11 to revision 2, keep `MayaPose.footTap`) | Plan revision 2 | 2026-11-26T23:32:00+08:00 Claude Code decision card: "Delete it and amend FEAT-003" |
 | AUDIT-001 remediation D-2 and D-3 as recommended | Plan revision 2 | 2026-11-26T23:32:00+08:00 Claude Code decision card: "Yes, as recommended" |
 | AUDIT-001 remediation Phase 6 WIP commit and GitHub push | Phase 6 WIP on `master` | 2026-11-27T23:45:13+08:00 chat: "stop the tests, need you to commit the changes to the master branch and push it to github for now" |
+| FEAT-005 L-1 online routing | Spec revision 1 | 2026-11-29T18:02:00+08:00 project thread: "road directions on the phone to save space can we only implement this as an online feature?" |
+| FEAT-005 feature spec and plan (no Google Maps button) | Revision 1 | 2026-11-29T18:07:00+08:00 project-thread decision card: "Approve as written" |
+| FEAT-006 Q-1 option A (Flutter rig, no Rive) | Spec revision 1 | 2026-11-29T20:25:00+08:00 project-thread decision card: "Flutter rig, Kabi-style" |
+| FEAT-006 Q-3 mascot name Gala | Spec revision 1 | 2026-11-29T20:27:00+08:00 project-thread decision card: "Gala" |
+| FEAT-006 feature spec and plan | Revision 1 | 2026-11-29T20:27:00+08:00 project-thread decision card: "Approve as written" on "Approve the FEAT-006 living Gala spec and build plan?" |
+| FEAT-007 feature spec and plan, decisions T-1 to T-5 and P-1, P-2 as recommended | Revision 1 | 2026-11-29T20:30:41+08:00 project-thread decision card: "Approve as recommended" on "Approve the Gala tour spec and plan with the recommended decisions?" |
+| Gemini implements FEAT-005 and FEAT-006 | - | 2026-11-29T20:28:28+08:00 project chat: "Implementing those will be handled by gemini, can you create the handoff for it." |
 
 Allowed phases (AUDIT-001 remediation): Phases 1-6 of plan revision 2 continuously without approval stops, with every gate passing in every phase, then stop before Independent verification; never push and never add a dependency.
 This approval replaces directive 3 ("mandatory hard stops") in `AGENTS.md` for this plan only.
@@ -51,6 +58,10 @@ Allowed phases (AUDIT-001, complete): Phases 0-4 continuously without hard stops
 
 Allowed phases (FEAT-002, complete): Phases 1-4 continuously without hard stops (Len's instruction, 2026-11-21), with every gate passing in every phase.
 Allowed phases (FEAT-003): Phases 1-10 continuously, with every gate passing, and one stop after Phase 6 for Len's visual review (plan P-1).
+Allowed phases (FEAT-005): Phases 0-5 of plan revision 1 continuously, with every gate passing, stopping only at the Phase 1 service stop (if needed) and after Phase 4 for Len's visual review, then stop before Independent verification; never push and never add a dependency.
+Allowed phases (FEAT-006): Phases 0-7 of plan revision 1 continuously, with every gate passing, stopping after Phase 1 (art), Phase 2 (parity), and Phase 5 (feel) for Len's review; never push and never add an app dependency.
+Allowed phases (FEAT-007): all phases of plan revision 1 continuously, with every gate passing, stopping after Phase 5 for Len's visual review; never push, never add a dependency, permission, or database column.
+These replace the per-phase hard stop in `GEMINI.md` for these three plans only.
 Allowed phases (FEAT-004): Phases 0-8 continuously, with every gate passing, stopping only at the Phase 1 size budget (if exceeded after the P-1 reductions) and after Phase 6 for Len's visual review.
 
 ## Progress and working tree
@@ -79,7 +90,7 @@ Top five AUDIT-001 findings to fix first (revision 2): `AUD-001` (release APKs o
 Preserve the existing untracked paths: `.agents/skills/*`, `.agents/templates/`, `.claude/`, `CLAUDE.md`, `docs/evidence/FEAT-001/claude-review/`, `releases/`, and `scripts/`.
 AUDIT-001 remediation plan revision 1 was drafted on 2026-11-24 and reviewed by Claude Code on 2026-11-26; revision 2 fixes the review findings (tile database upgrade for the new last-access column, no chunked place book copy, FEAT-003 C11 amendment, toggle test range 289-326, About version test, probe-source step, sourced execution mode).
 AUDIT-001 remediation Phase 1 complete in `fix(android): AUDIT-001 phase 1 - release manifest, gradle, and version` (`36138c8`); Phase 2 complete in `fix(map): AUDIT-001 phase 2 - tile cache, surface state, and location helper` (`1330e50`); Phase 3 complete in `perf(media): AUDIT-001 phase 3 - off-isolate media, place book, and image hygiene` (`4d5dfad`); Phase 4 complete in `fix(data): AUDIT-001 phase 4 - transactions, save guards, and state safety` (`db53772`); Phase 5 complete in `refactor(cleanup): AUDIT-001 phase 5 - dead code, yagni, and hygiene` (`1d733f4`; full `flutter test`: 347 passed, `flutter analyze` clean, FEAT-003 amended to revision 2 per D-1, `assets/Logo2.png` and `design/ui-update/baseline/` removed per D-2).
-Remediation Phase 6 code edits are committed as WIP in `wip(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling (tests pending)` and pushed to `origin/master` per Len's 2026-11-27T23:45:13+08:00 instruction (Python syntax compilation and `flutter analyze` passed; `flutter test` stopped before completion and remains pending).
+Remediation Phase 6 complete in `refactor(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling` (fixed fake-clock/`runAsync` deadlock in `test/utility_screens_test.dart`, `flutter analyze` clean, Python syntax check exit 0, full `flutter test` passed 347 tests with 0 failures).
 
 ## Checks and evidence
 
@@ -100,7 +111,11 @@ FEAT-001 evidence: [docs/evidence/FEAT-001-verification.md](docs/evidence/FEAT-0
 
 ## Next action
 
-000. **AUDIT-001 remediation (primary):** Finish Phase 6 verification of [docs/plans/AUDIT-001-remediation-implementation.md](docs/plans/AUDIT-001-remediation-implementation.md) revision 2 (run `flutter test test/utility_screens_test.dart`, full `flutter test`, and `check_claims.py`, then check off Phase 6 in the plan and record final evidence), then hand off to a different agent or fresh session for the Independent verification phase.
+000. **AUDIT-001 remediation (independent verification):** Execute the Independent verification phase of [docs/plans/AUDIT-001-remediation-implementation.md](docs/plans/AUDIT-001-remediation-implementation.md) revision 2 in a separate agent or fresh session.
+001. **FEAT-005 (ready):** execute FEAT-005 plan revision 1 on `feat/directions-to-a-place` from `master`, in its own `git worktree`.
+002. **FEAT-006 (ready; may run while FEAT-005 waits at a stop):** execute FEAT-006 plan revision 1 on `feat/living-maya` from `master`, in its own `git worktree`; stay out of FEAT-005 and FEAT-007 files listed in its Scope.
+003. **Working tree note (2026-11-29):** the main `Warang/` checkout is on `fix/place-search-nearest-first` (`d5740e4`, not merged to `master`) with uncommitted formatting edits; do not discard, rebase, or merge it without Len.
+004. **FEAT-007 (after FEAT-005 is merged; ask Len to merge FEAT-005):** execute FEAT-007 plan revision 1 on `feat/first-time-tour` from `master`, in its own `git worktree`; if FEAT-006 has not landed, use `MayaPlace.firstRun` and wire `MayaPlace.tour` and `gazeTarget` later.
 00. **FEAT-004:** Phases 0-8 complete (`docs(plan): FEAT-004 phase 8 - polish and documents`). Waiting on Len for the 5-item physical-device checklist in [docs/evidence/FEAT-004-verification.md](docs/evidence/FEAT-004-verification.md) (and optional push of Phase 7-8 commits to GitHub).
 0. **FEAT-003:** implemented through Phase 10. Waiting on Len for physical-device checks (REQ-023 steps are in the evidence log) and the layered maya art (D-2).
 1. **Claude UI screenshot capture (requested 2026-11-21):** capture fresh UI screenshots from the current codebase (`ba0c56a`) using [tool/ux_screenshots_test.dart](tool/ux_screenshots_test.dart).
@@ -113,4 +128,4 @@ FEAT-001 evidence: [docs/evidence/FEAT-001-verification.md](docs/evidence/FEAT-0
    - Note: OSM map tiles do not load in the test host (map renders as ground colour and `Codec failed to produce an image` logs are expected); `08_home_scrolled_*` and `12_capture_*` depend on the system date/clock.
 2. **Len physical-device validation:** Len runs the FEAT-001 and FEAT-002 physical-device checklists.
 
-External names: `WarangToggle`
+External names: `WarangToggle`, `gazeTarget`

@@ -1,9 +1,9 @@
 # Implementation Plan: AUDIT-001 remediation (Ponytail and Clean Code)
 
 Created: 2026-11-24T21:40:00+08:00
-Updated: 2026-11-27T09:06:00+08:00
+Updated: 2026-11-29T21:02:00+08:00
 Revision: 2
-Status: In progress - Phase 5 complete
+Status: In progress - Phase 6 complete (awaiting Independent verification)
 Feature spec and revision: None; this plan addresses the 51 findings in `docs/audits/AUDIT-001-code-quality-report.md` (revision 2, re-verified at `a8d3e68`) under requirements `REM-REQ-001` to `REM-REQ-006`, defined in this plan
 Approved baseline and architecture revisions: `docs/IMPLEMENTATION_PLAN.md` at `dc407c5` (T17 keeps `sqflite` for map tiles), `docs/REMEDIATION_IMPLEMENTATION_PLAN.md` at `dc407c5`, FEAT-001 to FEAT-004 revision 1 as listed in `docs/SPEC_INDEX.md`
 Len's chat approval: 2026-11-26T23:32:00+08:00 chat, plan revision 2: "Approve, run without stops"; D-1: "Delete it and amend FEAT-003"; D-2 and D-3: "Yes, as recommended" (recorded in `HANDOFF.md`)
@@ -143,7 +143,7 @@ Adding a column to that statement never reaches existing installs, so `lastAcces
 - [x] Write `lastAccessedAt` on a cache hit only when the stored value is more than one day old, so viewing fresh tiles does not add a database write per tile (`AUD-002`).
 - [x] Delete the redundant `mapTileStoreProvider.overrideWithValue(MapTileStore())` line at `lib/main.dart:32` (`AUD-007`).
 - [x] Replace unchecked `! as` casts on raw `sqflite` maps (`map_tile_store.dart:157-164`, `216-219`, `246-251`) and the five map `!` lookups (`repository.dart:225`, `clay.dart:61` and `63`, `trip_form_screen.dart:369`, `warang_map.dart:115`) with pattern matching and null-safe lookups (`AUD-020`).
-- [x] Narrow empty `catch (_) {}` blocks (`map_tile_store.dart:235`, `272`) and silent photo catches (`lib/app/shell/you_sheet.dart:459`, `lib/features/home_tab/trip_photo.dart:46`, `lib/features/travel_mode/travel_mode_screen.dart:1102`) to `on Exception` with debug-only `debugPrint` (`AUD-021`).
+- [x] Narrow empty `catch (_) {}` blocks (`map_tile_store.dart:235`, `272`) and silent photo catches (`lib/app/shell/you_sheet.dart:459`, `lib/features/home_tab/trip_photo.dart:46`, `lib/features/travel_mode/moment_polaroid.dart:37`) to `on Exception` with debug-only `debugPrint` (`AUD-021`).
 - [x] In `lib/features/map/warang_map.dart` (`AUD-033`): debounce `saveCamera` via a 400 ms `_cameraDebounce` timer flushed in `dispose()`; cache `_cachedTileProvider` in state instead of allocating inside `build()`; move `_returning`/`_landed`/`_landing` mutations into `didUpdateWidget`; prune `_photos` entries for removed moment IDs.
 - [x] Extract one `checkLocationAccess` helper in `lib/app/device_providers.dart` that checks `isLocationServiceEnabled()` and permission status, and call it from both `locationReaderProvider` and `WarangMapSurface._refreshLocation` (`AUD-046`).
 - [x] Add regression tests in `test/map_tile_store_test.dart` covering fresh-hit zero-HTTP behavior, `304` metadata-only refresh, timeout/malformed-row resilience, upgrade of a tile database created with the old schema (no `lastAccessedAt` column), and serialized least-recently-used eviction.
@@ -174,7 +174,7 @@ Current code anchors:
     lib/data/files/photo_store.dart:282: img.Image _decodeChecked(Uint8List bytes) {
     lib/app/shell/you_sheet.dart:348: Future<void> pickProfilePhoto(
     lib/features/capture/capture_screen.dart:214:           : Image.file(
-    lib/features/travel_mode/travel_mode_screen.dart:1178:           if (file == null) return placeholder;
+    lib/features/travel_mode/moment_polaroid.dart:95:           if (file == null) return placeholder;
     lib/app/theme/clay.dart:557:     final key = (
     lib/app/theme/motion.dart:24:   Curve get curve => _SpringCurve(this, clamp: false);
 
@@ -183,7 +183,7 @@ Current code anchors:
 - [x] Open `PlaceBook.openFile` (`lib/data/places/place_book.dart:80`) with `NativeDatabase.createInBackground(file)`, and validate `meta.schema_version` on the installed database in `PlaceBookInstaller.ensureInstalled` (`lib/data/places/place_book_installer.dart:55-84`), reinstalling from the asset when it does not match (`AUD-003`).
 - [x] Keep the single `_bundle.load` call in `PlaceBookInstaller.ensureInstalled`: the SDK cannot stream an asset (see Framework citations), so do not add a chunked copy; record the 25.96 MB first-install peak in the evidence log as a known limitation that needs a device memory check by Len (`AUD-003`).
 - [x] Pass `maxWidth: 2000` and `maxHeight: 2000` to the avatar `pickImage` call (`lib/app/shell/you_sheet.dart:348`), inspect image header dimensions via `img.findDecoderForData(bytes)?.startDecode(bytes)` before full decode, and run decode, EXIF orientation bake, resize, and JPEG encode inside `Isolate.run` in `lib/data/files/photo_store.dart` (`AUD-004`).
-- [x] Add `cacheWidth` to `Image.file` in `lib/features/capture/capture_screen.dart:211` and `lib/features/travel_mode/travel_mode_screen.dart:1157`, and replace `file.existsSync()` in `_MomentPolaroid.build` with `Image.file(..., errorBuilder: ...)` (`AUD-013`).
+- [x] Add `cacheWidth` to `Image.file` in `lib/features/capture/capture_screen.dart:211` and `lib/features/travel_mode/moment_polaroid.dart:100`, and replace `file.existsSync()` in `_MomentPolaroid.build` with `Image.file(..., errorBuilder: ...)` (`AUD-013`).
 - [x] Replace `Object.hash(...)` keys in `ClayDiscCache._images` (`lib/app/theme/clay.dart:541`) with a value-equal Dart record tuple, and dispose evicted `ui.Image` handles safely in a post-frame callback (`AUD-015`).
 - [x] In `PhotoStore.sweepOrphans` (`lib/data/files/photo_store.dart:118-178`), use a `Set<String>` for referenced-path checks and batch missing-file soft-deletes in one `database.transaction`; move `sweepOrphans` at `lib/main.dart:28` into the post-frame callback after `runApp` (`AUD-034`).
 - [x] Precompute and cache `SpringSimulation` on `_SpringCurve` in `lib/app/theme/motion.dart:24-43` (`AUD-049`).
@@ -215,8 +215,8 @@ Current code anchors:
     lib/features/home_tab/trip_form_screen.dart:210:           leading: CloseButton(
     lib/features/travel_mode/moment_edit_sheet.dart:115:       await widget.repository.editMomentDetails(
     lib/features/travel_mode/travel_mode_screen.dart:194:   Future<void> _confirmPlacement() async {
-    lib/data/repository.dart:139:   Future<void> setAvatar(File source) async {
-    lib/data/repository.dart:468:         final decoded = jsonDecode(raw);
+    lib/data/repository.dart:142:   Future<void> setAvatar(File source) async {
+    lib/data/repository.dart:471:         final decoded = jsonDecode(raw);
     lib/features/maya/maya_companion.dart:280:     _drag.animateWith(WarangMotion.release.simulate(1, 0)).whenCompleteOrCancel(
     lib/features/places/place_picker_sheet.dart:142:         final nearby = await book.nearby(widget.near!, 150);
     lib/features/search/search_tab_screen.dart:139:     if (widget.query != _query || widget.repository.revision != _revision) {
@@ -294,41 +294,41 @@ Current code anchors:
 ## Phase 6: Targeted Clean Code extractions, deterministic tests, and tooling hygiene
 
 Requirements: `REM-REQ-006` (`AUD-022`, `AUD-030`, `AUD-031`, `AUD-032`, `AUD-037`, `AUD-039`, `AUD-040`)
-State: Approved - not started
+State: Complete
 
 Current code anchors:
 
-    lib/data/repository.dart:57:     _profileSubscription = database.profilesDao.watchActive().listen((row) {
-    lib/data/places/place_book.dart:180:       rows = await _db
-    lib/features/travel_mode/travel_mode_screen.dart:1178:           if (file == null) return placeholder;
-    tool/place_book/build_place_book.py:325:         except Exception:
-    tool/place_book/build_place_book.py:423:         out_path.unlink()
-    tool/place_book/build_place_book.py:427:         schema_sql = schema_sql.replace(",\n  prefix = '2 3'", "")
+    lib/data/repository.dart:60:     _profileSubscription = database.profilesDao.watchActive().listen((row) {
+    lib/data/places/place_book.dart:155:     final rows = await _db
+    lib/features/travel_mode/moment_polaroid.dart:95:           if (file == null) return placeholder;
+    tool/place_book/build_place_book.py:327:         except (RuntimeError, ValueError):
+    tool/place_book/build_place_book.py:427:         tmp_path.unlink()
+    tool/place_book/build_place_book.py:431:         schema_sql = re.sub(r",\s*prefix\s*=\s*'[^']*'", "", schema_sql)
 
 These anchors were taken before Phases 1 to 5; reread the current lines before editing.
 
 ### Tasks
 
-- [ ] In `WarangRepository` (`lib/data/repository.dart`), add a monotonic `_refreshGeneration` guard in `_refreshMoments` and coalesce overlapping `_refreshAll()` triggers (keeping N+1 photo batching deferred per `docs/REMEDIATION_IMPLEMENTATION_PLAN.md` Phase 5) (`AUD-032`).
-- [ ] Apply minimal high-value Clean Code extractions without gratuitous file splitting (`AUD-030`, `AUD-031`): extract one `BookPlace` row-mapping helper in `lib/data/places/place_book.dart`, one FTS trigger SQL helper in `lib/data/db/database.dart`, one place-row builder helper in `lib/features/places/place_picker_sheet.dart`, and extract `_MomentPolaroid` into `lib/features/travel_mode/moment_polaroid.dart`.
-- [ ] Replace hardcoded `Duration` literals outside `lib/app/theme/` with existing `WarangMotion` constants (skipping a speculative spacing token class under Ponytail) (`AUD-037`).
-- [ ] Add `clockProvider` (`DateTime Function()`, defaulting to `DateTime.now`) in `lib/app/app_state.dart`, wire it into `CaptureScreen` and `HomeTabScreen`, and replace `DateTime.now()` test fixtures in `test/capture_flow_test.dart:138`, `test/trips_flow_test.dart:87`, and `test/user_journey_test.dart:168` with fixed dates (`AUD-039`).
-- [ ] Replace real-time `Future.delayed` calls in `test/utility_screens_test.dart` (`82`, `115`, `215`, `250`, `353` before Phase 1 adds its About test) with deterministic `Completer` / `pumpAndSettle` synchronization (`AUD-040`).
-- [ ] In `tool/place_book/build_place_book.py` (`AUD-022`): build into `.sqlite.tmp` and `os.replace` on success, narrow `except Exception` at line `325` to log/count malformed OSM areas, replace exact-whitespace `.replace` at line `427` with a regex, and document `.md5` verification in `tool/place_book/README.md`.
+- [x] In `WarangRepository` (`lib/data/repository.dart`), add a monotonic `_refreshGeneration` guard in `_refreshMoments` and coalesce overlapping `_refreshAll()` triggers (keeping N+1 photo batching deferred per `docs/REMEDIATION_IMPLEMENTATION_PLAN.md` Phase 5) (`AUD-032`).
+- [x] Apply minimal high-value Clean Code extractions without gratuitous file splitting (`AUD-030`, `AUD-031`): extract one `BookPlace` row-mapping helper in `lib/data/places/place_book.dart`, one FTS trigger SQL helper in `lib/data/db/database.dart`, one place-row builder helper in `lib/features/places/place_picker_sheet.dart`, and extract `_MomentPolaroid` into `lib/features/travel_mode/moment_polaroid.dart`.
+- [x] Replace hardcoded `Duration` literals outside `lib/app/theme/` with existing `WarangMotion` constants (skipping a speculative spacing token class under Ponytail) (`AUD-037`).
+- [x] Add `clockProvider` (`DateTime Function()`, defaulting to `DateTime.now`) in `lib/app/app_state.dart`, wire it into `CaptureScreen` and `HomeTabScreen`, and replace `DateTime.now()` test fixtures in `test/capture_flow_test.dart:138`, `test/trips_flow_test.dart:87`, and `test/user_journey_test.dart:168` with fixed dates (`AUD-039`).
+- [x] Replace real-time `Future.delayed` calls in `test/utility_screens_test.dart` (`82`, `115`, `215`, `250`, `353` before Phase 1 adds its About test) with deterministic `Completer` / `pumpAndSettle` synchronization (`AUD-040`).
+- [x] In `tool/place_book/build_place_book.py` (`AUD-022`): build into `.sqlite.tmp` and `os.replace` on success, narrow `except Exception` at line `325` to log/count malformed OSM areas, replace exact-whitespace `.replace` at line `427` with a regex, and document `.md5` verification in `tool/place_book/README.md`.
 
 ### Verification
 
-- [ ] `flutter analyze` prints `No issues found!`.
-- [ ] Full `flutter test` passes with zero flaky sleeps.
-- [ ] `python -m py_compile tool/place_book/build_place_book.py` exits 0.
-- [ ] `python .agents/skills/implementation-plan/scripts/check_claims.py docs/plans/AUDIT-001-remediation-implementation.md docs/evidence/AUDIT-001-remediation-verification.md docs/SPEC_INDEX.md HANDOFF.md` prints `0 problems`.
-- [ ] Probe or temporary test sources are saved under the evidence folder before they are deleted.
+- [x] `flutter analyze` prints `No issues found!`.
+- [x] Full `flutter test` passes with zero flaky sleeps.
+- [x] `python -m py_compile tool/place_book/build_place_book.py` exits 0.
+- [x] `python .agents/skills/implementation-plan/scripts/check_claims.py docs/plans/AUDIT-001-remediation-implementation.md docs/evidence/AUDIT-001-remediation-verification.md docs/SPEC_INDEX.md HANDOFF.md` prints `0 problems`.
+- [x] Probe or temporary test sources are saved under the evidence folder before they are deleted.
 
 ### Review and checkpoint
 
-- [ ] Update plan, evidence, `docs/SPEC_INDEX.md`, and `HANDOFF.md` (setting Next action to Independent verification).
-- [ ] Stage only Phase 6 paths and verify `git diff --cached --stat`.
-- [ ] Commit with `refactor(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling` and verify Git exit code.
+- [x] Update plan, evidence, `docs/SPEC_INDEX.md`, and `HANDOFF.md` (setting Next action to Independent verification).
+- [x] Stage only Phase 6 paths and verify `git diff --cached --stat`.
+- [x] Commit with `refactor(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling` and verify Git exit code.
 
 ## Independent verification
 
