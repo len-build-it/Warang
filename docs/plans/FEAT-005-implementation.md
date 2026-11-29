@@ -75,19 +75,19 @@ Checkpoint message: `docs(feat-005): directions spec, plan, and network amendmen
 ## Phase 1: Prove the routing service
 
 Requirements: FEAT-005/D-1, REQ-003, REQ-006, REQ-008
-State: Awaiting approval
+State: Complete
 
 ### Tasks
 
-- [ ] From Len's PC, send the D-1 request with `curl` and the D-1 User-Agent for: Kalibo Cathedral to Kalibo International Airport (foot and car), Intramuros to SM Mall of Asia (car), and Kalibo to White Beach, Boracay (car, expected to fail or cross by a ferry line).
-- [ ] Save each raw response under `docs/evidence/FEAT-005/phase-1/`.
-- [ ] Record: the profile paths that work, the response fields, the `code` values for success and no route, the polyline precision, and whether the route follows real roads when drawn over the map.
-- [ ] Send no more than one request per second.
+- [x] From Len's PC, send the D-1 request with `curl` and the D-1 User-Agent for: Kalibo Cathedral to Kalibo International Airport (foot and car), Intramuros to SM Mall of Asia (car), and Kalibo to White Beach, Boracay (car, expected to fail or cross by a ferry line).
+- [x] Save each raw response under `docs/evidence/FEAT-005/phase-1/`.
+- [x] Record: the profile paths that work, the response fields, the `code` values for success and no route, the polyline precision, and whether the route follows real roads when drawn over the map.
+- [x] Send no more than one request per second.
 
 ### Verification
 
-- [ ] Each saved response parses as JSON, and the evidence log lists the actual distance and duration for each route.
-- [ ] If any D-1 detail is wrong, correct the spec in this phase and note the correction; if the service is unusable, take the Service stop.
+- [x] Each saved response parses as JSON, and the evidence log lists the actual distance and duration for each route.
+- [x] If any D-1 detail is wrong, correct the spec in this phase and note the correction; if the service is unusable, take the Service stop.
 
 ### Review and checkpoint
 
