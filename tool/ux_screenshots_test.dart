@@ -121,9 +121,13 @@ void main() {
     ]);
     await _loadFont('WarangIcons', [p.join(fonts, 'WarangIcons.ttf')]);
     final material = _materialFontsDirectory();
-    await _loadFont('MaterialIcons', [
-      p.join(material, 'materialicons-regular.otf'),
-    ]);
+    // The SDK's file name differs in case between releases, which only a
+    // case-sensitive file system notices.
+    final icons = Directory(material).listSync().whereType<File>().firstWhere(
+      (file) =>
+          p.basename(file.path).toLowerCase() == 'materialicons-regular.otf',
+    );
+    await _loadFont('MaterialIcons', [icons.path]);
   });
 
   setUp(() async {
@@ -559,6 +563,77 @@ void main() {
           .start(repository.moments.first.id);
       await settle(tester);
       await shot(tester, '27_placement_search_$theme');
+    });
+
+    testWidgets('typing with the keyboard up $theme', (tester) async {
+      phone(tester);
+      // A typical keyboard with its suggestion strip, 336 tall; the system
+      // bar padding under it goes to zero, as on Android.
+      Future<void> raiseKeyboard() async {
+        tester.view.viewInsets = const FakeViewPadding(bottom: 672);
+        tester.view.padding = const FakeViewPadding(top: 96);
+        await settle(tester);
+      }
+
+      Future<void> lowerKeyboard() async {
+        tester.view.viewInsets = FakeViewPadding.zero;
+        tester.view.padding = const FakeViewPadding(top: 96, bottom: 68);
+        await settle(tester);
+      }
+
+      await tester.pumpWidget(host(const WarangHome(), brightness));
+      await settle(tester);
+      await tester.tap(find.byType(TextField));
+      await raiseKeyboard();
+      await tester.enterText(find.byType(TextField), 'Len');
+      await shot(tester, '28_keyboard_onboarding_$theme');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await lowerKeyboard();
+
+      await tester.tap(find.bySemanticsLabel('Find a place'));
+      await settle(tester);
+      await raiseKeyboard();
+      await tester.enterText(find.byType(TextField).last, 'testing');
+      await shot(tester, '29_keyboard_map_search_$theme');
+      Navigator.of(tester.element(find.byType(PlacePickerSheet))).pop();
+      await lowerKeyboard();
+
+      await tester.tap(find.bySemanticsLabel('Trips').first);
+      await settle(tester);
+      await tester.ensureVisible(find.text('New trip'));
+      await settle(tester);
+      await tester.tap(find.text('New trip'));
+      await settle(tester);
+      await raiseKeyboard();
+      await tester.enterText(find.byType(TextField), 'Antique');
+      await shot(tester, '30_keyboard_trip_name_$theme');
+      await tester.tap(find.text('Next'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'Tibiao');
+      await shot(tester, '31_keyboard_trip_place_$theme');
+      await tester.tap(find.byType(CloseButton));
+      await lowerKeyboard();
+
+      await tester.tap(find.bySemanticsLabel('Search').first);
+      await settle(tester);
+      await raiseKeyboard();
+      await tester.enterText(find.byType(TextField), 'beach');
+      await shot(tester, '32_keyboard_search_$theme');
+      await lowerKeyboard();
+
+      late File file;
+      await tester.runAsync(() async {
+        file = File(p.join(documents.path, 'keyboard_shot.jpg'))
+          ..writeAsBytesSync(_photo(3));
+      });
+      await tester.pumpWidget(
+        host(CaptureScreen(initialPhoto: XFile(file.path)), brightness),
+      );
+      await settle(tester);
+      await tester.tap(find.byType(TextField));
+      await raiseKeyboard();
+      await tester.enterText(find.byType(TextField), 'Halo-halo by the pier');
+      await shot(tester, '33_keyboard_caption_$theme');
     });
 
     testWidgets('you stamps and stamp page $theme', (tester) async {
