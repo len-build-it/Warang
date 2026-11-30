@@ -9,6 +9,7 @@
 //
 // Output: build/ad/poster/warang-poster.png at A-series 1:1.414, 2480x3508
 // (A4 at 300 dpi).
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -36,39 +37,110 @@ const _mapZoom = 7.6;
 
 // ------------------------------------------------------------ the poster
 
+/// Every element of the poster that becomes its own object in the
+/// PowerPoint export.
+final _keys = {
+  for (final name in [
+    'background',
+    'confetti',
+    'phone-left',
+    'phone-right',
+    'phone-middle',
+    'gala',
+    'wordmark',
+    'tagline-chip',
+    'tagline-rest',
+    'fact-0',
+    'fact-1',
+    'fact-2',
+    'fact-3',
+    'tara',
+    'gala-chip',
+    'credit',
+  ])
+    name: GlobalKey(debugLabel: name),
+};
+
+const _facts = [
+  ('Isang tap', WarangKeepsake.amber),
+  ('Offline', WarangKeepsake.dagat),
+  ('Walang account', WarangKeepsake.kalamansi),
+  ('Sa phone mo lang', WarangKeepsake.santan),
+];
+
 class _Poster extends StatelessWidget {
   const _Poster({
     required this.capture,
     required this.map,
     required this.stamp,
+    this.only,
   });
 
   final ui.Image capture;
   final ui.Image map;
   final ui.Image stamp;
 
+  /// When set, only these elements are drawn, for exporting one layer.
+  final Set<String>? only;
+
   @override
   Widget build(BuildContext context) {
     final look = StageLook.day(WarangKeepsake.amber);
+    Widget layer(String name, Widget child) => KeyedSubtree(
+      key: _keys[name],
+      child: Opacity(
+        opacity: only == null || only!.contains(name) ? 1 : 0,
+        child: child,
+      ),
+    );
     Widget screen(ui.Image image) => RawImage(image: image, fit: BoxFit.cover);
+    Widget phone(String name, PhonePose pose, ui.Image image) => layer(
+      name,
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          PhoneShadow(pose: pose, look: look),
+          ShowcasePhone(pose: pose, app: screen(image)),
+        ],
+      ),
+    );
+    Widget chip(String name, String text, {double size = 34}) => layer(
+      name,
+      ClaySurface(
+        depth: ClayDepth.clay2,
+        tone: WarangKeepsake.amber,
+        borderRadius: BorderRadius.circular(WarangRadius.control),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+          child: Text(
+            text,
+            style: WarangType.displayL.copyWith(
+              fontSize: size,
+              color: WarangColors.accentInk,
+            ),
+          ),
+        ),
+      ),
+    );
     const left = PhonePose(center: Offset(-152, 84), scale: .5);
     const right = PhonePose(center: Offset(152, 84), scale: .5);
     const middle = PhonePose(center: Offset(0, 62), scale: .6);
+    final display = WarangType.displayL.copyWith(color: WarangColors.lightInk);
     return Stack(
       fit: StackFit.expand,
       children: [
-        StageBackdrop(t: 0, first: look, cuts: const []),
+        layer('background', StageBackdrop(t: 0, first: look, cuts: const [])),
         // Clay confetti caught mid-air behind the phones.
-        const BurstView(
-          burst: Burst(0, Offset(0, -40), count: 44, seed: 5),
-          t: .42,
+        layer(
+          'confetti',
+          const BurstView(
+            burst: Burst(0, Offset(0, -40), count: 44, seed: 5),
+            t: .42,
+          ),
         ),
-        PhoneShadow(pose: left, look: look),
-        ShowcasePhone(pose: left, app: screen(capture)),
-        PhoneShadow(pose: right, look: look),
-        ShowcasePhone(pose: right, app: screen(stamp)),
-        PhoneShadow(pose: middle, look: look),
-        ShowcasePhone(pose: middle, app: screen(map)),
+        phone('phone-left', left, capture),
+        phone('phone-right', right, stamp),
+        phone('phone-middle', middle, map),
         // Gala and the wordmark.
         Positioned(
           top: 34,
@@ -77,39 +149,50 @@ class _Poster extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ClaySurface(
-                depth: ClayDepth.clay3,
-                tone: WarangKeepsake.amber,
-                circle: true,
-                child: SizedBox.square(
-                  dimension: 92,
-                  child: Padding(
-                    padding: const EdgeInsets.all(9),
-                    child: Image.asset('assets/maya/body.png'),
+              layer(
+                'gala',
+                ClaySurface(
+                  depth: ClayDepth.clay3,
+                  tone: WarangKeepsake.amber,
+                  circle: true,
+                  child: SizedBox.square(
+                    dimension: 92,
+                    child: Padding(
+                      padding: const EdgeInsets.all(9),
+                      child: Image.asset('assets/maya/body.png'),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 16),
-              Text(
-                'Warang',
-                style: WarangType.wordmark.copyWith(
-                  fontSize: 68,
-                  color: WarangColors.lightInk,
+              layer(
+                'wordmark',
+                Text(
+                  'Warang',
+                  style: WarangType.wordmark.copyWith(
+                    fontSize: 68,
+                    color: WarangColors.lightInk,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        PhraseView(
-          phrase: const Phrase(
-            'Mapa ng lakad mo.',
-            0,
-            99,
-            top: 146,
-            highlight: {0},
+        Positioned(
+          top: 146,
+          left: 0,
+          right: 0,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              chip('tagline-chip', 'Mapa', size: 46),
+              const SizedBox(width: 12),
+              layer(
+                'tagline-rest',
+                Text('ng lakad mo.', style: display.copyWith(fontSize: 46)),
+              ),
+            ],
           ),
-          t: 9,
-          look: look,
         ),
         // The promise, under the phones.
         Positioned(
@@ -118,46 +201,23 @@ class _Poster extends StatelessWidget {
           bottom: 30,
           child: Column(
             children: [
-              const Wrap(
+              Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _Fact('Isang tap', WarangKeepsake.amber),
-                  _Fact('Offline', WarangKeepsake.dagat),
-                  _Fact('Walang account', WarangKeepsake.kalamansi),
-                  _Fact('Sa phone mo lang', WarangKeepsake.santan),
+                  for (var i = 0; i < _facts.length; i++)
+                    layer('fact-$i', _Fact(_facts[i].$1, _facts[i].$2)),
                 ],
               ),
               const SizedBox(height: 14),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(text: 'Tara, '),
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: ClaySurface(
-                        depth: ClayDepth.clay2,
-                        tone: WarangKeepsake.amber,
-                        borderRadius: BorderRadius.circular(
-                          WarangRadius.control,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                          child: Text(
-                            'gala!',
-                            style: WarangType.displayL.copyWith(
-                              color: WarangColors.accentInk,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                style: WarangType.displayL.copyWith(
-                  color: WarangColors.lightInk,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  layer('tara', Text('Tara,', style: display)),
+                  const SizedBox(width: 10),
+                  chip('gala-chip', 'gala!'),
+                ],
               ),
             ],
           ),
@@ -165,11 +225,14 @@ class _Poster extends StatelessWidget {
         Positioned(
           right: 10,
           bottom: 8,
-          child: Text(
-            '© OpenStreetMap contributors',
-            style: WarangType.caption.copyWith(
-              fontSize: 6,
-              color: WarangColors.lightSoft.withValues(alpha: .8),
+          child: layer(
+            'credit',
+            Text(
+              '© OpenStreetMap contributors',
+              style: WarangType.caption.copyWith(
+                fontSize: 6,
+                color: WarangColors.lightSoft.withValues(alpha: .8),
+              ),
             ),
           ),
         ),
@@ -330,6 +393,57 @@ void main() {
         ..writeAsBytesSync(png!.buffer.asUint8List());
       stdout.writeln('AD-002: ${out.path} ${image.width}x${image.height}');
     });
+
+    // Layers for the PowerPoint export: each picture layer alone on a
+    // transparent canvas, and where every element sits, in poster pixels.
+    final layers = Directory(p.join('build', 'ad', 'poster', 'layers'))
+      ..createSync(recursive: true);
+    final rects = <String, List<double>>{};
+    final origin = (boundary.currentContext!.findRenderObject()! as RenderBox)
+        .localToGlobal(Offset.zero);
+    for (final entry in _keys.entries) {
+      final box = entry.value.currentContext!.findRenderObject()! as RenderBox;
+      final topLeft = box.localToGlobal(Offset.zero) - origin;
+      rects[entry.key] = [
+        topLeft.dx,
+        topLeft.dy,
+        box.size.width,
+        box.size.height,
+      ];
+    }
+    for (final name in [
+      'background',
+      'confetti',
+      'phone-left',
+      'phone-right',
+      'phone-middle',
+      'gala',
+    ]) {
+      poster.value = _Poster(
+        capture: capture,
+        map: mapShot,
+        stamp: stamp,
+        only: {name},
+      );
+      await settle(3);
+      await tester.runAsync(() async {
+        final render =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await render.toImage(pixelRatio: _pixelRatio);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File(
+          p.join(layers.path, '$name.png'),
+        ).writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+    File(p.join(layers.path, 'layout.json')).writeAsStringSync(
+      jsonEncode({
+        'poster': [_poster.width, _poster.height],
+        'pixelRatio': _pixelRatio,
+        'rects': rects,
+      }),
+    );
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
