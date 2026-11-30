@@ -1,8 +1,8 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-30T16:22:00+08:00
-State: FEAT-008 Phase 0 committed (`7a8b5c8`) and Phase 1 complete under plan revision 2 (continuous execution Phases 1-5, no intermediate stops, `permission_handler ^12.0.1` / `12.0.3` approved for camera permission only); AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
+Updated: 2026-11-30T17:09:00+08:00
+State: FEAT-008 Phases 0-5 complete on `feat/in-app-camera` in worktree `Warang-feat-008` (364 tests passing, final debug APK built, physical-device checklist pending Len); AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
 Feature: FEAT-008 in-app camera (spec and plan revision 2, approved); AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
 ## Read first
@@ -100,6 +100,7 @@ FEAT-008 Phase 1 complete in `feat(capture): FEAT-008 phase 1 - camera plugin sp
 FEAT-008 Phase 2 complete in `feat(capture): FEAT-008 phase 2 - camera seam, permission states, fallback` (`CaptureCamera`, `CameraxCaptureCamera` with `kFlipFrontCameraStillsHorizontally`, `CameraPermissionCard`, `FakeCaptureCamera`, `CaptureScreen` viewfinder/review/lifecycle, 356 passing tests).
 FEAT-008 Phase 3 complete in `feat(capture): FEAT-008 phase 3 - viewfinder design` (`Viewfinder` with black backdrop, cover preview, top/bottom scrims, clay pills, 76 dp amber shutter, zoom chips, pinch zoom, tap-to-focus ring, lens-cap shimmer, landscape away from notch; 359 passing tests and 16 new light/dark phone/wide goldens verified).
 FEAT-008 Phase 4 complete in `feat(capture): FEAT-008 phase 4 - develop, retake, accessibility` (`WarangMotion.slide` develop/retake animation, temp-file cleanup on Retake, system back, reduced motion cut, >= 48 dp targets, TalkBack order, 200% text scale verified, FEAT-003 REQ-008 unchanged; 364 passing tests).
+FEAT-008 Phase 5 complete in `feat(capture): FEAT-008 phase 5 - device pass` (Phase 1 debug route removed, all 5 final gates passed with 364 tests and 0 failures, merged manifest confirmed CAMERA-only addition, final APK built at `Warang-feat-008/build/app/outputs/flutter-apk/app-debug.apk`; on-phone checklist pending Len).
 
 ## Checks and evidence
 
@@ -121,7 +122,7 @@ FEAT-001 evidence: [docs/evidence/FEAT-001-verification.md](docs/evidence/FEAT-0
 
 ## Next action
 
-000-feat008. **FEAT-008 (Phase 1 Device stop - paused for hardware):** Run the Phase 1 debug spike (`CameraSpikeScreen`) on Len's Android phone (`flutter run --dart-define=WARANG_CAMERA_SPIKE=true` from `Warang-feat-008`, or install `Warang-feat-008/build/app/outputs/flutter-apk/app-debug.apk` and open Avatar -> Settings -> long-press Version), record cold/warm start times, shutter-to-file time, pixel/file size, back and front orientation in portrait and landscape, front-camera mirroring, `CameraException` codes (first deny, second deny, settings-revoked), and daylight/indoor comparison photos into `docs/evidence/FEAT-008-verification.md`, commit `feat(capture): FEAT-008 phase 1 - camera plugin spike`, and wait for Len's go-ahead before Phase 2.
+000-feat008. **FEAT-008 (Phases 0-5 complete - Len's single on-phone APK test):** Install `C:\Users\User\Desktop\PersonalProjects\04-FUN-STUFF\WARANG\Warang-feat-008\build\app\outputs\flutter-apk\app-debug.apk` on Len's Android phone and run the 9-item on-phone checklist in [docs/evidence/FEAT-008-verification.md](docs/evidence/FEAT-008-verification.md); if front-camera text is mirrored relative to the preview, flip `kFlipFrontCameraStillsHorizontally` in `lib/app/camera/camerax_capture_camera.dart`.
 000. **AUDIT-001 remediation (independent verification):** Execute the Independent verification phase of [docs/plans/AUDIT-001-remediation-implementation.md](docs/plans/AUDIT-001-remediation-implementation.md) revision 2 in a separate agent or fresh session.
 001. **FEAT-005 (ready):** execute FEAT-005 plan revision 1 on `feat/directions-to-a-place` from `master`, in its own `git worktree`.
 002. **FEAT-006 (ready; may run while FEAT-005 waits at a stop):** execute FEAT-006 plan revision 1 on `feat/living-maya` from `master`, in its own `git worktree`; stay out of FEAT-005 and FEAT-007 files listed in its Scope.

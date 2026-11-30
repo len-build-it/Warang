@@ -1,9 +1,9 @@
 # FEAT-008: In-app camera
 
 Created: 2026-11-30T15:55:00+08:00
-Updated: 2026-11-30T16:21:00+08:00
+Updated: 2026-11-30T17:09:00+08:00
 Revision: 2
-Status: Approved - implementation in progress
+Status: Implemented - physical-device checks pending
 Research: `research/RES-004-in-app-camera-instants.md`
 
 ## Purpose and success

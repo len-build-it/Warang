@@ -1,7 +1,7 @@
 # Verification: FEAT-008
 
 Created: 2026-11-30T15:59:00+08:00
-Updated: 2026-11-30T16:06:00+08:00
+Updated: 2026-11-30T17:09:00+08:00
 
 All automated checks below ran on Len's Windows host in the `Warang-feat-008` worktree on branch `feat/in-app-camera` branched from `master` (`36b8612`).
 Physical-device checks on Len's phone are tracked separately and remain pending until run on real hardware.
@@ -21,6 +21,7 @@ Physical-device checks on Len's phone are tracked separately and remain pending 
 | Phase 2 (Gates 1-4 - R-1, R-3, R-5, R-6, R-7, R-8, R-9, R-10) | `dart format` (touched files), `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug` | Windows host | Passed: 9 touched files 0 changed, `No issues found!`, `+356: All tests passed!` (+9 over baseline), debug APK built in 13.7s (exit 0) | 2026-11-30T16:35:30+08:00 | Implemented `CaptureCamera`, `CameraxCaptureCamera` (`kFlipFrontCameraStillsHorizontally = true` off-isolate flip, `permission_handler` camera-only checks, immediate `stop()` after `takePicture`), `CameraPermissionCard` (F3/F4 copy), `FakeCaptureCamera`, `CaptureScreen` viewfinder/review/lifecycle, and `test/in_app_camera_test.dart`. |
 | Phase 3 (Gates 1-5 - R-11 part, R-12) | `dart format` (touched files), `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `flutter test tool/ux_screenshots_test.dart --update-goldens --dart-define=UX_LABEL=feat-008-phase-3` | Windows host | Passed: 4 touched files cleanly formatted, `No issues found!`, `+359: All tests passed!` (+3 new Phase 3 tests), debug APK built (exit 0), 74 PNGs rendered (20/20 screenshot tests passed) | 2026-11-30T16:46:56+08:00 | Diff vs Phase 2: added 16 new FEAT-008 goldens (`30_camera_viewfinder`, `31_camera_permission`, `32_camera_denied`, `33_camera_failed` in `phone`/`wide` and `light`/`dark`); existing 58 screens unchanged. Visual inspection caught `KeyedSubtree` state reuse across loop states in `ux_screenshots_test.dart`, fixed and re-verified all 4 states cleanly in light/dark and phone/wide. |
 | Phase 4 (Gates 1-5 - R-2, R-4, R-11) | `dart format` (touched files), `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `UX_LABEL=feat-008-phase-4`, and 200% text-scale visual check (`UX_LABEL=feat-008-phase-4-text-2x`, `UX_TEXT_SCALE=2.0`) | Windows host | Passed: 2 touched files 0 changed, `No issues found!`, `+364: All tests passed!` (+5 new Phase 4 tests; FEAT-003 REQ-008 test in `shell_navigation_test.dart` passed unchanged), debug APK built (exit 0), 74 PNGs rendered (20/20 passed), 16 200% text-scale FEAT-008 PNGs rendered with zero overlap or overflow | 2026-11-30T17:00:31+08:00 | Diff vs Phase 3: zero static golden changes; added `WarangMotion.slide` develop/retake animation, instant cut under reduced motion, synchronous temp-file unlink on Retake, system-back routing, and verified TalkBack `OrdinalSortKey` order (Close < flash < zoom < shutter < flip) plus >= 48 dp targets at 200% text scale. |
+| Phase 5 (Final gates, debug route removal, manifest audit, APK) | Remove `camera_spike_screen.dart` and debug wiring in `app.dart`/`settings_screen.dart`; run `dart format` (11 FEAT-008 Dart files), `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, merged manifest audit, and `UX_LABEL=feat-008-phase-5` | Windows host | Passed: 11 files 0 changed (`FORMAT_EXIT=0`), `No issues found!` (`ANALYZE_EXIT=0`), `+364: All tests passed!` in 56s (`TEST_EXIT=0`, +17 over 347 baseline), `Built build\app\outputs\flutter-apk\app-debug.apk` (`BUILD_EXIT=0`), 74 PNGs rendered (`VISUAL_EXIT=0`) | 2026-11-30T17:08:33+08:00 | Confirmed zero forbidden files modified (`git diff --name-only master`), zero `Color(0x` outside `lib/app/theme/`, zero `Icons.` in `lib/`, and merged manifest contains only `CAMERA` added (no `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, or `READ_EXTERNAL_STORAGE`). Diff vs Phase 4: zero visual changes. All physical-device checks move to Len's single test of the final APK below. |
 
 ## Phase 1 device spike measurements (deferred to Len's final APK test)
 
@@ -36,3 +37,19 @@ Per plan revision 2 (approved 2026-11-30T16:20:23+08:00), no physical Android ph
 | Front camera orientation and mirroring | Portrait and landscape, holding text up | Deferred to Len's final APK test | Front stills flipped horizontally behind `kFlipFrontCameraStillsHorizontally` so saved photo matches preview |
 | Permission status distinction | First deny, second deny ("don't ask again"), settings-revoked | Deferred to Len's final APK test | Handled via `permission_handler ^12.0.1` (`12.0.3`, latest SDK-36 compatible) for camera permission only |
 | Daylight and indoor comparison | In-app camera vs phone's own camera app | Deferred to Len's final APK test | Side-by-side comparison on Len's phone |
+
+## Final on-phone APK checklist (pending - Len)
+
+APK path: `C:\Users\User\Desktop\PersonalProjects\04-FUN-STUFF\WARANG\Warang-feat-008\build\app\outputs\flutter-apk\app-debug.apk`.
+
+| # | Check | Target | Status | Result and notes |
+| --- | --- | --- | --- | --- |
+| 1 | First-use permission card then Android prompt | Clay explainer appears first; "Allow camera" opens Android prompt and enters live preview | Pending | - |
+| 2 | Camera start speed | Cold and warm preview start feels fast (~700 ms or under) with smooth lens-cap fade-in | Pending | - |
+| 3 | Back and front orientation in portrait and landscape | Saved photos are upright and at most 2000 px long edge for both lenses and orientations | Pending | - |
+| 4 | Front photo text matches preview | Text held up to the front camera reads the same in the saved photo as in the preview (`kFlipFrontCameraStillsHorizontally = true`; switch to `false` if double-flipped) | Pending | - |
+| 5 | Controls: flash, zoom, focus, flip | Flash cycles off/auto/on, pinch and zoom chips scale smoothly, tap shows clay focus ring, flip swaps lenses | Pending | - |
+| 6 | Retake then save lands a pin | Develop transition runs after shutter, Retake returns cleanly with same lens/flash and zoom reset, Save lands the new pin on the map | Pending | - |
+| 7 | Home/return lifecycle and green dot | Going home and returning restarts the camera; Android's green camera indicator turns off within 1 second of shutter or leaving the viewfinder | Pending | - |
+| 8 | Deny twice -> Open settings + fallback | Denying twice shows "Open settings"; "Use my phone's camera" opens the system camera and returns to the same review | Pending | - |
+| 9 | Daylight and indoor quality vs phone's camera | Confirm photo quality is acceptable in daylight and indoor light (fallback remains available for low light) | Pending | - |

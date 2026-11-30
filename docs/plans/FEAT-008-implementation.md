@@ -106,9 +106,9 @@ Checkpoint: `feat(capture): FEAT-008 phase 4 - develop, retake, accessibility`
 
 Requirements: R-7, R-8, R-9, R-10, all
 
-- [ ] Remove the Phase 1 debug route.
-- [ ] Run full gates and build the final APK for Len's single on-phone test.
-- [ ] Update the evidence log (including Len's final on-phone checklist for all deferred Phase 1 and Phase 5 device checks), `HANDOFF.md`, and `docs/SPEC_INDEX.md` status.
+- [x] Remove the Phase 1 debug route.
+- [x] Run full gates and build the final APK for Len's single on-phone test.
+- [x] Update the evidence log (including Len's final on-phone checklist for all deferred Phase 1 and Phase 5 device checks), `HANDOFF.md`, and `docs/SPEC_INDEX.md` status.
 
 Checkpoint: `feat(capture): FEAT-008 phase 5 - device pass`
 
