@@ -247,12 +247,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  8,
-                  20,
-                  16 + MediaQuery.viewInsetsOf(context).bottom,
-                ),
+                // The Scaffold already lifts its body above the keyboard.
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: Row(
                   children: [
                     if (_step > 0) ...[

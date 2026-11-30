@@ -17,6 +17,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _nameController = TextEditingController();
   final _nameFocus = FocusNode();
+  final _formKey = GlobalKey();
 
   @override
   void initState() {
@@ -111,16 +112,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
                 const SizedBox(height: 38),
-                WarangField(
-                  controller: _nameController,
-                  focusNode: _nameFocus,
-                  hintText: 'What should we call you?',
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => start(),
+                // The name and its Start button stay above the keyboard.
+                Column(
+                  key: _formKey,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    WarangField(
+                      controller: _nameController,
+                      focusNode: _nameFocus,
+                      revealKey: _formKey,
+                      hintText: 'What should we call you?',
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => start(),
+                    ),
+                    const SizedBox(height: 12),
+                    WarangButton.primary(label: 'Start', onPressed: start),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                WarangButton.primary(label: 'Start', onPressed: start),
                 const SizedBox(height: 26),
                 Text(
                   'Warang asks for your camera to take photos and your location to place them on the map. Your name, photos and pins stay on this phone. Map tiles are downloaded from OpenStreetMap.',

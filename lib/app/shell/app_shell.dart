@@ -92,9 +92,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     final currentIndex = ref.watch(shellTabProvider);
     final hasSelection = ref.watch(selectedMomentProvider) != null;
     final placing = ref.watch(placingMomentProvider) != null;
-    // The dock steps aside for the moment sheet and pin placement (C1).
+    // The dock steps aside for the moment sheet and pin placement (C1), and
+    // for the keyboard, so it never rides up over what is being typed.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final dockHidden =
-        currentIndex == ShellTab.map && (hasSelection || placing);
+        typing || currentIndex == ShellTab.map && (hasSelection || placing);
     final reduced = WarangMotion.reduced(context);
     final tabs = IndexedStack(index: currentIndex, children: _tabs);
     return PopScope(
