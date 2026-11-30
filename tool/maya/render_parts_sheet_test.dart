@@ -30,6 +30,7 @@ class _PartsPainter extends CustomPainter {
 
     for (final id in parts) {
       final spec = mayaPartSpecs[id]!;
+      // Fill before stroke, shapes in list order.
       for (final shape in spec.shapes) {
         final path = buildMayaPath(shape.commands);
         if (shape.fillHex case final fill?) {
@@ -82,10 +83,11 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
+    // Rest pose, painted in MayaPartId order (the rig's paint order).
     const assembledOrder = [
       MayaPartId.tail,
-      MayaPartId.leftWing,
       MayaPartId.camera,
+      MayaPartId.leftWing,
       MayaPartId.body,
       MayaPartId.belly,
       MayaPartId.bellyW,
@@ -98,7 +100,7 @@ void main() {
       MayaPartId.beakOpen,
     ];
 
-    final sourceBytes = File('assets/maya/body.png').readAsBytesSync();
+    final sourceBytes = File('tool/maya/source/gala_source.png').readAsBytesSync();
     final sourceImage = MemoryImage(sourceBytes);
 
     await tester.pumpWidget(
@@ -125,7 +127,7 @@ void main() {
                   children: [
                     Expanded(
                       child: _Tile(
-                        label: 'Source: assets/maya/body.png (360x293)',
+                        label: 'Source: tool/maya/source/gala_source.png (1254x1254)',
                         height: 240,
                         child: Image(image: sourceImage, fit: BoxFit.contain),
                       ),
