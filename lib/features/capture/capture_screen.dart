@@ -20,7 +20,7 @@ import '../../core/place_categories.dart';
 import '../../data/places/place_book.dart';
 import '../../data/places/place_book_installer.dart';
 import '../places/place_picker_sheet.dart';
-import 'camera_permission_card.dart';
+import 'viewfinder.dart';
 
 enum _LocationState { locating, located, unavailable }
 
@@ -54,6 +54,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   CaptureCameraStatus _cameraStatus = CaptureCameraStatus.starting;
   CameraLens _lens = CameraLens.back;
   CaptureFlash _flash = CaptureFlash.off;
+  double _zoom = 1.0;
   bool _cameFromViewfinder = false;
   bool _capturing = false;
   String? _ownedTempPath;
@@ -148,6 +149,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       if (!mounted) return;
       setState(() {
         _photo = null;
+        _zoom = 1.0;
         _stage = _CaptureStage.viewfinder;
         _cameraStatus = CaptureCameraStatus.starting;
       });
@@ -201,7 +203,10 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     final lenses = _camera.availableLenses;
     if (lenses.length < 2) return;
     final next = _lens == CameraLens.back ? CameraLens.front : CameraLens.back;
-    setState(() => _lens = next);
+    setState(() {
+      _lens = next;
+      _zoom = 1.0;
+    });
     await _camera.start(lens: next, flash: _flash);
   }
 
@@ -213,6 +218,16 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     };
     setState(() => _flash = next);
     await _camera.setFlash(next);
+  }
+
+  Future<void> _setZoom(double zoom) async {
+    final clamped = zoom.clamp(_camera.minZoom, _camera.maxZoom);
+    setState(() => _zoom = clamped);
+    await _camera.setZoom(clamped);
+  }
+
+  Future<void> _setFocusPoint(Offset point) async {
+    await _camera.setFocusPoint(point);
   }
 
   Future<void> _getPosition() async {
@@ -347,128 +362,42 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     return _buildReviewScaffold(context);
   }
 
-  Widget _buildViewfinderScaffold(BuildContext context) {
-    final showCard =
-        _cameraStatus == CaptureCameraStatus.denied ||
-        _cameraStatus == CaptureCameraStatus.permanentlyDenied ||
-        _cameraStatus == CaptureCameraStatus.restricted ||
-        _cameraStatus == CaptureCameraStatus.failed;
-    final flashLabel = switch (_flash) {
-      CaptureFlash.off => 'Flash off',
-      CaptureFlash.auto => 'Flash auto',
-      CaptureFlash.on => 'Flash on',
-    };
-    final flipLabel = _lens == CameraLens.back
-        ? 'Switch to front camera'
-        : 'Switch to back camera';
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Colors.black,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          unawaited(_closeViewfinder());
-        },
-        child: Scaffold(
-          backgroundColor: Colors.black,
-          body: SafeArea(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (_cameraStatus == CaptureCameraStatus.ready)
-                  _camera.preview
-                else
-                  const ColoredBox(color: Colors.black),
-                Positioned(
-                  top: 12,
-                  left: 16,
-                  right: 16,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _ClayPill(
-                        semanticLabel: 'Close camera',
-                        icon: WarangGlyphs.close,
-                        label: 'Close',
-                        onPressed: _closeViewfinder,
-                      ),
-                      if (!showCard)
-                        _ClayPill(
-                          semanticLabel: flashLabel,
-                          icon: WarangGlyphs.theme,
-                          label: flashLabel,
-                          onPressed: _cycleFlash,
-                        ),
-                    ],
-                  ),
-                ),
-                if (showCard)
-                  CameraPermissionCard(
-                    status: _cameraStatus,
-                    hasRequestedPermission: _camera.hasRequestedPermission,
-                    onPrimary: _handlePermissionPrimary,
-                    onFallback: _openFallbackPicker,
-                  )
-                else
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 24,
-                    child: Row(
-                      children: [
-                        const Expanded(child: SizedBox.shrink()),
-                        ClayPressable(
-                          onPressed:
-                              _cameraStatus == CaptureCameraStatus.ready &&
-                                  !_capturing
-                              ? _shoot
-                              : null,
-                          haptic: WarangHaptic.light,
-                          semanticLabel: 'Take photo',
-                          builder: (context, press) => ClaySurface(
-                            depth: ClayDepth.clay3,
-                            press: press,
-                            circle: true,
-                            padding: const EdgeInsets.all(4),
-                            child: ClaySurface(
-                              depth: ClayDepth.clay1,
-                              press: press,
-                              tone: WarangKeepsake.amber,
-                              circle: true,
-                              child: const SizedBox.square(dimension: 76),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: _camera.availableLenses.length > 1
-                                ? _ClayPill(
-                                    semanticLabel: flipLabel,
-                                    icon: WarangGlyphs.refresh,
-                                    label: 'Flip',
-                                    onPressed: _flipLens,
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+  Widget _buildViewfinderScaffold(BuildContext context) =>
+      AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+          systemNavigationBarColor: Colors.black,
+          systemNavigationBarIconBrightness: Brightness.light,
+        ),
+        child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            unawaited(_closeViewfinder());
+          },
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: Viewfinder(
+              camera: _camera,
+              status: _cameraStatus,
+              lens: _lens,
+              flash: _flash,
+              zoom: _zoom,
+              capturing: _capturing,
+              onClose: _closeViewfinder,
+              onShoot: _shoot,
+              onFlip: _flipLens,
+              onCycleFlash: _cycleFlash,
+              onZoomChanged: _setZoom,
+              onFocusTap: _setFocusPoint,
+              onPermissionPrimary: _handlePermissionPrimary,
+              onFallback: _openFallbackPicker,
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   Widget _buildReviewScaffold(BuildContext context) {
     final theme = Theme.of(context);
@@ -570,13 +499,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            _ClayPill(
+                            ViewfinderPill(
                               semanticLabel: 'Retake photograph',
                               icon: WarangGlyphs.refresh,
                               label: 'Retake',
                               onPressed: _saving ? null : _retake,
                             ),
-                            _ClayPill(
+                            ViewfinderPill(
                               semanticLabel: 'Cancel capture',
                               icon: WarangGlyphs.close,
                               label: 'Close',
@@ -707,57 +636,4 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       ),
     );
   }
-}
-
-/// A `surface` clay pill, with an icon and a label (S3), for controls that
-/// sit on the photo.
-class _ClayPill extends StatelessWidget {
-  const _ClayPill({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    required this.semanticLabel,
-  });
-
-  final WarangGlyph icon;
-  final String label;
-  final VoidCallback? onPressed;
-  final String semanticLabel;
-
-  @override
-  Widget build(BuildContext context) => ClayPressable(
-    onPressed: onPressed,
-    semanticLabel: semanticLabel,
-    builder: (context, press) => ClaySurface(
-      depth: ClayDepth.clay2,
-      press: press,
-      borderRadius: BorderRadius.circular(WarangRadius.pill),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Center(
-            widthFactor: 1,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                WarangIcon(icon, size: 20),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: ExcludeSemantics(
-                    child: Text(
-                      label,
-                      style: WarangType.button.copyWith(
-                        color: WarangNeutrals.of(context).ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

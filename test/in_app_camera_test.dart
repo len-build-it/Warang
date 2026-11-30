@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -355,5 +356,127 @@ void main() {
 
   test('front camera horizontal flip constant defaults to true', () {
     expect(kFlipFrontCameraStillsHorizontally, isTrue);
+  });
+
+  testWidgets(
+    'Phase 3: starting shimmer shows and controls never move when ready',
+    (tester) async {
+      phone(tester);
+      final gate = Completer<void>();
+      final camera = FakeCaptureCamera(
+        tempDirectory: documents,
+        startCompleter: gate,
+      );
+      await tester.pumpWidget(
+        host(const CaptureScreen(fetchLocation: false), camera: camera),
+      );
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('Opening camera...'), findsOneWidget);
+      final closeBefore = tester.getRect(find.bySemanticsLabel('Close camera'));
+      final flashBefore = tester.getRect(find.bySemanticsLabel('Flash off'));
+      final shutterBefore = tester.getRect(find.bySemanticsLabel('Take photo'));
+      final flipBefore = tester.getRect(
+        find.bySemanticsLabel('Switch to front camera'),
+      );
+
+      gate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.bySemanticsLabel('Opening camera...'), findsNothing);
+      expect(
+        tester.getRect(find.bySemanticsLabel('Close camera')),
+        closeBefore,
+      );
+      expect(tester.getRect(find.bySemanticsLabel('Flash off')), flashBefore);
+      expect(
+        tester.getRect(find.bySemanticsLabel('Take photo')),
+        shutterBefore,
+      );
+      expect(
+        tester.getRect(find.bySemanticsLabel('Switch to front camera')),
+        flipBefore,
+      );
+    },
+  );
+
+  testWidgets('Phase 3: zoom chips, flash cycle, lens flip, and tap to focus', (
+    tester,
+  ) async {
+    phone(tester);
+    final camera = FakeCaptureCamera(
+      tempDirectory: documents,
+      minZoom: 0.5,
+      maxZoom: 3.0,
+    );
+    await tester.pumpWidget(
+      host(const CaptureScreen(fetchLocation: false), camera: camera),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    // Zoom chips reflect minZoom/maxZoom.
+    expect(find.bySemanticsLabel('Zoom .5x'), findsOneWidget);
+    expect(find.bySemanticsLabel('Zoom 1x'), findsOneWidget);
+    expect(find.bySemanticsLabel('Zoom 2x'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Zoom 2x'));
+    await tester.pump();
+    expect(camera.zoomCalls, contains(2.0));
+
+    // Flash cycles off -> auto -> on -> off.
+    await tester.tap(find.bySemanticsLabel('Flash off'));
+    await tester.pump();
+    expect(camera.flashCalls.last, CaptureFlash.auto);
+    expect(find.bySemanticsLabel('Flash auto'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Flash auto'));
+    await tester.pump();
+    expect(camera.flashCalls.last, CaptureFlash.on);
+    expect(find.bySemanticsLabel('Flash on'), findsOneWidget);
+
+    // Tap to focus passes normalized coordinates to the camera.
+    await tester.tapAt(const Offset(195, 422));
+    await tester.pump();
+    expect(camera.focusCalls, hasLength(1));
+    expect(camera.focusCalls.single.dx, inInclusiveRange(0.0, 1.0));
+    expect(camera.focusCalls.single.dy, inInclusiveRange(0.0, 1.0));
+    // Flush the 1-second focus fade timer cleanly.
+    await tester.pump(const Duration(seconds: 2));
+
+    // Flip switches to front lens and resets zoom.
+    await tester.tap(find.bySemanticsLabel('Switch to front camera'));
+    await tester.pump();
+    expect(camera.startCalls.last.lens, CameraLens.front);
+    expect(find.bySemanticsLabel('Switch to back camera'), findsOneWidget);
+  });
+
+  testWidgets('Phase 3: landscape places control cluster away from notch', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(left: 48);
+    tester.view.viewPadding = const FakeViewPadding(left: 48);
+    addTearDown(tester.view.reset);
+
+    final camera = FakeCaptureCamera(tempDirectory: documents);
+    await tester.pumpWidget(
+      host(const CaptureScreen(fetchLocation: false), camera: camera),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    // Notch on left -> shutter sits on the right half.
+    final shutterCenter = tester.getCenter(find.bySemanticsLabel('Take photo'));
+    expect(shutterCenter.dx, greaterThan(422));
+
+    // Notch on right -> shutter moves to the left half.
+    tester.view.padding = const FakeViewPadding(right: 48);
+    tester.view.viewPadding = const FakeViewPadding(right: 48);
+    await tester.pump();
+    final shutterLeft = tester.getCenter(find.bySemanticsLabel('Take photo'));
+    expect(shutterLeft.dx, lessThan(422));
   });
 }

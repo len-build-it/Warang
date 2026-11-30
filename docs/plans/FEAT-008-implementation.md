@@ -81,11 +81,11 @@ Checkpoint: `feat(capture): FEAT-008 phase 2 - camera seam, permission states, f
 
 Requirements: R-11 (part), R-12
 
-- [ ] `viewfinder.dart`: black backdrop in both themes, edge-to-edge preview with `cover`, top and bottom scrims, Close and flash `surface` clay pills, 76 dp amber clay shutter with `surface` ring, flip pill, zoom chips from `minZoom`/`maxZoom`, pinch zoom, tap to focus with the clay focus ring.
-- [ ] Lens cap shimmer while `starting`; controls never move or resize when the status changes.
-- [ ] Haptics and motion from FEAT-003 tokens: shutter `press` plus `lightImpact`, release captures; white flash over the viewfinder only.
-- [ ] Landscape layout: control cluster on the side away from the notch.
-- [ ] Add viewfinder, permission, denied, and failure screens to `tool/ux_screenshots_test.dart` in light and dark, phone and wide.
+- [x] `viewfinder.dart`: black backdrop in both themes, edge-to-edge preview with `cover`, top and bottom scrims, Close and flash `surface` clay pills, 76 dp amber clay shutter with `surface` ring, flip pill, zoom chips from `minZoom`/`maxZoom`, pinch zoom, tap to focus with the clay focus ring.
+- [x] Lens cap shimmer while `starting`; controls never move or resize when the status changes.
+- [x] Haptics and motion from FEAT-003 tokens: shutter `press` plus `lightImpact`, release captures; white flash over the viewfinder only.
+- [x] Landscape layout: control cluster on the side away from the notch.
+- [x] Add viewfinder, permission, denied, and failure screens to `tool/ux_screenshots_test.dart` in light and dark, phone and wide.
 
 Checkpoint: `feat(capture): FEAT-008 phase 3 - viewfinder design`
 
