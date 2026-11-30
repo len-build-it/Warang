@@ -20,6 +20,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
+import 'package:warang/app/camera/capture_camera.dart';
 import 'package:warang/app/device_providers.dart';
 import 'package:warang/app/theme/components.dart';
 import 'package:warang/app/theme/tokens.dart';
@@ -34,6 +35,7 @@ import 'package:warang/features/map/map_tile_store.dart';
 import 'package:warang/features/places/place_picker_sheet.dart';
 import 'package:warang/features/search/search_tab_screen.dart';
 
+import '../test/support/fake_capture_camera.dart';
 import '../test/support/place_book_fixture.dart';
 
 class _ReadyPlaceBookNotifier extends PlaceBookNotifier {
@@ -232,36 +234,49 @@ void main() {
     }
   }
 
-  Widget host(Widget home, Brightness brightness, {LocationReader? locate}) =>
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(repository),
-          mapTileStoreProvider.overrideWithValue(tileStore),
-          placeBookProvider.overrideWith(
-            () => _ReadyPlaceBookNotifier(placeBook),
-          ),
-          locationReaderProvider.overrideWithValue(
-            locate ??
-                () async =>
-                    const LocationFix(latitude: 11.9686, longitude: 121.918),
-          ),
-        ],
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: buildWarangTheme(Brightness.light),
-          darkTheme: buildWarangTheme(Brightness.dark),
-          themeMode: brightness == Brightness.dark
-              ? ThemeMode.dark
-              : ThemeMode.light,
-          home: home,
-        ),
-      );
+  Widget host(
+    Widget home,
+    Brightness brightness, {
+    LocationReader? locate,
+    FakeCaptureCamera? camera,
+  }) => ProviderScope(
+    overrides: [
+      repositoryProvider.overrideWithValue(repository),
+      mapTileStoreProvider.overrideWithValue(tileStore),
+      placeBookProvider.overrideWith(() => _ReadyPlaceBookNotifier(placeBook)),
+      locationReaderProvider.overrideWithValue(
+        locate ??
+            () async =>
+                const LocationFix(latitude: 11.9686, longitude: 121.918),
+      ),
+      if (camera != null) captureCameraProvider.overrideWithValue(camera),
+    ],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildWarangTheme(Brightness.light),
+      darkTheme: buildWarangTheme(Brightness.dark),
+      themeMode: brightness == Brightness.dark
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      home: home,
+    ),
+  );
 
   void phone(WidgetTester tester) {
     tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2;
     tester.view.padding = const FakeViewPadding(top: 96, bottom: 68);
     tester.view.viewPadding = const FakeViewPadding(top: 96, bottom: 68);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = _textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+
+  void wide(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1688, 780);
+    tester.view.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(left: 96, bottom: 42);
+    tester.view.viewPadding = const FakeViewPadding(left: 96, bottom: 42);
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = _textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -650,6 +665,55 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Coffee connoisseur, Cafe'));
       await shot(tester, '29_stamp_page_$theme');
+    });
+
+    testWidgets('in-app camera viewfinder states $theme', (tester) async {
+      await tester.runAsync(() => repository.setName('Len'));
+
+      final states = <(String, CaptureCameraStatus, bool)>[
+        ('30_camera_viewfinder', CaptureCameraStatus.ready, false),
+        ('31_camera_permission', CaptureCameraStatus.denied, false),
+        ('32_camera_denied', CaptureCameraStatus.permanentlyDenied, true),
+        ('33_camera_failed', CaptureCameraStatus.failed, true),
+      ];
+
+      for (final (prefix, status, requested) in states) {
+        phone(tester);
+        final phoneCamera = FakeCaptureCamera(
+          tempDirectory: documents,
+          initialStatus: status,
+          initialHasRequestedPermission: requested,
+        );
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ValueKey('${prefix}_phone_$theme'),
+            child: host(
+              const CaptureScreen(fetchLocation: false),
+              brightness,
+              camera: phoneCamera,
+            ),
+          ),
+        );
+        await shot(tester, '${prefix}_phone_$theme');
+
+        wide(tester);
+        final wideCamera = FakeCaptureCamera(
+          tempDirectory: documents,
+          initialStatus: status,
+          initialHasRequestedPermission: requested,
+        );
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: ValueKey('${prefix}_wide_$theme'),
+            child: host(
+              const CaptureScreen(fetchLocation: false),
+              brightness,
+              camera: wideCamera,
+            ),
+          ),
+        );
+        await shot(tester, '${prefix}_wide_$theme');
+      }
     });
   }
 }
