@@ -1,7 +1,7 @@
 # Specification index
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-29T21:02:00+08:00
+Updated: 2026-11-30T15:56:00+08:00
 
 | Category | ID | Current path | Revision | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
@@ -27,4 +27,8 @@ Updated: 2026-11-29T21:02:00+08:00
 | Audit report | AUDIT-001 | [docs/audits/AUDIT-001-code-quality-report.md](audits/AUDIT-001-code-quality-report.md) | Revision 2 (audits `7d6703f`) | Complete and re-verified by Gemini; 51 findings across 6 remediation batches (changes no app code) | - |
 | Evidence | AUDIT-001 | [docs/evidence/AUDIT-001-verification.md](evidence/AUDIT-001-verification.md) | - | Phases 0-4, revision 2 review, and Gemini re-verification recorded; physical-device checks remain with Len | - |
 | Plan | AUDIT-001 remediation | [docs/plans/AUDIT-001-remediation-implementation.md](plans/AUDIT-001-remediation-implementation.md) | 2 | Phases 1-6 complete; awaiting Independent verification | - |
+| Research | RES-004 | [docs/research/RES-004-in-app-camera-instants.md](research/RES-004-in-app-camera-instants.md) | 1 | Background research feeding FEAT-008 | - |
+| Feature | FEAT-008 | [docs/features/FEAT-008-in-app-camera.md](features/FEAT-008-in-app-camera.md) | 1 | Approved - Phase 0 baseline | Replaces `image_picker` as the primary capture path (fallback kept) |
+| Plan | FEAT-008 | [docs/plans/FEAT-008-implementation.md](plans/FEAT-008-implementation.md) | 1 | Approved - executing from Phase 0 | - |
+| Evidence | FEAT-008 | [docs/evidence/FEAT-008-verification.md](evidence/FEAT-008-verification.md) | - | Phase 0 baseline recorded | - |
 | Handoff | - | [HANDOFF.md](../HANDOFF.md) | - | Current | - |
