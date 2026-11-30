@@ -43,9 +43,10 @@ class CaptureScreen extends ConsumerStatefulWidget {
 }
 
 class _CaptureScreenState extends ConsumerState<CaptureScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   final _captionController = TextEditingController();
   late final AnimationController _shrink;
+  late final AnimationController _develop;
   late final DateTime _capturedAt = ref.read(clockProvider)();
   late final CaptureCamera _camera = ref.read(captureCameraProvider);
   StreamSubscription<CaptureCameraStatus>? _cameraStatusSub;
@@ -57,6 +58,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   double _zoom = 1.0;
   bool _cameFromViewfinder = false;
   bool _capturing = false;
+  bool _retaking = false;
   String? _ownedTempPath;
 
   XFile? _photo;
@@ -72,6 +74,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     _shrink = AnimationController(
       vsync: this,
       duration: WarangMotion.slide.duration,
+    );
+    _develop = AnimationController(
+      vsync: this,
+      duration: WarangMotion.slide.duration,
+      value: widget.initialPhoto != null ? 1.0 : 0.0,
     );
     WidgetsBinding.instance.addObserver(this);
     if (widget.initialPhoto != null) {
@@ -119,6 +126,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       setState(() => _capturing = false);
       return;
     }
+    final reduced = WarangMotion.reduced(context);
+    _develop.value = reduced ? 1.0 : 0.0;
     setState(() {
       _capturing = false;
       _photo = photo;
@@ -126,6 +135,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       _cameFromViewfinder = true;
       _stage = _CaptureStage.review;
     });
+    if (!reduced) {
+      unawaited(_develop.animateTo(1.0, curve: WarangMotion.slide.settleCurve));
+    }
   }
 
   Future<void> _openFallbackPicker() async {
@@ -134,6 +146,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     final photo = await ref.read(cameraPickerProvider)();
     if (!mounted) return;
     if (photo == null) return;
+    _develop.value = 1.0;
     setState(() {
       _photo = photo;
       _ownedTempPath = null;
@@ -143,11 +156,19 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   }
 
   Future<void> _retake() async {
-    if (_saving) return;
+    if (_saving || _retaking) return;
     if (_cameFromViewfinder) {
-      await _deleteOwnedTempPhoto();
+      _retaking = true;
+      if (!WarangMotion.reduced(context)) {
+        await _develop.animateTo(0.0, curve: WarangMotion.slide.settleCurve);
+        if (!mounted) return;
+      } else {
+        _develop.value = 0.0;
+      }
+      _deleteOwnedTempPhoto();
       if (!mounted) return;
       setState(() {
+        _retaking = false;
         _photo = null;
         _zoom = 1.0;
         _stage = _CaptureStage.viewfinder;
@@ -169,14 +190,14 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     });
   }
 
-  Future<void> _deleteOwnedTempPhoto() async {
+  void _deleteOwnedTempPhoto() {
     final path = _ownedTempPath;
     _ownedTempPath = null;
     if (path == null) return;
     final file = File(path);
     if (file.existsSync()) {
       try {
-        await file.delete();
+        file.deleteSync();
       } on Object catch (_) {}
     }
   }
@@ -297,7 +318,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       if (!mounted) return;
       // The moment is already written; delete any temp shot file and shrink
       // the photo into its pin (S3).
-      unawaited(_deleteOwnedTempPhoto());
+      _deleteOwnedTempPhoto();
       WarangHaptic.medium.play();
       if (!WarangMotion.reduced(context)) {
         await _shrink.animateTo(1, curve: Curves.easeInCubic);
@@ -340,6 +361,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     if (_stage == _CaptureStage.viewfinder) {
       unawaited(_camera.stop());
     }
+    _develop.dispose();
     _shrink.dispose();
     _captionController.dispose();
     super.dispose();
@@ -451,182 +473,224 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height: photoHeight,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // After saving, the photo shrinks into the round pin it
-                      // becomes on the map. Nothing is drawn over the photo.
-                      AnimatedBuilder(
-                        animation: _shrink,
-                        child: photoArea,
-                        builder: (context, child) {
-                          final t = _shrink.value;
-                          if (t == 0) return child!;
-                          final side = math.min(
-                            MediaQuery.sizeOf(context).width,
-                            photoHeight,
-                          );
-                          return Center(
-                            child: Transform.scale(
-                              scale: 1 - .8 * t,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  side / 2 * t,
-                                ),
-                                child: SizedBox(
-                                  width: lerpDouble(
-                                    MediaQuery.sizeOf(context).width,
-                                    side,
-                                    t,
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _develop,
+                    builder: (context, child) {
+                      final d = _develop.value.clamp(0.0, 1.0);
+                      final reduced = WarangMotion.reduced(context);
+                      final animatedHeight = reduced || d == 1.0
+                          ? photoHeight
+                          : lerpDouble(screenSize.height, photoHeight, d)!;
+                      final scale = reduced || d == 1.0
+                          ? 1.0
+                          : lerpDouble(1.04, 1.0, d)!;
+                      final tilt = reduced || d == 1.0
+                          ? 0.0
+                          : -0.025 * math.sin(d * math.pi);
+                      return SizedBox(
+                        height: animatedHeight,
+                        child: Transform.rotate(
+                          angle: tilt,
+                          child: Transform.scale(scale: scale, child: child),
+                        ),
+                      );
+                    },
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // After saving, the photo shrinks into the round pin it
+                        // becomes on the map. Nothing is drawn over the photo.
+                        AnimatedBuilder(
+                          animation: _shrink,
+                          child: photoArea,
+                          builder: (context, child) {
+                            final t = _shrink.value;
+                            if (t == 0) return child!;
+                            final side = math.min(
+                              MediaQuery.sizeOf(context).width,
+                              photoHeight,
+                            );
+                            return Center(
+                              child: Transform.scale(
+                                scale: 1 - .8 * t,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    side / 2 * t,
                                   ),
-                                  height: lerpDouble(photoHeight, side, t),
-                                  child: child,
+                                  child: SizedBox(
+                                    width: lerpDouble(
+                                      MediaQuery.sizeOf(context).width,
+                                      side,
+                                      t,
+                                    ),
+                                    height: lerpDouble(photoHeight, side, t),
+                                    child: child,
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                      Positioned(
-                        top: safeTop,
-                        left: 16,
-                        right: 16,
-                        // Wraps rather than overlaps at large text sizes.
-                        child: Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ViewfinderPill(
-                              semanticLabel: 'Retake photograph',
-                              icon: WarangGlyphs.refresh,
-                              label: 'Retake',
-                              onPressed: _saving ? null : _retake,
-                            ),
-                            ViewfinderPill(
-                              semanticLabel: 'Cancel capture',
-                              icon: WarangGlyphs.close,
-                              label: 'Close',
-                              onPressed: _saving
-                                  ? null
-                                  : () {
-                                      unawaited(_deleteOwnedTempPhoto());
-                                      Navigator.of(context).pop();
-                                    },
-                            ),
-                          ],
+                            );
+                          },
                         ),
-                      ),
-                    ],
+                        Positioned(
+                          top: safeTop,
+                          left: 16,
+                          right: 16,
+                          // Wraps rather than overlaps at large text sizes.
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              ViewfinderPill(
+                                semanticLabel: 'Retake photograph',
+                                icon: WarangGlyphs.refresh,
+                                label: 'Retake',
+                                onPressed: _saving ? null : _retake,
+                              ),
+                              ViewfinderPill(
+                                semanticLabel: 'Cancel capture',
+                                icon: WarangGlyphs.close,
+                                label: 'Close',
+                                onPressed: _saving
+                                    ? null
+                                    : () {
+                                        _deleteOwnedTempPhoto();
+                                        Navigator.of(context).pop();
+                                      },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Wraps at large text sizes, so the chip keeps its words.
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 16,
-                        runSpacing: 12,
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _develop,
+                    builder: (context, child) {
+                      final d = _develop.value.clamp(0.0, 1.0);
+                      if (d == 1.0 || WarangMotion.reduced(context)) {
+                        return child!;
+                      }
+                      return Opacity(
+                        opacity: d,
+                        child: Transform.translate(
+                          offset: Offset(0, 28 * (1 - d)),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Room for three lines from the start, so nothing
-                          // below moves when the location arrives.
-                          SizedBox(
-                            width: 120,
-                            height: 80,
-                            child: Center(
-                              child: Semantics(
-                                liveRegion: true,
-                                child: WarangStamp.place(
-                                  id: 'capture-${_capturedAt.microsecondsSinceEpoch}',
-                                  lines: _placeLines,
-                                  tone: WarangKeepsake.dagat,
+                          // Wraps at large text sizes, so the chip keeps its words.
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 16,
+                            runSpacing: 12,
+                            children: [
+                              // Room for three lines from the start, so nothing
+                              // below moves when the location arrives.
+                              SizedBox(
+                                width: 120,
+                                height: 80,
+                                child: Center(
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: WarangStamp.place(
+                                      id: 'capture-${_capturedAt.microsecondsSinceEpoch}',
+                                      lines: _placeLines,
+                                      tone: WarangKeepsake.dagat,
+                                    ),
+                                  ),
                                 ),
                               ),
+                              WarangChip(
+                                label: 'Saving to ${trip.title}',
+                                tone: WarangKeepsake.forTrip(trip),
+                                icon: WarangGlyphs.trips,
+                              ),
+                            ],
+                          ),
+                          if (_suggestedPlace != null) ...[
+                            const SizedBox(height: 12),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                WarangChip(
+                                  label: 'At ${_suggestedPlace!.name}?',
+                                  tone: PlaceCategories.byKey(
+                                    _suggestedPlace!.category,
+                                  )?.tone,
+                                  icon: PlaceCategories.byKey(
+                                    _suggestedPlace!.category,
+                                  )?.glyph,
+                                  selected: _acceptedPlace == _suggestedPlace,
+                                  onSelected: () {
+                                    WarangHaptic.selection.play();
+                                    setState(() {
+                                      _acceptedPlace =
+                                          _acceptedPlace == _suggestedPlace
+                                          ? null
+                                          : _suggestedPlace;
+                                    });
+                                  },
+                                ),
+                                TextButton(
+                                  onPressed: _saving ? null : _pickOtherPlace,
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                  child: Text(
+                                    'Other place',
+                                    style: WarangType.meta.copyWith(
+                                      color: neutrals.inkSoft,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 18),
+                          WarangField(
+                            label: 'Caption',
+                            controller: _captionController,
+                            multiline: true,
+                            minLines: 3,
+                            maxLines: 5,
+                            textCapitalization: TextCapitalization.sentences,
+                            textInputAction: TextInputAction.done,
+                            hintText: 'Say something (optional)',
+                            // The caption is written on the polaroid, by hand.
+                            style: WarangType.handL.copyWith(
+                              color: neutrals.ink,
+                            ),
+                            hintStyle: WarangType.handL.copyWith(
+                              color: neutrals.inkFaint,
                             ),
                           ),
-                          WarangChip(
-                            label: 'Saving to ${trip.title}',
-                            tone: WarangKeepsake.forTrip(trip),
-                            icon: WarangGlyphs.trips,
+                          const SizedBox(height: 18),
+                          WarangButton.primary(
+                            label: _saving ? 'Saving...' : 'Save',
+                            onPressed: _saving ? null : _save,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Save now, caption later. One tap is enough.',
+                            textAlign: TextAlign.center,
+                            style: WarangType.meta.copyWith(
+                              color: neutrals.inkFaint,
+                            ),
                           ),
                         ],
                       ),
-                      if (_suggestedPlace != null) ...[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            WarangChip(
-                              label: 'At ${_suggestedPlace!.name}?',
-                              tone: PlaceCategories.byKey(
-                                _suggestedPlace!.category,
-                              )?.tone,
-                              icon: PlaceCategories.byKey(
-                                _suggestedPlace!.category,
-                              )?.glyph,
-                              selected: _acceptedPlace == _suggestedPlace,
-                              onSelected: () {
-                                WarangHaptic.selection.play();
-                                setState(() {
-                                  _acceptedPlace =
-                                      _acceptedPlace == _suggestedPlace
-                                      ? null
-                                      : _suggestedPlace;
-                                });
-                              },
-                            ),
-                            TextButton(
-                              onPressed: _saving ? null : _pickOtherPlace,
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                              ),
-                              child: Text(
-                                'Other place',
-                                style: WarangType.meta.copyWith(
-                                  color: neutrals.inkSoft,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 18),
-                      WarangField(
-                        label: 'Caption',
-                        controller: _captionController,
-                        multiline: true,
-                        minLines: 3,
-                        maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.done,
-                        hintText: 'Say something (optional)',
-                        // The caption is written on the polaroid, by hand.
-                        style: WarangType.handL.copyWith(color: neutrals.ink),
-                        hintStyle: WarangType.handL.copyWith(
-                          color: neutrals.inkFaint,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      WarangButton.primary(
-                        label: _saving ? 'Saving...' : 'Save',
-                        onPressed: _saving ? null : _save,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Save now, caption later. One tap is enough.',
-                        textAlign: TextAlign.center,
-                        style: WarangType.meta.copyWith(
-                          color: neutrals.inkFaint,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],

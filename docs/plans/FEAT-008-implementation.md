@@ -93,12 +93,12 @@ Checkpoint: `feat(capture): FEAT-008 phase 3 - viewfinder design`
 
 Requirements: R-2, R-4, R-11
 
-- [ ] The frozen frame shrinks and tilts into the review polaroid with `slide`; Retake reverses it and restarts the camera with the same lens and flash, zoom reset; the old temp file is deleted.
-- [ ] System back: viewfinder closes the route; review goes back to the viewfinder if it came from there, otherwise closes.
-- [ ] Reduced motion: no flash, static lens cap, cut instead of develop.
-- [ ] Semantics labels from the spec copy table; 48 dp targets; TalkBack order Close, flash, zoom, shutter, flip; 200% text check.
-- [ ] Confirm FEAT-003 REQ-008 test still passes unchanged.
-- [ ] Run Phase 4 golden visual gate (`UX_LABEL=feat-008-phase-4`) and inspect every state in light and dark, phone and wide (look stop removed in revision 2).
+- [x] The frozen frame shrinks and tilts into the review polaroid with `slide`; Retake reverses it and restarts the camera with the same lens and flash, zoom reset; the old temp file is deleted.
+- [x] System back: viewfinder closes the route; review goes back to the viewfinder if it came from there, otherwise closes.
+- [x] Reduced motion: no flash, static lens cap, cut instead of develop.
+- [x] Semantics labels from the spec copy table; 48 dp targets; TalkBack order Close, flash, zoom, shutter, flip; 200% text check.
+- [x] Confirm FEAT-003 REQ-008 test still passes unchanged.
+- [x] Run Phase 4 golden visual gate (`UX_LABEL=feat-008-phase-4`) and inspect every state in light and dark, phone and wide (look stop removed in revision 2).
 
 Checkpoint: `feat(capture): FEAT-008 phase 4 - develop, retake, accessibility`
 

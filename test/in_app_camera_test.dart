@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -479,4 +480,264 @@ void main() {
     final shutterLeft = tester.getCenter(find.bySemanticsLabel('Take photo'));
     expect(shutterLeft.dx, lessThan(422));
   });
+
+  testWidgets(
+    'R-4: Retake deletes temp file, keeps lens and flash, and resets zoom',
+    (tester) async {
+      phone(tester);
+      final camera = FakeCaptureCamera(
+        tempDirectory: documents,
+        minZoom: 0.5,
+        maxZoom: 3.0,
+      );
+      await tester.pumpWidget(
+        host(const CaptureScreen(fetchLocation: false), camera: camera),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Switch to front lens, set flash to auto, and zoom to 2x.
+      await tester.tap(find.bySemanticsLabel('Switch to front camera'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Flash off'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Zoom 2x'));
+      await tester.pump();
+
+      // Shoot to enter review.
+      await tester.tap(find.bySemanticsLabel('Take photo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Retake'), findsOneWidget);
+      final firstPath = camera.createdPhotoPaths.single;
+      expect(File(firstPath).existsSync(), isTrue);
+
+      // Tap Retake -> reverse develop, delete old temp file, restart camera.
+      await tester.tap(find.text('Retake'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      expect(File(firstPath).existsSync(), isFalse);
+      expect(camera.startCalls.last.lens, CameraLens.front);
+      expect(camera.startCalls.last.flash, CaptureFlash.auto);
+      expect(camera.zoom, 1.0);
+      expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'F5: system back on review returns to viewfinder only when from viewfinder',
+    (tester) async {
+      phone(tester);
+      final camera = FakeCaptureCamera(tempDirectory: documents);
+      await tester.pumpWidget(
+        host(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () {
+                Navigator.of(context).push<Object?>(
+                  MaterialPageRoute<Object?>(
+                    builder: (_) => const CaptureScreen(fetchLocation: false),
+                  ),
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+          camera: camera,
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      // Shoot into review.
+      await tester.tap(find.bySemanticsLabel('Take photo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Save'), findsOneWidget);
+
+      // System back on review returns to viewfinder.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+      expect(find.byType(CaptureScreen), findsOneWidget);
+
+      // System back on viewfinder closes the route and stops camera.
+      final stopsBefore = camera.stopCalls;
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byType(CaptureScreen), findsNothing);
+      expect(camera.stopCalls, greaterThan(stopsBefore));
+    },
+  );
+
+  testWidgets('F5: system back on review from fallback closes the route', (
+    tester,
+  ) async {
+    phone(tester);
+    final camera = FakeCaptureCamera(
+      tempDirectory: documents,
+      initialStatus: CaptureCameraStatus.failed,
+    );
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () {
+              Navigator.of(context).push<Object?>(
+                MaterialPageRoute<Object?>(
+                  builder: (_) => const CaptureScreen(fetchLocation: false),
+                ),
+              );
+            },
+            child: const Text('Open'),
+          ),
+        ),
+        camera: camera,
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Use my phone's camera"));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Save'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(CaptureScreen), findsNothing);
+  });
+
+  testWidgets(
+    'R-11: reduced motion stops lens cap shimmer and cuts straight to review',
+    (tester) async {
+      phone(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final gate = Completer<void>();
+      final camera = FakeCaptureCamera(
+        tempDirectory: documents,
+        startCompleter: gate,
+      );
+      await tester.pumpWidget(
+        host(const CaptureScreen(fetchLocation: false), camera: camera),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Static lens cap: no repeating shimmer frames scheduled.
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      gate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Shoot cuts straight to settled review with zero develop animation.
+      await tester.tap(find.bySemanticsLabel('Take photo'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Save'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    },
+  );
+
+  testWidgets(
+    'R-11: targets are 48 dp, TalkBack order matches spec, and 200% text has no overlap',
+    (tester) async {
+      phone(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final handle = tester.ensureSemantics();
+
+      final camera = FakeCaptureCamera(
+        tempDirectory: documents,
+        minZoom: 0.5,
+        maxZoom: 3.0,
+      );
+      await tester.pumpWidget(
+        host(const CaptureScreen(fetchLocation: false), camera: camera),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Verify minimum 48 dp touch targets on every viewfinder control.
+      final controlLabels = [
+        'Close camera',
+        'Flash off',
+        'Zoom .5x',
+        'Zoom 1x',
+        'Zoom 2x',
+        'Take photo',
+        'Switch to front camera',
+      ];
+      for (final label in controlLabels) {
+        final finder = find.bySemanticsLabel(label);
+        expect(finder, findsOneWidget, reason: 'Missing $label');
+        final size = tester.getSize(finder);
+        expect(size.width, greaterThanOrEqualTo(48.0), reason: '$label width');
+        expect(
+          size.height,
+          greaterThanOrEqualTo(48.0),
+          reason: '$label height',
+        );
+      }
+
+      // Verify 200% text does not overlap the shutter button.
+      final shutterRect = tester.getRect(find.bySemanticsLabel('Take photo'));
+      for (final label in [
+        'Close camera',
+        'Flash off',
+        'Zoom .5x',
+        'Zoom 1x',
+        'Zoom 2x',
+        'Switch to front camera',
+      ]) {
+        final otherRect = tester.getRect(find.bySemanticsLabel(label));
+        expect(
+          shutterRect.overlaps(otherRect),
+          isFalse,
+          reason: '$label overlaps shutter at 200% text',
+        );
+      }
+
+      // Verify TalkBack sort order: Close < flash < zoom < shutter < flip.
+      double sortOrderFor(String label) {
+        final element = tester.element(find.bySemanticsLabel(label));
+        Semantics? ancestor;
+        element.visitAncestorElements((e) {
+          if (e.widget is Semantics) {
+            final s = e.widget as Semantics;
+            if (s.properties.sortKey is OrdinalSortKey) {
+              ancestor = s;
+              return false;
+            }
+          }
+          return true;
+        });
+        expect(ancestor, isNotNull, reason: 'No OrdinalSortKey for $label');
+        return (ancestor!.properties.sortKey! as OrdinalSortKey).order;
+      }
+
+      final closeOrder = sortOrderFor('Close camera');
+      final flashOrder = sortOrderFor('Flash off');
+      final zoomOrder = sortOrderFor('Zoom 1x');
+      final shutterOrder = sortOrderFor('Take photo');
+      final flipOrder = sortOrderFor('Switch to front camera');
+
+      expect(closeOrder, lessThan(flashOrder));
+      expect(flashOrder, lessThan(zoomOrder));
+      expect(zoomOrder, lessThan(shutterOrder));
+      expect(shutterOrder, lessThan(flipOrder));
+      handle.dispose();
+    },
+  );
 }

@@ -99,6 +99,7 @@ FEAT-008 Phase 0 complete in `docs(plan): FEAT-008 phase 0 - documents and basel
 FEAT-008 Phase 1 complete in `feat(capture): FEAT-008 phase 1 - camera plugin spike` (`camera: ^0.12.2`, `permission_handler: ^12.0.1` / `12.0.3`, `CAMERA` permission added, plugin-injected `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, and `READ_EXTERNAL_STORAGE` stripped via `tools:node="remove"` and verified absent in merged manifest, debug-only `CameraSpikeScreen` at `/debug/camera-spike`, host gates passed; on-device measurements deferred to Len's final APK test per plan revision 2).
 FEAT-008 Phase 2 complete in `feat(capture): FEAT-008 phase 2 - camera seam, permission states, fallback` (`CaptureCamera`, `CameraxCaptureCamera` with `kFlipFrontCameraStillsHorizontally`, `CameraPermissionCard`, `FakeCaptureCamera`, `CaptureScreen` viewfinder/review/lifecycle, 356 passing tests).
 FEAT-008 Phase 3 complete in `feat(capture): FEAT-008 phase 3 - viewfinder design` (`Viewfinder` with black backdrop, cover preview, top/bottom scrims, clay pills, 76 dp amber shutter, zoom chips, pinch zoom, tap-to-focus ring, lens-cap shimmer, landscape away from notch; 359 passing tests and 16 new light/dark phone/wide goldens verified).
+FEAT-008 Phase 4 complete in `feat(capture): FEAT-008 phase 4 - develop, retake, accessibility` (`WarangMotion.slide` develop/retake animation, temp-file cleanup on Retake, system back, reduced motion cut, >= 48 dp targets, TalkBack order, 200% text scale verified, FEAT-003 REQ-008 unchanged; 364 passing tests).
 
 ## Checks and evidence
 
