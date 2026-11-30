@@ -100,7 +100,9 @@ void main() {
       MayaPartId.beakOpen,
     ];
 
-    final sourceBytes = File('tool/maya/source/gala_source.png').readAsBytesSync();
+    final sourceBytes = File(
+      'tool/maya/source/gala_source.png',
+    ).readAsBytesSync();
     final sourceImage = MemoryImage(sourceBytes);
 
     await tester.pumpWidget(
@@ -127,7 +129,8 @@ void main() {
                   children: [
                     Expanded(
                       child: _Tile(
-                        label: 'Source: tool/maya/source/gala_source.png (1254x1254)',
+                        label:
+                            'Source: tool/maya/source/gala_source.png (1254x1254)',
                         height: 240,
                         child: Image(image: sourceImage, fit: BoxFit.contain),
                       ),

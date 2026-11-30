@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/components.dart';
 import '../../core/models.dart';
+import 'rig/maya_painter.dart';
+import 'rig/maya_paths.g.dart';
 
 /// The maya's poses (M3, M4). None is sad, lonely, or waiting (M5, REQ-019).
 enum MayaPose {
@@ -370,60 +372,100 @@ class MayaCompanionState extends State<MayaCompanion>
   }
 }
 
-/// The maya drawn in one pose. Until the layered artwork arrives (D-2),
-/// it is the whole maya as one image, and a pose's prop is a small clay
-/// badge with a glyph.
+/// The maya drawn in one pose from its traced parts (FEAT-006 REQ-001).
+/// A pose's prop is held or worn: the bag and the postcard take the
+/// camera's place, the binoculars cover the eyes, and the hats sit on the
+/// head.
 class MayaFigure extends StatelessWidget {
   const MayaFigure({super.key, required this.pose, required this.size});
 
   final MayaPose pose;
   final double size;
 
-  static WarangGlyph? propFor(MayaPose pose) => switch (pose) {
-    MayaPose.packedBag => WarangGlyphs.trips,
-    MayaPose.postcard => WarangGlyphs.news,
-    MayaPose.binoculars => WarangGlyphs.explore,
-    MayaPose.sleepy => WarangGlyphs.theme,
-    MayaPose.cheer => WarangGlyphs.check,
-    _ => null,
-  };
+  /// The parts on show in [pose], at rest.
+  static Set<MayaPartId> partsFor(MayaPose pose) {
+    final face = switch (pose) {
+      MayaPose.sleepy => const [MayaPartId.eyesClosed, MayaPartId.beakClosed],
+      MayaPose.dizzy => const [MayaPartId.eyesSwirl, MayaPartId.beakOpen],
+      MayaPose.binoculars => const [MayaPartId.beakClosed],
+      _ => const [MayaPartId.eyesHappy, MayaPartId.beakOpen],
+    };
+    final prop = switch (pose) {
+      MayaPose.packedBag => MayaPartId.propBag,
+      MayaPose.postcard => MayaPartId.propPostcard,
+      MayaPose.binoculars => MayaPartId.propBinoculars,
+      MayaPose.sleepy => MayaPartId.propNightcap,
+      MayaPose.cheer => MayaPartId.propPartyHat,
+      _ => null,
+    };
+    final holdsProp =
+        prop == MayaPartId.propBag || prop == MayaPartId.propPostcard;
+    return {
+      MayaPartId.tail,
+      if (!holdsProp) MayaPartId.camera,
+      MayaPartId.leftWing,
+      MayaPartId.body,
+      MayaPartId.belly,
+      MayaPartId.bellyW,
+      MayaPartId.rightWing,
+      MayaPartId.leftFoot,
+      MayaPartId.rightFoot,
+      MayaPartId.head,
+      MayaPartId.cheeks,
+      ...face,
+      ?prop,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final prop = propFor(pose);
-    final badge = size * .34;
-    // Sitting and sleepy sit a little lower, eyes half-closed in spirit.
+    // Sitting and sleepy sit a little lower.
     final settled = pose == MayaPose.sitting || pose == MayaPose.sleepy;
     return SizedBox.square(
       dimension: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            top: settled ? size * .06 : 0,
-            child: Image.asset(
-              'assets/maya/body.png',
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-          // A prop below about 56 is too small to read, so it is left off.
-          if (prop != null && size >= 56)
-            Positioned(
-              right: -badge * .1,
-              bottom: 0,
-              child: ClaySurface(
-                depth: ClayDepth.clay1,
-                tone: pose == MayaPose.cheer ? WarangKeepsake.amber : null,
-                circle: true,
-                child: SizedBox.square(
-                  dimension: badge,
-                  child: Center(child: WarangIcon(prop, size: badge * .58)),
-                ),
-              ),
-            ),
-        ],
+      child: Padding(
+        padding: EdgeInsets.only(top: settled ? size * .06 : 0),
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: MayaPainter(parts: partsFor(pose)),
+        ),
       ),
     );
   }
+}
+
+/// The maya's head for avatars (C3): a square around its face, drawn from
+/// the same parts, with the camera left out.
+class MayaHead extends StatelessWidget {
+  const MayaHead({super.key, required this.size});
+
+  final double size;
+
+  static final Set<MayaPartId> _parts = MayaFigure.partsFor(MayaPose.idle)
+    ..remove(MayaPartId.camera);
+
+  /// A square on the face (head, cheeks, eyes, and beak) as tall as the
+  /// head, so a round avatar is filled by the face and the body shows under
+  /// the chin instead of a cut edge.
+  static final Rect crop = () {
+    final face = MayaPainter.boundsOf(const {
+      MayaPartId.head,
+      MayaPartId.cheeks,
+      MayaPartId.eyesHappy,
+      MayaPartId.beakOpen,
+    });
+    return Rect.fromCenter(
+      center: face.center,
+      width: face.shortestSide,
+      height: face.shortestSide,
+    );
+  }();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: MayaPainter(parts: _parts, crop: crop),
+    ),
+  );
 }

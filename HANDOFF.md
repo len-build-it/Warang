@@ -1,7 +1,7 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-29T21:02:00+08:00
+Updated: 2026-11-30T12:58:00+08:00
 State: AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); AUDIT-001 Phases 0-4 complete and report revision 2 re-verified by Gemini (51 findings, 0 app files changed); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
 Feature: AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
@@ -93,6 +93,7 @@ AUDIT-001 remediation plan revision 1 was drafted on 2026-11-24 and reviewed by 
 AUDIT-001 remediation Phase 1 complete in `fix(android): AUDIT-001 phase 1 - release manifest, gradle, and version` (`36138c8`); Phase 2 complete in `fix(map): AUDIT-001 phase 2 - tile cache, surface state, and location helper` (`1330e50`); Phase 3 complete in `perf(media): AUDIT-001 phase 3 - off-isolate media, place book, and image hygiene` (`4d5dfad`); Phase 4 complete in `fix(data): AUDIT-001 phase 4 - transactions, save guards, and state safety` (`db53772`); Phase 5 complete in `refactor(cleanup): AUDIT-001 phase 5 - dead code, yagni, and hygiene` (`1d733f4`; full `flutter test`: 347 passed, `flutter analyze` clean, FEAT-003 amended to revision 2 per D-1, `assets/Logo2.png` and `design/ui-update/baseline/` removed per D-2).
 Remediation Phase 6 complete in `refactor(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling` (fixed fake-clock/`runAsync` deadlock in `test/utility_screens_test.dart`, `flutter analyze` clean, Python syntax check exit 0, full `flutter test` passed 347 tests with 0 failures).
 FEAT-006 Phases 0-1 complete on `feat/living-maya`; Phase 1 re-traced from Len's 1254x1254 original with `python -I tool/maya/trace_gala.py` (`lib/features/maya/rig/maya_paths.g.dart` 89,244 bytes, 22 parts, deterministic, formatter-clean); Len approved the re-trace and Phase 2 on 2026-11-30 12:14 (Asia/Manila), project thread: "Yes proceed" (feet and the W stay amber).
+FEAT-006 Phase 2 complete in `feat(maya): FEAT-006 phase 2 - layered rig`: `MayaPainter` (`lib/features/maya/rig/maya_painter.dart`) paints the traced parts with per-part pivot transforms, `MayaFigure` uses it (props held or worn instead of clay badges), `MayaHead` replaces the cropped image in the avatar bubble, 358 tests pass; the Parity stop is open for Len's review of `docs/evidence/FEAT-006/phase-2/parity_sheet.png` (and confirmation that cheer wears the party hat). Do not start Phase 3 before Len approves.
 
 ## Checks and evidence
 
@@ -115,7 +116,7 @@ FEAT-001 evidence: [docs/evidence/FEAT-001-verification.md](docs/evidence/FEAT-0
 
 000. **AUDIT-001 remediation (independent verification):** Execute the Independent verification phase of [docs/plans/AUDIT-001-remediation-implementation.md](docs/plans/AUDIT-001-remediation-implementation.md) revision 2 in a separate agent or fresh session.
 001. **FEAT-005 (ready):** execute FEAT-005 plan revision 1 on `feat/directions-to-a-place` from `master`, in its own `git worktree`.
-002. **FEAT-006 (ready; may run while FEAT-005 waits at a stop):** execute FEAT-006 plan revision 1 on `feat/living-maya` from `master`, in its own `git worktree`; stay out of FEAT-005 and FEAT-007 files listed in its Scope.
+002. **FEAT-006 (Parity stop after Phase 2, waiting on Len):** after approval continue with Phase 3; execute FEAT-006 plan revision 1 on `feat/living-maya` from `master`, in its own `git worktree`; stay out of FEAT-005 and FEAT-007 files listed in its Scope.
 003. **Working tree note (2026-11-29):** the main `Warang/` checkout is on `fix/place-search-nearest-first` (`d5740e4`, not merged to `master`) with uncommitted formatting edits; do not discard, rebase, or merge it without Len.
 004. **FEAT-007 (after FEAT-005 is merged; ask Len to merge FEAT-005):** execute FEAT-007 plan revision 1 on `feat/first-time-tour` from `master`, in its own `git worktree`; if FEAT-006 has not landed, use `MayaPlace.firstRun` and wire `MayaPlace.tour` and `gazeTarget` later.
 00. **FEAT-004:** Phases 0-8 complete (`docs(plan): FEAT-004 phase 8 - polish and documents`). Waiting on Len for the 5-item physical-device checklist in [docs/evidence/FEAT-004-verification.md](docs/evidence/FEAT-004-verification.md) (and optional push of Phase 7-8 commits to GitHub).

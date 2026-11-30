@@ -72,10 +72,10 @@ Checkpoint: `feat(maya): FEAT-006 phase 1 - traced parts`
 
 Requirements: REQ-001, REQ-008
 
-- [ ] `MayaPainter` draws the parts in a hierarchy with per-part pivot, angle, offset, scale, and opacity.
-- [ ] `MayaFigure` switches from `body.png` to the rig, keeping its constructor; props become held parts instead of clay badges.
-- [ ] Head-only mode for the 40 avatar bubble.
-- [ ] Keep `body.png` for the app icon only.
+- [x] `MayaPainter` draws the parts in a hierarchy with per-part pivot, angle, offset, scale, and opacity.
+- [x] `MayaFigure` switches from `body.png` to the rig, keeping its constructor; props become held parts instead of clay badges.
+- [x] Head-only mode for the 40 avatar bubble.
+- [x] Keep `body.png` for the app icon only.
 
 Verification: rest-pose goldens at 40, 56, 120, and 160 in both themes; all existing `maya_test.dart` cases pass unchanged.
 Stop: parity review with Len.
