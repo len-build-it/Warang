@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,11 +28,38 @@ class SearchTabScreen extends ConsumerStatefulWidget {
 class _SearchTabScreenState extends ConsumerState<SearchTabScreen> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
+  final _searching = ValueNotifier<bool>(false);
+  Timer? _typingTimer;
+  String _lastQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onQueryChanged);
+  }
+
+  void _onQueryChanged() {
+    final text = _controller.text;
+    if (text == _lastQuery) return;
+    _lastQuery = text;
+    _typingTimer?.cancel();
+    if (text.trim().isEmpty) {
+      _searching.value = false;
+      return;
+    }
+    _searching.value = true;
+    _typingTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) _searching.value = false;
+    });
+  }
 
   @override
   void dispose() {
+    _typingTimer?.cancel();
+    _controller.removeListener(_onQueryChanged);
     _controller.dispose();
     _focus.dispose();
+    _searching.dispose();
     super.dispose();
   }
 
@@ -89,6 +117,13 @@ class _SearchTabScreenState extends ConsumerState<SearchTabScreen> {
                   repository: repository,
                   photoStore: ref.watch(photoStoreProvider),
                   query: _controller.text,
+                  searching: _searching,
+                  onResultsReady: (hasResults) {
+                    if (hasResults && _searching.value) {
+                      _typingTimer?.cancel();
+                      _searching.value = false;
+                    }
+                  },
                   onSelected: (moment) {
                     _focus.unfocus();
                     showMomentOnMap(context, ref, moment);
@@ -111,12 +146,16 @@ class MomentSearchResults extends StatefulWidget {
     required this.photoStore,
     required this.query,
     required this.onSelected,
+    this.searching,
+    this.onResultsReady,
   });
 
   final WarangRepository repository;
   final PhotoStore photoStore;
   final String query;
   final ValueChanged<Moment> onSelected;
+  final ValueListenable<bool>? searching;
+  final ValueChanged<bool>? onResultsReady;
 
   @override
   State<MomentSearchResults> createState() => _MomentSearchResultsState();
@@ -154,10 +193,17 @@ class _MomentSearchResultsState extends State<MomentSearchResults> {
     return FutureBuilder<List<Moment>>(
       future: _results,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        final moments = snapshot.data ?? const <Moment>[];
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData &&
+            widget.searching == null) {
           return const Center(child: CircularProgressIndicator());
         }
-        final moments = snapshot.data ?? const <Moment>[];
+        if (moments.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) widget.onResultsReady?.call(true);
+          });
+        }
         if (moments.isEmpty) {
           return Center(
             child: SingleChildScrollView(
@@ -165,10 +211,11 @@ class _MomentSearchResultsState extends State<MomentSearchResults> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const MayaCompanion(
+                  MayaCompanion(
                     size: 120,
                     place: MayaPlace.search,
                     pose: MayaPose.binoculars,
+                    searching: widget.searching,
                   ),
                   const SizedBox(height: 14),
                   Text(

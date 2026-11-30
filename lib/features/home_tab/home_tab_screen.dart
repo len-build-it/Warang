@@ -29,6 +29,7 @@ class HomeTabScreen extends ConsumerStatefulWidget {
 class _HomeTabScreenState extends ConsumerState<HomeTabScreen> {
   /// Trips already on the shelf; one that appears later springs on.
   Set<String>? _shelved;
+  final _shelfMayaKey = GlobalKey<MayaCompanionState>();
 
   Future<void> _createTrip() async {
     final title = await TripFormScreen.open(context);
@@ -63,86 +64,101 @@ class _HomeTabScreenState extends ConsumerState<HomeTabScreen> {
                   if (!_shelved!.contains(trip.id)) trip.id,
               };
         _shelved = {for (final trip in trips) trip.id};
+        if (arrived.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _shelfMayaKey.currentState?.nodTowardCard();
+          });
+        }
         List<Moment> momentsOf(Trip trip) =>
             moments.where((moment) => moment.tripId == trip.id).toList();
         final stats = MemoryStats.from(moments);
         return Scaffold(
           body: SafeArea(
             bottom: false,
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                22,
-                20,
-                WarangLayout.dockClearance(context) + 16,
-              ),
-              children: [
-                Text(
-                  'Trips',
-                  style: WarangType.displayL.copyWith(
-                    color: WarangNeutrals.of(context).ink,
+            child: NotificationListener<ScrollUpdateNotification>(
+              onNotification: (notification) {
+                final delta = notification.scrollDelta;
+                if (delta != null && delta.abs() > 2.0) {
+                  _shelfMayaKey.currentState?.balanceOnScroll(delta);
+                }
+                return false;
+              },
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  22,
+                  20,
+                  WarangLayout.dockClearance(context) + 16,
+                ),
+                children: [
+                  Text(
+                    'Trips',
+                    style: WarangType.displayL.copyWith(
+                      color: WarangNeutrals.of(context).ink,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                _Stamps(stats: stats),
-                const SizedBox(height: 24),
-                _EverydayCard(
-                  trip: everyday,
-                  moments: momentsOf(everyday),
-                  photoStore: photoStore,
-                  onTap: () => _openTrip(everyday),
-                ),
-                const SizedBox(height: 22),
-                if (trips.isEmpty)
-                  const _EmptyShelf()
-                else
-                  for (final (index, trip) in trips.indexed)
-                    Padding(
-                      key: ValueKey(trip.id),
-                      // The maya perches on the first card's top edge.
-                      padding: EdgeInsets.only(
-                        top: index == 0 ? 36 : 0,
-                        bottom: 18,
-                      ),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          _ArrivesOnShelf(
-                            arriving: arrived.contains(trip.id),
-                            child: TripShelfCard(
-                              trip: trip,
-                              moments: momentsOf(trip),
-                              photoStore: photoStore,
-                              now: ref.watch(clockProvider)(),
-                              // Cards lean alternately, as on a real shelf.
-                              tiltDegrees: index.isEven ? -1.5 : 1.5,
-                              onTap: () => _openTrip(trip),
-                            ),
-                          ),
-                          if (index == 0)
-                            Positioned(
-                              top: -44,
-                              right: 22,
-                              child: MayaCompanion(
-                                size: 56,
-                                place: MayaPlace.shelf,
-                                pose: contextPose(
-                                  now: ref.watch(clockProvider)(),
-                                  trips: trips,
-                                  moments: moments,
-                                ),
+                  const SizedBox(height: 20),
+                  _Stamps(stats: stats),
+                  const SizedBox(height: 24),
+                  _EverydayCard(
+                    trip: everyday,
+                    moments: momentsOf(everyday),
+                    photoStore: photoStore,
+                    onTap: () => _openTrip(everyday),
+                  ),
+                  const SizedBox(height: 22),
+                  if (trips.isEmpty)
+                    const _EmptyShelf()
+                  else
+                    for (final (index, trip) in trips.indexed)
+                      Padding(
+                        key: ValueKey(trip.id),
+                        // The maya perches on the first card's top edge.
+                        padding: EdgeInsets.only(
+                          top: index == 0 ? 36 : 0,
+                          bottom: 18,
+                        ),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _ArrivesOnShelf(
+                              arriving: arrived.contains(trip.id),
+                              child: TripShelfCard(
+                                trip: trip,
+                                moments: momentsOf(trip),
+                                photoStore: photoStore,
+                                now: ref.watch(clockProvider)(),
+                                // Cards lean alternately, as on a real shelf.
+                                tiltDegrees: index.isEven ? -1.5 : 1.5,
+                                onTap: () => _openTrip(trip),
                               ),
                             ),
-                        ],
+                            if (index == 0)
+                              Positioned(
+                                top: -44,
+                                right: 22,
+                                child: MayaCompanion(
+                                  key: _shelfMayaKey,
+                                  size: 56,
+                                  place: MayaPlace.shelf,
+                                  pose: contextPose(
+                                    now: ref.watch(clockProvider)(),
+                                    trips: trips,
+                                    moments: moments,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                const SizedBox(height: 4),
-                WarangButton.primary(
-                  label: 'New trip',
-                  icon: WarangGlyphs.trips,
-                  onPressed: _createTrip,
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  WarangButton.primary(
+                    label: 'New trip',
+                    icon: WarangGlyphs.trips,
+                    onPressed: _createTrip,
+                  ),
+                ],
+              ),
             ),
           ),
         );

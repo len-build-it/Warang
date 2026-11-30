@@ -124,6 +124,7 @@ class MayaCompanion extends StatefulWidget {
     this.float = false,
     this.lookToward = false,
     this.gazeTarget,
+    this.searching,
   });
 
   final double size;
@@ -142,6 +143,10 @@ class MayaCompanion extends StatefulWidget {
   /// REQ-003), such as the name caret on first run or a FEAT-007 tour target.
   final ValueListenable<Offset?>? gazeTarget;
 
+  /// Optional listenable for Search: while true, Gala sweeps its binoculars
+  /// left and right; when it turns false, Gala lowers them (FEAT-006 I2).
+  final ValueListenable<bool>? searching;
+
   @override
   State<MayaCompanion> createState() => MayaCompanionState();
 }
@@ -157,6 +162,12 @@ class MayaCompanionState extends State<MayaCompanion>
   /// Optional random source for deterministic idle tests.
   @visibleForTesting
   static math.Random Function()? randomFactory;
+
+  /// Tracks the calendar day of the one-per-day morning stretch (I4).
+  static String? _lastMorningStretchDay;
+
+  @visibleForTesting
+  static void resetMorningStretch() => _lastMorningStretchDay = null;
 
   late final MayaStateMachine _machine = MayaStateMachine(
     basePose: widget.pose,
@@ -225,10 +236,55 @@ class MayaCompanionState extends State<MayaCompanion>
   bool _isGazeActive() =>
       mounted && _tickerEnabled && !_appPaused && !_reduced && _routeCurrent;
 
+  bool _morningChecked = false;
+
+  void _onSearchingChanged() {
+    if (!mounted) return;
+    _machine.setSearching(widget.searching?.value ?? false);
+  }
+
+  void _maybeMorningStretch() {
+    if (_morningChecked || _reduced || !_tickerEnabled || !_routeCurrent) {
+      return;
+    }
+    _morningChecked = true;
+    if (widget.pose == MayaPose.sleepy ||
+        widget.pose == MayaPose.cheer ||
+        widget.pose == MayaPose.binoculars) {
+      return;
+    }
+    final now = clock();
+    if (now.hour < 5 || now.hour >= 9) return;
+    final dayKey = '${now.year}-${now.month}-${now.day}';
+    if (_lastMorningStretchDay == dayKey) return;
+    _lastMorningStretchDay = dayKey;
+    _machine.triggerMorningStretch();
+  }
+
+  /// Shows [text] in Gala's speech bubble, optionally hopping happily (I2, I4).
+  void say(String text, {bool hop = false}) {
+    if (!mounted) return;
+    if (hop) _play(MayaPose.hop);
+    _showBubble(text);
+  }
+
+  /// Leans and flaps once to keep balance while the Trips shelf scrolls (I2).
+  void balanceOnScroll(double scrollDelta) {
+    if (!mounted || _reduced) return;
+    _machine.triggerBalanceLean(scrollDelta);
+  }
+
+  /// Looks at a newly added trip card and nods (I2).
+  void nodTowardCard() {
+    if (!mounted || _reduced) return;
+    _machine.triggerNewCardNod();
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.searching?.addListener(_onSearchingChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _gaze.refresh();
     });
@@ -241,10 +297,14 @@ class MayaCompanionState extends State<MayaCompanion>
     _tickerEnabled = TickerMode.valuesOf(context).enabled;
     _routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
     _machine.reducedMotion = _reduced;
+    if (widget.searching != null) {
+      _machine.setSearching(widget.searching!.value);
+    }
     if (_reduced || !_tickerEnabled || !_routeCurrent) {
       _gaze.clearPointer();
     } else {
       _gaze.refresh();
+      _maybeMorningStretch();
     }
     _syncTicker();
   }
@@ -260,6 +320,11 @@ class MayaCompanionState extends State<MayaCompanion>
     }
     if (oldWidget.gazeTarget != widget.gazeTarget) {
       _gaze.target = widget.gazeTarget;
+    }
+    if (oldWidget.searching != widget.searching) {
+      oldWidget.searching?.removeListener(_onSearchingChanged);
+      widget.searching?.addListener(_onSearchingChanged);
+      _machine.setSearching(widget.searching?.value ?? false);
     }
   }
 
@@ -320,6 +385,7 @@ class MayaCompanionState extends State<MayaCompanion>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.searching?.removeListener(_onSearchingChanged);
     _settle?.cancel();
     _gaze.dispose();
     _ticker.dispose();
@@ -604,7 +670,7 @@ class MayaCompanionState extends State<MayaCompanion>
       figure = Transform.translate(offset: _offset, child: figure);
     }
     return Semantics(
-      label: 'Maya, the Warang mascot',
+      label: 'Gala, the Warang maya',
       image: true,
       excludeSemantics: true,
       child: GestureDetector(

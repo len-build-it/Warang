@@ -6,13 +6,20 @@ import '../../app/theme/tokens.dart';
 import '../maya/maya_companion.dart';
 
 /// About Warang (S12), opened from the You sheet.
-class AboutScreen extends StatelessWidget {
+class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
   static const version = String.fromEnvironment(
     'APP_VERSION',
     defaultValue: '1.0.0',
   );
+
+  @override
+  State<AboutScreen> createState() => _AboutScreenState();
+}
+
+class _AboutScreenState extends State<AboutScreen> {
+  final _mayaKey = GlobalKey<MayaCompanionState>();
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +34,9 @@ class AboutScreen extends StatelessWidget {
             children: [
               const Align(alignment: Alignment.centerLeft, child: BackButton()),
               const SizedBox(height: 16),
-              const Center(
+              Center(
                 child: MayaCompanion(
+                  key: _mayaKey,
                   size: 120,
                   place: MayaPlace.about,
                   pose: MayaPose.sitting,
@@ -36,15 +44,24 @@ class AboutScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Center(
-                child: Semantics(
-                  header: true,
-                  // One line always (V3): it shrinks to fit at large text.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'Warang',
-                      maxLines: 1,
-                      style: WarangType.wordmark.copyWith(color: neutrals.ink),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _mayaKey.currentState?.say(
+                    "Warang! Let's go!",
+                    hop: true,
+                  ),
+                  child: Semantics(
+                    header: true,
+                    // One line always (V3): it shrinks to fit at large text.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Warang',
+                        maxLines: 1,
+                        style: WarangType.wordmark.copyWith(
+                          color: neutrals.ink,
+                        ),
+                      ),
                     ),
                   ),
                 ),

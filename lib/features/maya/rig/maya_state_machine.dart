@@ -22,6 +22,9 @@ enum MayaTouchReaction {
   cameraSnap,
   slowStroke,
   fastFlick,
+  morningStretch,
+  balanceLean,
+  newCardNod,
 }
 
 /// One damped harmonic spring value driven by a FEAT-003 [SpringDescription].
@@ -145,6 +148,17 @@ class MayaStateMachine extends ChangeNotifier {
   double _landingSquashElapsed = -1.0;
   static const double _landingSquashSeconds = 0.28;
 
+  // Phase 6 screen-hook channels (Search binoculars sweep/lower, shelf lean,
+  // cheer loop).
+  bool _searching = false;
+  bool _binocularsLowered = false;
+  double _searchSweepTime = 0.0;
+  final _MayaSpring _binocularsLowerSpring = _MayaSpring(
+    WarangMotion.slide.description,
+  );
+  double _balanceDirection = 1.0;
+  double _cheerTime = 0.0;
+
   // Breathing layer.
   double _breathTime = 0;
   double _breathValue = 0;
@@ -212,6 +226,15 @@ class MayaStateMachine extends ChangeNotifier {
   /// Whether Gala is currently held in a drag gesture.
   bool get isDragging => _dragging;
 
+  /// Whether Gala is sweeping its binoculars in Search (Phase 6, I2).
+  bool get isSearching => _searching;
+
+  /// Whether Gala has lowered its binoculars after a search (Phase 6, I2).
+  bool get binocularsLowered => _binocularsLowered;
+
+  /// Current binocular-lower blend in `[0.0, 1.0]` (`0` raised, `1` lowered).
+  double get binocularsLowerProgress => _binocularsLowerSpring.value;
+
   bool get reducedMotion => _reducedMotion;
   set reducedMotion(bool value) {
     if (_reducedMotion == value) return;
@@ -227,6 +250,9 @@ class MayaStateMachine extends ChangeNotifier {
       _flashOpacity = 0;
       _dragging = false;
       _landingSquashElapsed = -1;
+      _searching = false;
+      _binocularsLowered = false;
+      _binocularsLowerSpring.snap(0);
       _lookX.snap(0);
       _lookY.snap(0);
       _headAngleSpring.snap(0);
@@ -411,6 +437,45 @@ class MayaStateMachine extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets whether Gala is actively sweeping its binoculars while the user
+  /// types in Search (I2). When [searching] turns from true to false, Gala
+  /// lowers the binoculars cleanly.
+  void setSearching(bool searching) {
+    if (_reducedMotion) return;
+    if (_searching == searching) return;
+    final wasSearching = _searching;
+    _searching = searching;
+    if (searching) {
+      _binocularsLowered = false;
+      _binocularsLowerSpring.target = 0;
+    } else if (wasSearching) {
+      _binocularsLowered = true;
+      _binocularsLowerSpring.target = 1;
+    }
+    _recompute();
+    notifyListeners();
+  }
+
+  /// Plays the morning stretch with both wings once per day (I4).
+  void triggerMorningStretch() {
+    if (_reducedMotion) return;
+    startTouchReaction(MayaTouchReaction.morningStretch);
+  }
+
+  /// Leans and flaps once to keep balance when the Trips shelf scrolls (I2).
+  void triggerBalanceLean(double scrollDelta) {
+    if (_reducedMotion) return;
+    if (_touchReaction == MayaTouchReaction.balanceLean) return;
+    _balanceDirection = scrollDelta >= 0 ? 1.0 : -1.0;
+    startTouchReaction(MayaTouchReaction.balanceLean);
+  }
+
+  /// Looks down toward a newly arrived trip card and nods (I2).
+  void triggerNewCardNod() {
+    if (_reducedMotion) return;
+    startTouchReaction(MayaTouchReaction.newCardNod);
+  }
+
   static Duration _defaultTouchDuration(MayaTouchReaction reaction) =>
       switch (reaction) {
         MayaTouchReaction.bellyGiggle => const Duration(milliseconds: 600),
@@ -419,6 +484,9 @@ class MayaStateMachine extends ChangeNotifier {
         MayaTouchReaction.cameraSnap => const Duration(milliseconds: 700),
         MayaTouchReaction.slowStroke => const Duration(milliseconds: 450),
         MayaTouchReaction.fastFlick => const Duration(milliseconds: 720),
+        MayaTouchReaction.morningStretch => const Duration(milliseconds: 1200),
+        MayaTouchReaction.balanceLean => const Duration(milliseconds: 580),
+        MayaTouchReaction.newCardNod => const Duration(milliseconds: 720),
         MayaTouchReaction.none => Duration.zero,
       };
 
@@ -487,6 +555,13 @@ class MayaStateMachine extends ChangeNotifier {
     if (_dragging) {
       _dragFlapTime += dt;
     }
+    if (_searching && activePose == MayaPose.binoculars) {
+      _searchSweepTime += dt;
+    }
+    if (_basePose == MayaPose.cheer) {
+      _cheerTime += dt;
+    }
+    _binocularsLowerSpring.step(dt);
     if (_landingSquashElapsed >= 0) {
       _landingSquashElapsed += dt;
       if (_landingSquashElapsed >= _landingSquashSeconds) {
@@ -701,6 +776,9 @@ class MayaStateMachine extends ChangeNotifier {
     var rightFootAngle = 0.0;
     var cameraOffset = Offset.zero;
     var cameraAngle = 0.0;
+    var binocularsOffset = Offset.zero;
+    var binocularsAngle = 0.0;
+    var binocularsOpacity = 1.0;
     var cheeksOpacity = 0.78;
     var cheeksScale = 1.0;
     _flashOpacity = 0.0;
@@ -839,6 +917,35 @@ class MayaStateMachine extends ChangeNotifier {
             bodyScaleY -= 0.07 * sq;
           }
           cheeksOpacity = 1.0;
+        case MayaTouchReaction.morningStretch:
+          // Wide stretch with both wings once on the first morning view (I4).
+          final stretch = u < 0.25
+              ? u / 0.25
+              : u > 0.75
+              ? (1.0 - u) / 0.25
+              : 1.0;
+          bodyScaleY += 0.05 * stretch;
+          bodyScaleX -= 0.02 * stretch;
+          bodyY -= 6.0 * stretch;
+          targetLeftWing -= 0.44 * stretch;
+          targetRightWing += 0.44 * stretch;
+          targetHeadOffset += Offset(0, -4.0 * stretch);
+          cheeksOpacity = 1.0;
+        case MayaTouchReaction.balanceLean:
+          // Leans and flaps once to keep balance when the shelf scrolls (I2).
+          final lean = math.sin(u * math.pi);
+          bodyAngle += _balanceDirection * 0.14 * lean;
+          final flap = math.sin(u * math.pi * 2) * lean;
+          targetLeftWing -= 0.34 * flap.abs() + 0.14 * lean;
+          targetRightWing += 0.34 * flap.abs() + 0.14 * lean;
+          targetHeadAngle -= _balanceDirection * 0.06 * lean;
+        case MayaTouchReaction.newCardNod:
+          // Looks down at a newly arrived trip card and gives a warm nod (I2).
+          final nod = math.sin(u * math.pi * 2) * env;
+          targetHeadOffset += Offset(-3.0 * env, 7.0 * env + 4.0 * nod.abs());
+          targetHeadAngle += 0.12 * nod;
+          cheeksOpacity = 1.0;
+          cheeksScale = 1.08;
         case MayaTouchReaction.none:
           break;
       }
@@ -875,7 +982,7 @@ class MayaStateMachine extends ChangeNotifier {
       targetRightWing += 0.14 * puff;
     }
 
-    // Base pose subtle life.
+    // Base pose subtle life and Phase 6 screen hooks.
     if (_reaction == null && _touchReaction == MayaTouchReaction.none) {
       switch (_basePose) {
         case MayaPose.sleepy:
@@ -887,6 +994,29 @@ class MayaStateMachine extends ChangeNotifier {
               math
                   .sin(2 * math.pi * _breathTime * 2 / breathPeriodSeconds)
                   .abs();
+        case MayaPose.cheer:
+          // Milestone toast: cheer with flapping wings (I4), keeping party hat.
+          final flap = math.sin(_cheerTime * 11.0);
+          final hop = math.sin(_cheerTime * 5.5).abs();
+          bodyY -= 14.0 * hop;
+          targetLeftWing -= 0.30 * flap.abs() + 0.10;
+          targetRightWing += 0.34 * flap + 0.12;
+          cheeksOpacity = 1.0;
+          cheeksScale = 1.12;
+        case MayaPose.binoculars:
+          final lower = _binocularsLowerSpring.value.clamp(0.0, 1.0);
+          if (_searching) {
+            final sweep = math.sin(_searchSweepTime * 4.5);
+            targetHeadAngle += 0.14 * sweep;
+            targetHeadOffset += Offset(4.0 * sweep, -1.5 * sweep.abs());
+            binocularsOffset = Offset(5.5 * sweep, -2.0 * sweep.abs());
+            binocularsAngle = 0.05 * sweep;
+            targetLeftWing -= 0.16 + 0.08 * sweep;
+          } else if (lower > 0.01) {
+            binocularsOffset = Offset(0, 30.0 * lower);
+            binocularsOpacity = (1.0 - lower * 0.85).clamp(0.0, 1.0);
+            targetLeftWing += 0.12 * lower;
+          }
         default:
           break;
       }
@@ -952,7 +1082,7 @@ class MayaStateMachine extends ChangeNotifier {
     final transforms = <MayaPartId, MayaPartTransform>{};
 
     // Eye & beak selection.
-    if (pose == MayaPose.binoculars) {
+    if (pose == MayaPose.binoculars && _binocularsLowerSpring.value < 0.5) {
       nextParts.add(MayaPartId.beakClosed);
     } else if (pose == MayaPose.dizzy) {
       nextParts.add(MayaPartId.eyesSwirl);
@@ -972,7 +1102,9 @@ class MayaStateMachine extends ChangeNotifier {
         _touchReaction == MayaTouchReaction.waveLeftWing ||
         _touchReaction == MayaTouchReaction.waveRightWing ||
         _touchReaction == MayaTouchReaction.cameraSnap ||
-        _touchReaction == MayaTouchReaction.fastFlick) {
+        _touchReaction == MayaTouchReaction.fastFlick ||
+        _touchReaction == MayaTouchReaction.morningStretch ||
+        _touchReaction == MayaTouchReaction.newCardNod) {
       nextParts.add(MayaPartId.eyesHappy);
       nextParts.add(MayaPartId.beakOpen);
     } else {
@@ -1041,6 +1173,18 @@ class MayaStateMachine extends ChangeNotifier {
       put(
         MayaPartId.camera,
         MayaPartTransform(angle: cameraAngle, offset: cameraOffset),
+      );
+    }
+    if (binocularsOffset != Offset.zero ||
+        binocularsAngle != 0 ||
+        binocularsOpacity < 1.0) {
+      put(
+        MayaPartId.propBinoculars,
+        MayaPartTransform(
+          angle: binocularsAngle,
+          offset: binocularsOffset,
+          opacity: binocularsOpacity,
+        ),
       );
     }
     if (cheeksOpacity < 1.0 || cheeksScale != 1.0) {

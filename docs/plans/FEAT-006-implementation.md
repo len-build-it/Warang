@@ -119,11 +119,11 @@ Checkpoint: `feat(maya): FEAT-006 phase 5 - touch zones`
 
 Requirements: REQ-003, I2, I4
 
-- [ ] First run: caret gaze and "Nice to meet you, {name}!" after Start.
-- [ ] Search: binocular sweep while typing, lowered when results appear.
-- [ ] Trips shelf: balance lean on scroll; a nod toward a new trip card.
-- [ ] Morning stretch once per day; About wordmark tap; animated milestone cheer.
-- [ ] New lines in `assets/data/maya_lines.json` that use the name Gala, and the semantic label "Gala, the Warang maya".
+- [x] First run: caret gaze and "Nice to meet you, {name}!" after Start.
+- [x] Search: binocular sweep while typing, lowered when results appear.
+- [x] Trips shelf: balance lean on scroll; a nod toward a new trip card.
+- [x] Morning stretch once per day; About wordmark tap; animated milestone cheer.
+- [x] New lines in `assets/data/maya_lines.json` that use the name Gala, and the semantic label "Gala, the Warang maya".
 
 Verification: widget tests for each hook; placement tests from FEAT-003 M2 still pass.
 Checkpoint: `feat(maya): FEAT-006 phase 6 - screen hooks`
