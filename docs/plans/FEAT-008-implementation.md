@@ -66,14 +66,14 @@ Checkpoint: `feat(capture): FEAT-008 phase 1 - camera plugin spike`
 
 Requirements: R-1, R-5, R-6, R-7, R-8, R-9, R-10
 
-- [ ] `capture_camera.dart`: the abstract `CaptureCamera` (spec D-1), `CaptureCameraStatus` (`starting`, `ready`, `denied`, `permanentlyDenied`, `restricted`, `failed`), `CameraLens` (`back`, `front`), `CaptureFlash` (`off`, `auto`, `on`), and `captureCameraProvider`.
-- [ ] `camerax_capture_camera.dart`: the real implementation on `CameraController`; maps exceptions to statuses; `takePhoto` stops the camera after capture; front lens photos are flipped horizontally before returning if Phase 1 showed they are not mirrored (C-2 "as seen"); temp files go in the app temp directory.
-- [ ] `test/support/fake_capture_camera.dart`: records calls, lets a test set the next status, draws a test-card preview, returns a fixture JPEG.
-- [ ] `capture_screen.dart`: replace the `initState` picker call with a viewfinder state; keep `initialPhoto` working; add the review state after the shutter; "Use my phone's camera" calls `cameraPickerProvider` and enters review.
-- [ ] Lifecycle: a `WidgetsBindingObserver` stops the camera on `inactive` or `paused` and starts it again on `resumed`, only while in the viewfinder state.
-- [ ] `camera_permission_card.dart` with the F3 and F4 copy, exactly as written in the spec.
-- [ ] Update `test/capture_flow_test.dart` and `test/user_journey_test.dart` to override `captureCameraProvider` with the fake; keep one test on the picker fallback.
-- [ ] New tests in `test/in_app_camera_test.dart` for R-1, R-3, R-5, R-6, R-7.
+- [x] `capture_camera.dart`: the abstract `CaptureCamera` (spec D-1), `CaptureCameraStatus` (`starting`, `ready`, `denied`, `permanentlyDenied`, `restricted`, `failed`), `CameraLens` (`back`, `front`), `CaptureFlash` (`off`, `auto`, `on`), and `captureCameraProvider`.
+- [x] `camerax_capture_camera.dart`: the real implementation on `CameraController`; maps exceptions to statuses; `takePhoto` stops the camera after capture; front lens photos are flipped horizontally before returning behind `kFlipFrontCameraStillsHorizontally` (C-2 "as seen"); temp files go in the app temp directory.
+- [x] `test/support/fake_capture_camera.dart`: records calls, lets a test set the next status, draws a test-card preview, returns a fixture JPEG.
+- [x] `capture_screen.dart`: replace the `initState` picker call with a viewfinder state; keep `initialPhoto` working; add the review state after the shutter; "Use my phone's camera" calls `cameraPickerProvider` and enters review.
+- [x] Lifecycle: a `WidgetsBindingObserver` stops the camera on `inactive` or `paused` and starts it again on `resumed`, only while in the viewfinder state.
+- [x] `camera_permission_card.dart` with the F3 and F4 copy, exactly as written in the spec.
+- [x] Update `test/capture_flow_test.dart` and `test/user_journey_test.dart` to override `captureCameraProvider` with the fake; keep one test on the picker fallback.
+- [x] New tests in `test/in_app_camera_test.dart` for R-1, R-3, R-5, R-6, R-7.
 
 Checkpoint: `feat(capture): FEAT-008 phase 2 - camera seam, permission states, fallback`
 

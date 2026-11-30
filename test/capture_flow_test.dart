@@ -12,6 +12,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
+import 'package:warang/app/camera/capture_camera.dart';
 import 'package:warang/app/device_providers.dart';
 import 'package:warang/app/shell/app_shell.dart';
 import 'package:warang/app/theme/components.dart';
@@ -22,6 +23,8 @@ import 'package:warang/data/repository.dart';
 import 'package:warang/features/capture/capture_screen.dart';
 import 'package:warang/features/map/map_tile_store.dart';
 import 'package:warang/features/map/warang_map.dart';
+
+import 'support/fake_capture_camera.dart';
 
 typedef _Fix = LocationFix;
 
@@ -60,13 +63,20 @@ void main() {
     } catch (_) {}
   });
 
-  Widget host(Widget home, {LocationReader? locate}) => ProviderScope(
+  Widget host(
+    Widget home, {
+    LocationReader? locate,
+    FakeCaptureCamera? camera,
+  }) => ProviderScope(
     overrides: [
       repositoryProvider.overrideWithValue(repository),
       mapTileStoreProvider.overrideWithValue(tileStore),
       clockProvider.overrideWithValue(() => DateTime(2026, 6, 15, 10, 30)),
       locationReaderProvider.overrideWithValue(locate ?? () async => null),
       cameraPickerProvider.overrideWithValue(() async => XFile(photo.path)),
+      captureCameraProvider.overrideWithValue(
+        camera ?? FakeCaptureCamera(tempDirectory: documents),
+      ),
     ],
     child: MaterialApp(theme: buildWarangTheme(Brightness.light), home: home),
   );
@@ -215,6 +225,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(CaptureScreen), findsOneWidget);
 
+    // Shoot in the in-app viewfinder to enter the review state.
+    await tester.runAsync(() async {
+      await tester.tap(find.bySemanticsLabel('Take photo'));
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
     // Save runs real file IO, so it must start outside the fake clock.
     await tester.runAsync(() async {
       await tester.tap(find.text('Save'));
@@ -236,5 +253,42 @@ void main() {
     // Back on the map, the new moment's pin is the one that lands.
     final map = tester.widget<WarangMapSurface>(find.byType(WarangMapSurface));
     expect(map.landingId, repository.moments.single.id);
+  });
+
+  testWidgets('fallback phone camera picker still reaches review and saves', (
+    tester,
+  ) async {
+    phone(tester);
+    final fakeCamera = FakeCaptureCamera(
+      tempDirectory: documents,
+      initialStatus: CaptureCameraStatus.failed,
+    );
+    await tester.pumpWidget(
+      host(
+        const AppShell(),
+        camera: fakeCamera,
+        locate: () async =>
+            const LocationFix(latitude: 11.9686, longitude: 121.918),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byType(WarangCaptureButton));
+    await realWait(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text("The camera didn't start."), findsOneWidget);
+
+    await tester.tap(find.text("Use my phone's camera"));
+    await realWait(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Save'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save'));
+      for (var i = 0; i < 40 && repository.moments.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    expect(repository.moments, hasLength(1));
   });
 }

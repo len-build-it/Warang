@@ -97,6 +97,7 @@ AUDIT-001 remediation Phase 1 complete in `fix(android): AUDIT-001 phase 1 - rel
 Remediation Phase 6 complete in `refactor(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling` (fixed fake-clock/`runAsync` deadlock in `test/utility_screens_test.dart`, `flutter analyze` clean, Python syntax check exit 0, full `flutter test` passed 347 tests with 0 failures).
 FEAT-008 Phase 0 complete in `docs(plan): FEAT-008 phase 0 - documents and baseline` on `feat/in-app-camera` from `master` (`36b8612`) in worktree `Warang-feat-008` (`flutter analyze` clean, `flutter test` 347 passed / 0 failed, `flutter build apk --debug` exit 0; 10 pre-existing unformatted files on `master` noted in `docs/evidence/FEAT-008-verification.md`).
 FEAT-008 Phase 1 complete in `feat(capture): FEAT-008 phase 1 - camera plugin spike` (`camera: ^0.12.2`, `permission_handler: ^12.0.1` / `12.0.3`, `CAMERA` permission added, plugin-injected `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, and `READ_EXTERNAL_STORAGE` stripped via `tools:node="remove"` and verified absent in merged manifest, debug-only `CameraSpikeScreen` at `/debug/camera-spike`, host gates passed; on-device measurements deferred to Len's final APK test per plan revision 2).
+FEAT-008 Phase 2 complete in `feat(capture): FEAT-008 phase 2 - camera seam, permission states, fallback` (`CaptureCamera`, `CameraxCaptureCamera` with `kFlipFrontCameraStillsHorizontally`, `CameraPermissionCard`, `FakeCaptureCamera`, `CaptureScreen` viewfinder/review/lifecycle, 356 passing tests).
 
 ## Checks and evidence
 

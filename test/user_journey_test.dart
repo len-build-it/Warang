@@ -14,6 +14,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
+import 'package:warang/app/camera/capture_camera.dart';
 import 'package:warang/app/device_providers.dart';
 import 'package:warang/app/theme/components.dart';
 import 'package:warang/app/theme/tokens.dart';
@@ -25,6 +26,8 @@ import 'package:warang/features/capture/capture_screen.dart';
 import 'package:warang/features/home_tab/trip_detail_screen.dart';
 import 'package:warang/features/map/map_tile_store.dart';
 import 'package:warang/features/travel_mode/travel_mode_screen.dart';
+
+import 'support/fake_capture_camera.dart';
 
 void main() {
   late Directory documents;
@@ -80,6 +83,9 @@ void main() {
           mapTileStoreProvider.overrideWithValue(tileStore),
           clockProvider.overrideWithValue(() => DateTime(2026, 6, 15, 10, 30)),
           cameraPickerProvider.overrideWithValue(() async => XFile(photo.path)),
+          captureCameraProvider.overrideWithValue(
+            FakeCaptureCamera(tempDirectory: documents),
+          ),
           // No GPS fix: the capture must still save.
           locationReaderProvider.overrideWithValue(() async => null),
         ],
@@ -102,6 +108,10 @@ void main() {
 
     // Capture without GPS.
     await tester.tap(find.byType(WarangCaptureButton));
+    await settle(tester);
+    await tester.runAsync(() async {
+      await tester.tap(find.bySemanticsLabel('Take photo'));
+    });
     await settle(tester);
     expect(find.textContaining('No location yet'), findsOneWidget);
     expect(find.text('Saving to Everyday'), findsOneWidget);

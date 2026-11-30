@@ -48,6 +48,8 @@ Future<LocationPermission?> checkLocationAccess({
   return permission;
 }
 
+/// Fallback system camera picker used when the user chooses
+/// "Use my phone's camera" on the in-app viewfinder (FEAT-008 R-6).
 final cameraPickerProvider = Provider<CameraPicker>((ref) {
   final picker = ImagePicker();
   return () => picker.pickImage(
