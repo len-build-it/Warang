@@ -37,7 +37,10 @@ void main() {
     expect(find.text('Unpacking the postcards'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     pending.complete(const []);
-    await tester.pumpAndSettle();
+    // The empty state shows Gala with a continuous idle breathing ticker, so
+    // pump past the FutureBuilder rebuild instead of waiting forever to settle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('No postcards yet'), findsOneWidget);
     expect(find.text('New notes arrive with app updates.'), findsOneWidget);
   });

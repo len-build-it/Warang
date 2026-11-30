@@ -1,7 +1,7 @@
 # Specification index
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-30T17:09:00+08:00
+Updated: 2026-12-01T07:36:00+08:00
 
 | Category | ID | Current path | Revision | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
@@ -27,8 +27,11 @@ Updated: 2026-11-30T17:09:00+08:00
 | Audit report | AUDIT-001 | [docs/audits/AUDIT-001-code-quality-report.md](audits/AUDIT-001-code-quality-report.md) | Revision 2 (audits `7d6703f`) | Complete and re-verified by Gemini; 51 findings across 6 remediation batches (changes no app code) | - |
 | Evidence | AUDIT-001 | [docs/evidence/AUDIT-001-verification.md](evidence/AUDIT-001-verification.md) | - | Phases 0-4, revision 2 review, and Gemini re-verification recorded; physical-device checks remain with Len | - |
 | Plan | AUDIT-001 remediation | [docs/plans/AUDIT-001-remediation-implementation.md](plans/AUDIT-001-remediation-implementation.md) | 2 | Phases 1-6 complete; awaiting Independent verification | - |
+| Feature | FEAT-006 | [docs/features/FEAT-006-living-maya.md](features/FEAT-006-living-maya.md) | 1 | Implemented (Phases 0-7 complete, merged via PR #2) | Extends FEAT-003 M1 and M3 |
+| Plan | FEAT-006 | [docs/plans/FEAT-006-implementation.md](plans/FEAT-006-implementation.md) | 1 | Complete (Phases 0-7 committed and merged via PR #2) | - |
+| Evidence | FEAT-006 | [docs/evidence/FEAT-006-verification.md](evidence/FEAT-006-verification.md) | - | Phases 0-7 recorded (including Len's physical-device profile APK check) | - |
 | Research | RES-004 | [docs/research/RES-004-in-app-camera-instants.md](research/RES-004-in-app-camera-instants.md) | 1 | Background research feeding FEAT-008 | - |
 | Feature | FEAT-008 | [docs/features/FEAT-008-in-app-camera.md](features/FEAT-008-in-app-camera.md) | 2 | Implemented - physical-device checks pending | Replaces `image_picker` as the primary capture path (fallback kept) |
 | Plan | FEAT-008 | [docs/plans/FEAT-008-implementation.md](plans/FEAT-008-implementation.md) | 2 | Complete (host gates and goldens passed; on-phone checklist pending Len) | - |
-| Evidence | FEAT-008 | [docs/evidence/FEAT-008-verification.md](evidence/FEAT-008-verification.md) | - | Phases 0-5 recorded; on-phone APK checklist pending Len | - |
+| Evidence | FEAT-008 | [docs/evidence/FEAT-008-verification.md](evidence/FEAT-008-verification.md) | - | Phases 0-5 and post-merge viewfinder fix recorded; on-phone APK checklist pending Len | - |
 | Handoff | - | [HANDOFF.md](../HANDOFF.md) | - | Current | - |

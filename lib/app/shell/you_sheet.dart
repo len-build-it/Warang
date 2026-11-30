@@ -10,6 +10,7 @@ import '../../core/place_categories.dart';
 import '../../core/stamps.dart';
 import '../../data/files/photo_store.dart';
 import '../../data/repository.dart';
+import '../../features/maya/maya_companion.dart';
 import '../../features/stamps/stamp_page_sheet.dart';
 import '../../features/stamps/stamp_titles.dart';
 import '../device_providers.dart';
@@ -513,40 +514,14 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
     );
   }
 
-  /// The maya's head on the user's colour, cropped from the bundled artwork until the
-  /// layered maya arrives (FEAT-003 D-2).
-  Widget _maya() {
-    final size = widget.size;
-    // In the 1254 square artwork, a circle of radius 214 around (650, 403)
-    // holds the whole face and leaves out the camera and the W.
-    const side = 1254.0;
-    const face = Offset(650, 403);
-    const radius = 214.0;
-    final scale = size / (2 * radius);
-    final art = side * scale;
-    return SizedBox.square(
-      dimension: size,
-      child: ClipOval(
-        child: ColoredBox(
-          color: widget.colour ?? WarangKeepsake.amber.fill,
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned(
-                left: size / 2 - face.dx * scale,
-                top: size / 2 - face.dy * scale,
-                width: art,
-                height: art,
-                child: Image.asset(
-                  'design/warang-maya.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-            ],
-          ),
-        ),
+  /// The maya's head on the user's colour, drawn from its parts (FEAT-006).
+  Widget _maya() => SizedBox.square(
+    dimension: widget.size,
+    child: ClipOval(
+      child: ColoredBox(
+        color: widget.colour ?? WarangKeepsake.amber.fill,
+        child: MayaHead(size: widget.size),
       ),
-    );
-  }
+    ),
+  );
 }

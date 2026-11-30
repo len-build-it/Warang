@@ -2,10 +2,19 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../app/theme/components.dart';
 import '../../core/models.dart';
+import 'rig/maya_gaze.dart';
+import 'rig/maya_painter.dart';
+import 'rig/maya_paths.g.dart';
+import 'rig/maya_rig.dart';
+import 'rig/maya_state_machine.dart';
+import 'rig/maya_zone.dart';
 
 /// The maya's poses (M3, M4). None is sad, lonely, or waiting (M5, REQ-019).
 enum MayaPose {
@@ -34,6 +43,7 @@ enum MayaPlace {
   milestone,
   settings,
   about,
+  tour,
 }
 
 /// The maya's pose from what is already on the phone (M4); [fallback] when
@@ -113,6 +123,8 @@ class MayaCompanion extends StatefulWidget {
     this.pose = MayaPose.idle,
     this.float = false,
     this.lookToward = false,
+    this.gazeTarget,
+    this.searching,
   });
 
   final double size;
@@ -127,33 +139,72 @@ class MayaCompanion extends StatefulWidget {
   /// Turns the head toward the name field on first run (S1).
   final bool lookToward;
 
+  /// Optional global screen position for Gala's eyes to follow (FEAT-006
+  /// REQ-003), such as the name caret on first run or a FEAT-007 tour target.
+  final ValueListenable<Offset?>? gazeTarget;
+
+  /// Optional listenable for Search: while true, Gala sweeps its binoculars
+  /// left and right; when it turns false, Gala lowers them (FEAT-006 I2).
+  final ValueListenable<bool>? searching;
+
   @override
   State<MayaCompanion> createState() => MayaCompanionState();
 }
 
+enum _PanMode { undecided, stroke, drag }
+
 class MayaCompanionState extends State<MayaCompanion>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// The clock that taps and repeats are timed by; tests replace it.
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
-  late final AnimationController _react = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
+  /// Optional random source for deterministic idle tests.
+  @visibleForTesting
+  static math.Random Function()? randomFactory;
+
+  /// Tracks the calendar day of the one-per-day morning stretch (I4).
+  static String? _lastMorningStretchDay;
+
+  @visibleForTesting
+  static void resetMorningStretch() => _lastMorningStretchDay = null;
+
+  late final MayaStateMachine _machine = MayaStateMachine(
+    basePose: widget.pose,
+    random: randomFactory?.call(),
+    lookToward: widget.lookToward,
   );
-  late final AnimationController _drag = AnimationController.unbounded(
-    vsync: this,
+  late final MayaGaze _gaze = MayaGaze(
+    eyeOrigin: _resolveEyeOrigin,
+    isActive: _isGazeActive,
+    onLookChanged: _machine.setExternalLook,
+    onScreenTouch: _machine.notifyTouch,
+    target: widget.gazeTarget,
   );
-  late final AnimationController _float = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  );
+  late final Ticker _ticker = createTicker(_onTick);
+  final GlobalKey _figureKey = GlobalKey();
+
+  Duration? _lastTick;
+  bool _appPaused = false;
+  bool _reduced = false;
+  bool _tickerEnabled = true;
+  bool _routeCurrent = true;
 
   MayaPose? _reaction;
+  MayaZone? _lastTappedZone;
   final _taps = <DateTime>[];
-  final _recent = <(MayaPose, DateTime)>[];
+  final _recent = <(Object, DateTime)>[];
   bool _calm = false;
   Offset _offset = Offset.zero;
+  Offset _dragFrom = Offset.zero;
+  SpringSimulation? _dragSim;
+  double _dragElapsed = 0;
+  bool _dragSquashOnLand = false;
+  _PanMode _panMode = _PanMode.undecided;
+  Duration? _panLastTimestamp;
+  double _panDistance = 0;
+  double _strokeDistanceSinceTick = 0;
+  int _strokeTicks = 0;
   String? _line;
   int _lineCount = 0;
   String? _lastLine;
@@ -162,69 +213,228 @@ class MayaCompanionState extends State<MayaCompanion>
   /// The pose on show: a reaction while it plays, else the resting pose.
   MayaPose get pose => _reaction ?? widget.pose;
 
-  bool get _reduced => WarangMotion.reduced(context);
+  /// The live layered state machine driving Gala's rig.
+  MayaStateMachine get stateMachine => _machine;
+
+  /// Active touch-zone or gesture reaction.
+  MayaTouchReaction get touchReaction => _machine.touchReaction;
+
+  /// Most recently tapped zone (or `null` for whole-body / small size).
+  MayaZone? get lastTappedZone => _lastTappedZone;
+
+  /// Current eased gaze vector in `[-1, 1]` on each axis.
+  Offset get gaze => _machine.look;
+
+  /// Whether the single animation ticker is currently running.
+  bool get isTicking => _ticker.isActive;
+
+  Offset? _resolveEyeOrigin() {
+    final box = _figureKey.currentContext?.findRenderObject();
+    return box is RenderBox ? MayaGaze.eyeOriginFor(box) : null;
+  }
+
+  bool _isGazeActive() =>
+      mounted && _tickerEnabled && !_appPaused && !_reduced && _routeCurrent;
+
+  bool _morningChecked = false;
+
+  void _onSearchingChanged() {
+    if (!mounted) return;
+    _machine.setSearching(widget.searching?.value ?? false);
+  }
+
+  void _maybeMorningStretch() {
+    if (_morningChecked || _reduced || !_tickerEnabled || !_routeCurrent) {
+      return;
+    }
+    _morningChecked = true;
+    if (widget.pose == MayaPose.sleepy ||
+        widget.pose == MayaPose.cheer ||
+        widget.pose == MayaPose.binoculars) {
+      return;
+    }
+    final now = clock();
+    if (now.hour < 5 || now.hour >= 9) return;
+    final dayKey = '${now.year}-${now.month}-${now.day}';
+    if (_lastMorningStretchDay == dayKey) return;
+    _lastMorningStretchDay = dayKey;
+    _machine.triggerMorningStretch();
+  }
+
+  /// Shows [text] in Gala's speech bubble, optionally hopping happily (I2, I4).
+  void say(String text, {bool hop = false}) {
+    if (!mounted) return;
+    if (hop) _play(MayaPose.hop);
+    _showBubble(text);
+  }
+
+  /// Leans and flaps once to keep balance while the Trips shelf scrolls (I2).
+  void balanceOnScroll(double scrollDelta) {
+    if (!mounted || _reduced) return;
+    _machine.triggerBalanceLean(scrollDelta);
+  }
+
+  /// Looks at a newly added trip card and nods (I2).
+  void nodTowardCard() {
+    if (!mounted || _reduced) return;
+    _machine.triggerNewCardNod();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.searching?.addListener(_onSearchingChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _gaze.refresh();
+    });
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.float && !_reduced) {
-      if (!_float.isAnimating) _float.repeat(reverse: true);
+    _reduced = WarangMotion.reduced(context);
+    _tickerEnabled = TickerMode.valuesOf(context).enabled;
+    _routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    _machine.reducedMotion = _reduced;
+    if (widget.searching != null) {
+      _machine.setSearching(widget.searching!.value);
+    }
+    if (_reduced || !_tickerEnabled || !_routeCurrent) {
+      _gaze.clearPointer();
     } else {
-      _float.stop();
+      _gaze.refresh();
+      _maybeMorningStretch();
+    }
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant MayaCompanion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pose != widget.pose) {
+      _machine.basePose = widget.pose;
+    }
+    if (oldWidget.lookToward != widget.lookToward) {
+      _machine.lookToward = widget.lookToward;
+    }
+    if (oldWidget.gazeTarget != widget.gazeTarget) {
+      _gaze.target = widget.gazeTarget;
+    }
+    if (oldWidget.searching != widget.searching) {
+      oldWidget.searching?.removeListener(_onSearchingChanged);
+      widget.searching?.addListener(_onSearchingChanged);
+      _machine.setSearching(widget.searching?.value ?? false);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final paused = state != AppLifecycleState.resumed;
+    if (_appPaused == paused) return;
+    _appPaused = paused;
+    if (paused) _gaze.clearPointer();
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    final active = _tickerEnabled && !_appPaused && !_reduced;
+    if (active) {
+      if (!_ticker.isActive) {
+        _lastTick = null;
+        _ticker.start();
+      }
+    } else {
+      if (_ticker.isActive) {
+        _ticker.stop();
+      }
+      _lastTick = null;
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    final previous = _lastTick;
+    _lastTick = elapsed;
+    final delta = previous == null ? Duration.zero : elapsed - previous;
+    if (_gaze.activeGlobalTarget != null) {
+      _gaze.refresh();
+    }
+    if (delta > Duration.zero) {
+      _machine.advance(delta);
+      if (_dragSim case final sim?) {
+        _dragElapsed += delta.inMicroseconds / 1e6;
+        if (sim.isDone(_dragElapsed)) {
+          _dragSim = null;
+          if (_dragSquashOnLand) {
+            _dragSquashOnLand = false;
+            _machine.triggerLandingSquash();
+          }
+          if (_offset != Offset.zero) {
+            setState(() => _offset = Offset.zero);
+          }
+        } else {
+          final next = _dragFrom * sim.x(_dragElapsed);
+          if (next != _offset) {
+            setState(() => _offset = next);
+          }
+        }
+      }
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.searching?.removeListener(_onSearchingChanged);
     _settle?.cancel();
-    _react.dispose();
-    _drag.dispose();
-    _float.dispose();
+    _gaze.dispose();
+    _ticker.dispose();
+    _machine.dispose();
     super.dispose();
+  }
+
+  bool _recordRecent(Object key) {
+    final now = clock();
+    _recent
+      ..removeWhere((entry) => now.difference(entry.$2).inSeconds >= 60)
+      ..add((key, now));
+    return _recent.where((entry) => entry.$1 == key).length > 5;
   }
 
   /// Plays [reaction] for a moment, then returns to the resting pose.
   void _play(MayaPose reaction, {Duration hold = Duration.zero}) {
-    final now = clock();
-    _recent
-      ..removeWhere((entry) => now.difference(entry.$2).inSeconds >= 60)
-      ..add((reaction, now));
-    _calm = _recent.where((entry) => entry.$1 == reaction).length > 5;
+    _calm = _recordRecent(reaction);
     setState(() => _reaction = reaction);
+    const reactDuration = Duration(milliseconds: 520);
+    _machine.startReaction(
+      reaction,
+      calm: _calm,
+      duration: reactDuration,
+      hold: hold,
+    );
     _settle?.cancel();
-    if (_reduced) {
-      _react.value = 1;
-    } else {
-      _react.forward(from: 0);
-    }
-    _settle = Timer(_react.duration! + hold, () {
-      if (mounted && _reaction == reaction) setState(() => _reaction = null);
+    _settle = Timer(reactDuration + hold, () {
+      if (mounted && _reaction == reaction) {
+        setState(() => _reaction = null);
+        _machine.clearReaction(reaction);
+      }
     });
   }
 
-  Future<void> _onTap() async {
-    WarangHaptic.light.play();
-    final now = clock();
-    _taps
-      ..removeWhere((tap) => now.difference(tap).inMilliseconds > 2000)
-      ..add(now);
-    if (_taps.length >= 3) {
-      _taps.clear();
-      _play(MayaPose.dizzy, hold: const Duration(milliseconds: 400));
-      return;
+  void _playTouch(MayaTouchReaction reaction) {
+    _calm = _recordRecent(reaction);
+    setState(() => _reaction = null);
+    _settle?.cancel();
+    _machine.startTouchReaction(reaction, calm: _calm);
+    if (_reduced) {
+      // Under reduced motion no ticker runs, so clear via timer.
+      _settle = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) _machine.clearTouchReaction(reaction);
+      });
     }
-    _play(MayaPose.hop);
-    if (_calm) return;
-    final lines = (await MayaLines.load(
-      DefaultAssetBundle.of(context),
-    ))[widget.place.name];
-    if (!mounted || lines == null || lines.isEmpty) return;
-    // Never the same line twice in a row.
-    final choices = lines.where((line) => line != _lastLine).toList();
-    final line =
-        (choices.isEmpty ? lines : choices)[math.Random().nextInt(
-          choices.isEmpty ? lines.length : choices.length,
-        )];
+  }
+
+  void _showBubble(String line) {
     setState(() {
       _line = line;
       _lastLine = line;
@@ -232,57 +442,181 @@ class MayaCompanionState extends State<MayaCompanion>
     });
   }
 
+  Future<void> _onTapUp(TapUpDetails details) async {
+    final now = clock();
+    _taps
+      ..removeWhere((tap) => now.difference(tap).inMilliseconds > 2000)
+      ..add(now);
+    if (_taps.length >= 3) {
+      WarangHaptic.light.play();
+      _taps.clear();
+      _lastTappedZone = null;
+      _play(MayaPose.dizzy, hold: const Duration(milliseconds: 400));
+      return;
+    }
+
+    final settled = pose == MayaPose.sitting || pose == MayaPose.sleepy;
+    final topPad = settled ? widget.size * 0.06 : 0.0;
+    final zone = MayaZone.hitTest(
+      localPosition: details.localPosition - Offset(0, topPad),
+      size: Size.square(widget.size),
+      parts: _machine.parts,
+      pose: _machine.rigPose,
+    );
+    _lastTappedZone = zone;
+
+    switch (zone) {
+      case MayaZone.camera:
+        WarangHaptic.medium.play();
+        _playTouch(MayaTouchReaction.cameraSnap);
+        if (!_calm) _showBubble('Got you!');
+        return;
+      case MayaZone.belly:
+        WarangHaptic.light.play();
+        _playTouch(MayaTouchReaction.bellyGiggle);
+        return;
+      case MayaZone.leftWing:
+        WarangHaptic.light.play();
+        _playTouch(MayaTouchReaction.waveLeftWing);
+        return;
+      case MayaZone.rightWing:
+        WarangHaptic.light.play();
+        _playTouch(MayaTouchReaction.waveRightWing);
+        return;
+      case MayaZone.head:
+      case null:
+        WarangHaptic.light.play();
+        _play(MayaPose.hop);
+        if (_calm) return;
+        final lines = (await MayaLines.load(
+          DefaultAssetBundle.of(context),
+        ))[widget.place.name];
+        if (!mounted || lines == null || lines.isEmpty) return;
+        // Never the same line twice in a row.
+        final choices = lines.where((line) => line != _lastLine).toList();
+        final line =
+            (choices.isEmpty ? lines : choices)[math.Random().nextInt(
+              choices.isEmpty ? lines.length : choices.length,
+            )];
+        _showBubble(line);
+    }
+  }
+
   void _onLongPressStart(LongPressStartDetails _) {
     WarangHaptic.selection.play();
     _settle?.cancel();
     setState(() => _reaction = MayaPose.puffed);
-    _react.value = 1;
+    _machine.startReaction(MayaPose.puffed, held: true);
   }
 
   void _onLongPressEnd(LongPressEndDetails _) {
-    if (_reduced) {
-      setState(() => _reaction = null);
-      return;
-    }
-    _react.reverse(from: 1).whenComplete(() {
-      if (mounted && _reaction == MayaPose.puffed) {
-        setState(() => _reaction = null);
-      }
-    });
+    setState(() => _reaction = null);
+    _machine.endHeldReaction();
   }
 
-  bool _dragging = false;
+  bool _insideBox(Offset local) =>
+      local.dx >= -12 &&
+      local.dx <= widget.size + 12 &&
+      local.dy >= -12 &&
+      local.dy <= widget.size + 12;
 
-  void _onDragStart(DragStartDetails _) {
-    _dragging = true;
-    _drag.stop();
+  void _onDragStart(DragStartDetails details) {
+    _dragSim = null;
+    _dragSquashOnLand = false;
+    _machine.notifyTouch();
+    _panLastTimestamp = details.sourceTimeStamp;
+    _panDistance = 0;
+    _strokeDistanceSinceTick = 0;
+    _strokeTicks = 0;
+    final canStroke =
+        !_reduced &&
+        widget.size >= MayaZone.minZoneSize &&
+        _insideBox(details.localPosition);
+    _panMode = canStroke ? _PanMode.undecided : _PanMode.drag;
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
-    _dragging = true;
-    if (_drag.isAnimating) _drag.stop();
-    // Resistance: the maya follows at half speed and no further than 24.
+    _dragSim = null;
+    _machine.notifyTouch();
+
+    final stepDist = details.delta.distance;
+    double speed = 0;
+    final ts = details.sourceTimeStamp;
+    if (ts != null && _panLastTimestamp != null) {
+      final dtSec = (ts - _panLastTimestamp!).inMicroseconds / 1e6;
+      if (dtSec > 0) speed = stepDist / dtSec;
+    }
+    _panLastTimestamp = ts;
+
+    final inBox = _insideBox(details.localPosition);
+    if (_panMode == _PanMode.undecided) {
+      if (!inBox || speed > 280.0) {
+        _panMode = _PanMode.drag;
+      } else {
+        _panDistance += stepDist;
+        if (_panDistance >= 12.0) {
+          _panMode = _PanMode.stroke;
+          _strokeTicks = 1;
+          _strokeDistanceSinceTick = 0;
+          WarangHaptic.selection.play();
+          _machine.startTouchReaction(MayaTouchReaction.slowStroke, held: true);
+        }
+        return;
+      }
+    }
+
+    if (_panMode == _PanMode.stroke) {
+      if (!inBox || speed > 420.0) {
+        _machine.endSlowStroke();
+        _panMode = _PanMode.drag;
+      } else {
+        _strokeDistanceSinceTick += stepDist;
+        if (_strokeTicks < 3 && _strokeDistanceSinceTick >= 22.0) {
+          _strokeTicks++;
+          _strokeDistanceSinceTick = 0;
+          WarangHaptic.selection.play();
+        }
+        return;
+      }
+    }
+
+    // Drag mode: wings flap while held, half-speed resistance capped at 24.
+    if (!_reduced) _machine.setDragging(true);
     final next = _offset + details.delta * .5;
     final length = next.distance;
     setState(() => _offset = length > 24 ? next * (24 / length) : next);
   }
 
-  void _onDragEnd(DragEndDetails _) {
-    _dragging = false;
-    final from = _offset;
-    if (_reduced) {
-      setState(() => _offset = Offset.zero);
+  void _onDragEnd(DragEndDetails details) {
+    if (_panMode == _PanMode.stroke) {
+      _panMode = _PanMode.undecided;
+      _machine.endSlowStroke();
       return;
     }
-    _drag.value = 1;
-    void back() => setState(() => _offset = from * _drag.value);
-    _drag.addListener(back);
-    _drag.animateWith(WarangMotion.release.simulate(1, 0)).whenCompleteOrCancel(
-      () {
-        _drag.removeListener(back);
-        if (mounted && !_dragging) setState(() => _offset = Offset.zero);
-      },
-    );
+    _panMode = _PanMode.undecided;
+    _machine.setDragging(false);
+
+    final velocity = details.velocity.pixelsPerSecond;
+    final isFastFlick =
+        !_reduced &&
+        widget.size >= MayaZone.minZoneSize &&
+        velocity.distance >= 750.0;
+    if (isFastFlick) {
+      _machine.startTouchReaction(
+        MayaTouchReaction.fastFlick,
+        flickDirection: velocity.dx >= 0 ? 1.0 : -1.0,
+      );
+    }
+
+    final from = _offset;
+    if (_reduced || from == Offset.zero) {
+      if (_offset != Offset.zero) setState(() => _offset = Offset.zero);
+      return;
+    }
+    _dragFrom = from;
+    _dragElapsed = 0;
+    _dragSquashOnLand = !isFastFlick;
+    _dragSim = WarangMotion.release.simulate(1, 0);
   }
 
   /// Clears line [count] once its bubble fades, but never a newer line
@@ -295,47 +629,53 @@ class MayaCompanionState extends State<MayaCompanion>
   Widget build(BuildContext context) {
     final size = widget.size;
     final reduced = _reduced;
-    Widget figure = MayaFigure(pose: pose, size: size);
-    if (!reduced) {
-      figure = AnimatedBuilder(
-        animation: Listenable.merge([_react, _float]),
-        child: figure,
-        builder: (context, child) {
-          final t = _react.value;
-          final amplitude = _calm ? .4 : 1.0;
-          var dy = -2 * math.sin(_float.value * math.pi);
-          var angle = widget.lookToward ? -.08 : 0.0;
-          var scale = 1.0;
-          switch (_reaction) {
-            case MayaPose.hop:
-            case MayaPose.cheer:
-              dy -= size * .12 * amplitude * math.sin(t * math.pi);
-            case MayaPose.dizzy:
-              angle += .18 * amplitude * math.sin(t * math.pi * 6) * (1 - t);
-            case MayaPose.puffed:
-              scale = 1 + .1 * t;
-            default:
-              break;
-          }
-          return Transform.translate(
-            offset: _offset + Offset(0, dy),
-            child: Transform.rotate(
-              angle: angle,
-              child: Transform.scale(scale: scale, child: child),
-            ),
+    Widget figure = reduced
+        ? MayaFigure(key: _figureKey, pose: pose, size: size)
+        : ListenableBuilder(
+            listenable: _machine,
+            builder: (context, _) {
+              final flash = _machine.flashOpacity;
+              final child = MayaFigure(
+                key: _figureKey,
+                pose: pose,
+                size: size,
+                rigPose: _machine.rigPose,
+                parts: _machine.parts,
+              );
+              if (flash <= 0) return child;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  child,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: flash),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           );
-        },
-      );
-    } else if (_offset != Offset.zero) {
+    if (_offset != Offset.zero) {
       figure = Transform.translate(offset: _offset, child: figure);
     }
     return Semantics(
-      label: 'Maya, the Warang mascot',
+      label: 'Gala, the Warang maya',
       image: true,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _onTap,
+        onTapUp: _onTapUp,
         onLongPressStart: _onLongPressStart,
         onLongPressEnd: _onLongPressEnd,
         onPanStart: _onDragStart,
@@ -370,60 +710,105 @@ class MayaCompanionState extends State<MayaCompanion>
   }
 }
 
-/// The maya drawn in one pose. Until the layered artwork arrives (D-2),
-/// it is the whole maya as one image, and a pose's prop is a small clay
-/// badge with a glyph.
+/// The maya drawn in one pose from its traced parts (FEAT-006 REQ-001).
+/// A pose's prop is held or worn: the bag and the postcard take the
+/// camera's place, the binoculars cover the eyes, and the hats sit on the
+/// head.
 class MayaFigure extends StatelessWidget {
-  const MayaFigure({super.key, required this.pose, required this.size});
+  const MayaFigure({
+    super.key,
+    required this.pose,
+    required this.size,
+    this.rigPose = MayaRigPose.rest,
+    this.parts,
+  });
 
   final MayaPose pose;
   final double size;
+  final MayaRigPose rigPose;
+  final Set<MayaPartId>? parts;
 
-  static WarangGlyph? propFor(MayaPose pose) => switch (pose) {
-    MayaPose.packedBag => WarangGlyphs.trips,
-    MayaPose.postcard => WarangGlyphs.news,
-    MayaPose.binoculars => WarangGlyphs.explore,
-    MayaPose.sleepy => WarangGlyphs.theme,
-    MayaPose.cheer => WarangGlyphs.check,
-    _ => null,
-  };
+  /// The parts on show in [pose], at rest.
+  static Set<MayaPartId> partsFor(MayaPose pose) {
+    final face = switch (pose) {
+      MayaPose.sleepy => const [MayaPartId.eyesClosed, MayaPartId.beakClosed],
+      MayaPose.dizzy => const [MayaPartId.eyesSwirl, MayaPartId.beakOpen],
+      MayaPose.binoculars => const [MayaPartId.beakClosed],
+      _ => const [MayaPartId.eyesHappy, MayaPartId.beakOpen],
+    };
+    final prop = switch (pose) {
+      MayaPose.packedBag => MayaPartId.propBag,
+      MayaPose.postcard => MayaPartId.propPostcard,
+      MayaPose.binoculars => MayaPartId.propBinoculars,
+      MayaPose.sleepy => MayaPartId.propNightcap,
+      MayaPose.cheer => MayaPartId.propPartyHat,
+      _ => null,
+    };
+    final holdsProp =
+        prop == MayaPartId.propBag || prop == MayaPartId.propPostcard;
+    return {
+      MayaPartId.tail,
+      if (!holdsProp) MayaPartId.camera,
+      MayaPartId.leftWing,
+      MayaPartId.body,
+      MayaPartId.belly,
+      MayaPartId.bellyW,
+      MayaPartId.rightWing,
+      MayaPartId.leftFoot,
+      MayaPartId.rightFoot,
+      MayaPartId.head,
+      MayaPartId.cheeks,
+      ...face,
+      ?prop,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final prop = propFor(pose);
-    final badge = size * .34;
-    // Sitting and sleepy sit a little lower, eyes half-closed in spirit.
+    // Sitting and sleepy sit a little lower.
     final settled = pose == MayaPose.sitting || pose == MayaPose.sleepy;
     return SizedBox.square(
       dimension: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            top: settled ? size * .06 : 0,
-            child: Image.asset(
-              'assets/maya/body.png',
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-          // A prop below about 56 is too small to read, so it is left off.
-          if (prop != null && size >= 56)
-            Positioned(
-              right: -badge * .1,
-              bottom: 0,
-              child: ClaySurface(
-                depth: ClayDepth.clay1,
-                tone: pose == MayaPose.cheer ? WarangKeepsake.amber : null,
-                circle: true,
-                child: SizedBox.square(
-                  dimension: badge,
-                  child: Center(child: WarangIcon(prop, size: badge * .58)),
-                ),
-              ),
-            ),
-        ],
+      child: Padding(
+        padding: EdgeInsets.only(top: settled ? size * .06 : 0),
+        child: MayaRig(parts: parts ?? partsFor(pose), pose: rigPose),
       ),
     );
   }
+}
+
+/// The maya's head for avatars (C3): a square around its face, drawn from
+/// the same parts, with the camera left out.
+class MayaHead extends StatelessWidget {
+  const MayaHead({super.key, required this.size});
+
+  final double size;
+
+  static final Set<MayaPartId> _parts = MayaFigure.partsFor(MayaPose.idle)
+    ..remove(MayaPartId.camera);
+
+  /// A square on the face (head, cheeks, eyes, and beak) as tall as the
+  /// head, so a round avatar is filled by the face and the body shows under
+  /// the chin instead of a cut edge.
+  static final Rect crop = () {
+    final face = MayaPainter.boundsOf(const {
+      MayaPartId.head,
+      MayaPartId.cheeks,
+      MayaPartId.eyesHappy,
+      MayaPartId.beakOpen,
+    });
+    return Rect.fromCenter(
+      center: face.center,
+      width: face.shortestSide,
+      height: face.shortestSide,
+    );
+  }();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: MayaPainter(parts: _parts, crop: crop),
+    ),
+  );
 }

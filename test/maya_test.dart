@@ -203,7 +203,7 @@ void main() {
     testWidgets('it is named once for screen readers', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(alone());
-      expect(find.bySemanticsLabel('Maya, the Warang mascot'), findsOneWidget);
+      expect(find.bySemanticsLabel('Gala, the Warang maya'), findsOneWidget);
       handle.dispose();
     });
   });
