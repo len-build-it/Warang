@@ -190,7 +190,7 @@ void main() {
   testWidgets('all 14 category glyphs exist and CategoryDisc carries labels', (
     tester,
   ) async {
-    expect(WarangGlyphs.all.length, 36);
+    expect(WarangGlyphs.all.length, 38);
     expect(PlaceCategories.all.length, 14);
     for (final category in PlaceCategories.all) {
       expect(WarangGlyphs.all.values, contains(category.glyph));

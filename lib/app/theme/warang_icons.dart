@@ -145,6 +145,14 @@ abstract final class WarangGlyphs {
     IconData(0xE047, fontFamily: fontFamily),
     IconData(0xE048, fontFamily: fontFamily),
   );
+  static const flash = WarangGlyph(
+    IconData(0xE049, fontFamily: fontFamily),
+    IconData(0xE04A, fontFamily: fontFamily),
+  );
+  static const flashOff = WarangGlyph(
+    IconData(0xE04B, fontFamily: fontFamily),
+    IconData(0xE04C, fontFamily: fontFamily),
+  );
 
   static const all = <String, WarangGlyph>{
     'map': map,
@@ -183,5 +191,7 @@ abstract final class WarangGlyphs {
     'catStay': catStay,
     'catTransit': catTransit,
     'catTown': catTown,
+    'flash': flash,
+    'flashOff': flashOff,
   };
 }

@@ -182,6 +182,7 @@ class WarangField extends StatefulWidget {
     this.pill = false,
     this.leading,
     this.trailing,
+    this.revealKey,
   });
 
   final String? label;
@@ -208,19 +209,26 @@ class WarangField extends StatefulWidget {
   final Widget? leading;
   final Widget? trailing;
 
+  /// What to keep on screen above the keyboard while the field has focus,
+  /// such as the field together with the button that submits it. The well
+  /// itself when null.
+  final GlobalKey? revealKey;
+
   @override
   State<WarangField> createState() => _WarangFieldState();
 }
 
-class _WarangFieldState extends State<WarangField> {
+class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
   FocusNode? _ownFocus;
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
   bool _focused = false;
+  final _wellKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(_onFocus);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
@@ -235,11 +243,34 @@ class _WarangFieldState extends State<WarangField> {
   void _onFocus() {
     if (mounted && _focused != _focus.hasFocus) {
       setState(() => _focused = _focus.hasFocus);
+      if (_focused) _revealAfterLayout();
     }
+  }
+
+  // The text field only scrolls its caret into view, which leaves the rest
+  // of a tall well under the keyboard. Each time the keyboard moves, the
+  // whole well (or [WarangField.revealKey]) is brought back above it.
+  @override
+  void didChangeMetrics() {
+    if (_focused) _revealAfterLayout();
+  }
+
+  void _revealAfterLayout() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = (widget.revealKey ?? _wellKey).currentContext;
+      if (!mounted || !_focus.hasFocus || target == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          target,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _focus.removeListener(_onFocus);
     _ownFocus?.dispose();
     super.dispose();
@@ -281,6 +312,9 @@ class _WarangFieldState extends State<WarangField> {
         hintText: widget.hintText,
         // A long hint wraps at large text sizes instead of being cut.
         hintMaxLines: widget.multiline ? null : 3,
+        // Once text is typed the hidden hint takes no room, so a hint that
+        // wrapped cannot push the typed line off the middle of the well.
+        maintainHintSize: false,
         hintStyle:
             widget.hintStyle ??
             WarangType.bodyL.copyWith(color: neutrals.inkFaint),
@@ -302,6 +336,7 @@ class _WarangFieldState extends State<WarangField> {
           duration: reduced ? WarangMotion.fade : WarangMotion.release.duration,
           curve: reduced ? Curves.linear : WarangMotion.release.curve,
           builder: (context, lift, child) => ClaySurface(
+            key: _wellKey,
             depth: ClayDepth.inset,
             pressedDepth: ClayDepth.flat,
             press: lift,

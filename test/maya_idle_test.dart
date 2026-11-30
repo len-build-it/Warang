@@ -38,7 +38,14 @@ Future<void> _pumpSteps(
 }
 
 void main() {
+  setUp(() {
+    MayaCompanionState.clock = () => DateTime(2026, 6, 15, 12, 0);
+    MayaCompanionState.resetMorningStretch();
+  });
+
   tearDown(() {
+    MayaCompanionState.clock = DateTime.now;
+    MayaCompanionState.resetMorningStretch();
     MayaCompanionState.randomFactory = null;
   });
 

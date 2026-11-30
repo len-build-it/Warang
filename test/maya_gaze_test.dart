@@ -25,10 +25,14 @@ void main() {
   setUp(() {
     MayaLines.reset();
     rootBundle.evict('assets/data/maya_lines.json');
+    MayaCompanionState.clock = () => DateTime(2026, 6, 15, 12, 0);
+    MayaCompanionState.resetMorningStretch();
     MayaCompanionState.randomFactory = () => math.Random(42);
   });
 
   tearDown(() {
+    MayaCompanionState.clock = DateTime.now;
+    MayaCompanionState.resetMorningStretch();
     MayaCompanionState.randomFactory = null;
   });
 
