@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import '../../app/app_state.dart';
 import '../../app/shell/you_sheet.dart';
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
+import '../capture/camera_spike_screen.dart';
 import '../maya/maya_companion.dart';
 import 'about_screen.dart';
 
@@ -95,12 +97,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ],
               ),
-              const _Group(
+              _Group(
                 label: 'About',
                 children: [
-                  WarangSettingsRow(
-                    label: 'Version',
-                    value: AboutScreen.version,
+                  GestureDetector(
+                    onLongPress: kDebugMode
+                        ? () => Navigator.of(
+                            context,
+                          ).pushNamed(CameraSpikeScreen.routeName)
+                        : null,
+                    child: const WarangSettingsRow(
+                      label: 'Version',
+                      value: AboutScreen.version,
+                    ),
                   ),
                 ],
               ),

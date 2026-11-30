@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/repository.dart';
+import '../features/capture/camera_spike_screen.dart';
 import 'shell/app_shell.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import 'theme/tokens.dart';
@@ -9,6 +11,8 @@ import 'theme/tokens.dart';
 final repositoryProvider = Provider<WarangRepository>(
   (ref) => throw UnimplementedError(),
 );
+
+const bool _launchCameraSpike = bool.fromEnvironment('WARANG_CAMERA_SPIKE');
 
 class WarangApp extends StatelessWidget {
   const WarangApp({super.key});
@@ -20,7 +24,12 @@ class WarangApp extends StatelessWidget {
     theme: buildWarangTheme(Brightness.light),
     darkTheme: buildWarangTheme(Brightness.dark),
     themeMode: ThemeMode.system,
-    home: const WarangHome(),
+    routes: kDebugMode
+        ? {CameraSpikeScreen.routeName: (_) => const CameraSpikeScreen()}
+        : const {},
+    home: kDebugMode && _launchCameraSpike
+        ? const CameraSpikeScreen()
+        : const WarangHome(),
   );
 }
 

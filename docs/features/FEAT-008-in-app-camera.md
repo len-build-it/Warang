@@ -1,9 +1,9 @@
 # FEAT-008: In-app camera
 
 Created: 2026-11-30T15:55:00+08:00
-Updated: 2026-11-30T15:49:00+08:00
-Revision: 1
-Status: Approved - implementation not started
+Updated: 2026-11-30T16:21:00+08:00
+Revision: 2
+Status: Approved - implementation in progress
 Research: `research/RES-004-in-app-camera-instants.md`
 
 ## Purpose and success
@@ -141,10 +141,11 @@ Copy, all new strings:
 
 ### D-2. Plugin settings
 
-- Add `camera: ^0.12.2` (pulls `camera_android_camerax` automatically).
+- Add `camera: ^0.12.2` (pulls `camera_android_camerax` automatically) and `permission_handler` (latest stable, for camera permission status and settings link only).
 - `ResolutionPreset.veryHigh` (1920 long edge, just under PhotoStore's 2000 cap), `enableAudio: false`, `imageFormatGroup: ImageFormatGroup.jpeg`.
-- Permission checks use the plugin's own `CameraException` codes (`CameraAccessDenied`, iOS `CameraAccessDeniedWithoutPrompt`, `CameraAccessRestricted`).
-  **Assumption:** this avoids adding `permission_handler`; if Android "permanently denied" cannot be told apart from "denied" this way, add `permission_handler` in phase 1 and say so in the plan.
+- Permission checks use `permission_handler` for the camera permission only, so `denied`, `permanentlyDenied`, and `restricted` are told apart reliably on Android without a prior device test, and "Open settings" opens the app's system settings page.
+  Approved by Len on 2026-11-30 16:20 (Asia/Manila).
+- Front-lens stills are flipped horizontally before saving so the saved photo matches the preview (C-2), gated behind one clearly named constant so it can be switched after Len's final APK test.
 - No schema change, no new table, no migration.
 
 ### D-3. Files

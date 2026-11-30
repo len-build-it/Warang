@@ -1,20 +1,20 @@
 # Implementation Plan: FEAT-008 In-app camera
 
 Created: 2026-11-30T15:55:00+08:00
-Revision: 1
+Updated: 2026-11-30T16:21:00+08:00
+Revision: 2
 Status: Approved
-Feature spec and revision: [features/FEAT-008-in-app-camera.md](../features/FEAT-008-in-app-camera.md) revision 1
+Feature spec and revision: [features/FEAT-008-in-app-camera.md](../features/FEAT-008-in-app-camera.md) revision 2
 Research: [research/RES-004-in-app-camera-instants.md](../research/RES-004-in-app-camera-instants.md)
 Approved baseline: FEAT-003 revision 2 (C2, REQ-008, S3 and M2 unchanged)
-Len's chat approval: decision card 2026-11-30 15:49 (Asia/Manila), "Approve as recommended" (C-1 review after the shot, C-2 selfies saved as seen, C-3 no gallery import, C-4 no gallery copy, C-5 no Gala on the camera)
+Len's chat approval: decision card 2026-11-30 15:49 (Asia/Manila), "Approve as recommended" (C-1 review after the shot, C-2 selfies saved as seen, C-3 no gallery import, C-4 no gallery copy, C-5 no Gala on the camera); plan revision 2 approved 2026-11-30 16:20 (Asia/Manila) removing the Phase 1 device stop and Phase 4 look stop, moving all on-device checks to Len's single test of the final APK in Phase 5, approving `permission_handler` (latest stable) for camera permission only, and flipping front-lens stills horizontally behind one clearly named constant.
 Target branch: `feat/in-app-camera`, created from `master` (verify with `git log` and `git status` before Phase 0; do not branch from `fix/place-search-nearest-first` unless it is merged)
 
 ## Scope
 
 This plan implements R-1 to R-12 of FEAT-008.
 
-Exactly one package is added: `camera: ^0.12.2`.
-`permission_handler` may be added only if Phase 1 proves the plugin's `CameraException` codes cannot tell "denied" from "permanently denied" on Android; record the evidence in `HANDOFF.md` first.
+Two packages are added: `camera: ^0.12.2` and `permission_handler` (latest stable, for the camera permission only).
 `image_picker` stays as the fallback and for the avatar.
 No network call, no microphone, no schema change, no gallery write, no Gala on the capture route.
 If a task seems to need any of those, record it in `HANDOFF.md` and leave it undone.
@@ -28,10 +28,9 @@ New files: `lib/app/camera/capture_camera.dart`, `lib/app/camera/camerax_capture
 
 ### Execution mode
 
-Phases run continuously, with two planned stops:
-
-1. **Device stop (after Phase 1):** report to Len the measured cold start time, a daylight and an indoor photo from the in-app camera next to the phone's own camera app, and front and back orientation results. Wait for Len's go-ahead.
-2. **Look stop (after Phase 4):** send goldens of every viewfinder state in both themes plus a short screen recording of shoot, develop, retake, and save on the phone. Wait for approval before Phase 5.
+Phases 1 to 5 run continuously with no intermediate device or look stops (plan revision 2, approved 2026-11-30 16:20 Asia/Manila).
+All on-device checks are deferred to Len's single test of the final APK at the end of Phase 5.
+Stop early only for a real blocker.
 
 ### Gates that every phase must pass
 
@@ -57,11 +56,9 @@ Checkpoint: `docs(plan): FEAT-008 phase 0 - documents and baseline`
 
 Requirements: assumptions in FEAT-008 "Assumptions to check in phase 1"
 
-- [ ] Add `camera: ^0.12.2`; add `<uses-permission android:name="android.permission.CAMERA" />` to `android/app/src/main/AndroidManifest.xml`; remove the plugin's legacy storage permissions with `tools:node="remove"` if the merged manifest shows them.
-- [ ] Behind a debug-only route (not reachable in release), show a bare `CameraPreview` with a shutter, using `ResolutionPreset.veryHigh`, `enableAudio: false`, `ImageFormatGroup.jpeg`.
-- [ ] On Len's phone, measure: route push to first preview frame (cold and warm), shutter to file ready, file size and pixel size, orientation for back and front in portrait and landscape, whether front stills come out mirrored.
-- [ ] Note which `CameraException` codes arrive for first deny, second deny ("don't ask again"), and settings-revoked.
-- [ ] Device stop: report the numbers and photos.
+- [x] Add `camera: ^0.12.2` and `permission_handler` (latest stable, for camera permission only); add `<uses-permission android:name="android.permission.CAMERA" />` to `android/app/src/main/AndroidManifest.xml`; remove the plugin's legacy storage and microphone permissions with `tools:node="remove"` if the merged manifest shows them.
+- [x] Behind a debug-only route (not reachable in release), show a bare `CameraPreview` with a shutter, using `ResolutionPreset.veryHigh`, `enableAudio: false`, `ImageFormatGroup.jpeg`.
+- [x] Record in `docs/evidence/FEAT-008-verification.md` that Phase 1 on-device measurements are deferred to Len's final APK test (revision 2).
 
 Checkpoint: `feat(capture): FEAT-008 phase 1 - camera plugin spike`
 
@@ -101,7 +98,7 @@ Requirements: R-2, R-4, R-11
 - [ ] Reduced motion: no flash, static lens cap, cut instead of develop.
 - [ ] Semantics labels from the spec copy table; 48 dp targets; TalkBack order Close, flash, zoom, shutter, flip; 200% text check.
 - [ ] Confirm FEAT-003 REQ-008 test still passes unchanged.
-- [ ] Look stop: goldens plus a phone recording.
+- [ ] Run Phase 4 golden visual gate (`UX_LABEL=feat-008-phase-4`) and inspect every state in light and dark, phone and wide (look stop removed in revision 2).
 
 Checkpoint: `feat(capture): FEAT-008 phase 4 - develop, retake, accessibility`
 
@@ -109,10 +106,9 @@ Checkpoint: `feat(capture): FEAT-008 phase 4 - develop, retake, accessibility`
 
 Requirements: R-7, R-8, R-9, R-10, all
 
-- [ ] On Len's phone: shoot back and front, portrait and landscape, flash off/auto/on, deny then allow, revoke in settings, background mid-viewfinder, incoming call, low light; check the green indicator turns off within 1 second of the shutter.
-- [ ] Check a saved moment's photo is at most 2000 px long edge and rotated right.
 - [ ] Remove the Phase 1 debug route.
-- [ ] Full gates; update the evidence log, `HANDOFF.md`, and `docs/SPEC_INDEX.md` status.
+- [ ] Run full gates and build the final APK for Len's single on-phone test.
+- [ ] Update the evidence log (including Len's final on-phone checklist for all deferred Phase 1 and Phase 5 device checks), `HANDOFF.md`, and `docs/SPEC_INDEX.md` status.
 
 Checkpoint: `feat(capture): FEAT-008 phase 5 - device pass`
 

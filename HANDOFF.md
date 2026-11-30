@@ -1,9 +1,9 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-30T15:56:00+08:00
-State: FEAT-008 in-app camera approved on branch `feat/in-app-camera` (from `master` `36b8612`), executing Phase 0; AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); AUDIT-001 Phases 0-4 complete and report revision 2 re-verified by Gemini (51 findings, 0 app files changed); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
-Feature: FEAT-008 in-app camera (spec and plan revision 1, approved); AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
+Updated: 2026-11-30T16:22:00+08:00
+State: FEAT-008 Phase 0 committed (`7a8b5c8`) and Phase 1 complete under plan revision 2 (continuous execution Phases 1-5, no intermediate stops, `permission_handler ^12.0.1` / `12.0.3` approved for camera permission only); AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
+Feature: FEAT-008 in-app camera (spec and plan revision 2, approved); AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
 ## Read first
 
@@ -52,6 +52,7 @@ Reread these files and inspect actual Git status before acting; prior chat memor
 | FEAT-007 feature spec and plan, decisions T-1 to T-5 and P-1, P-2 as recommended | Revision 1 | 2026-11-29T20:30:41+08:00 project-thread decision card: "Approve as recommended" on "Approve the Gala tour spec and plan with the recommended decisions?" |
 | Gemini implements FEAT-005 and FEAT-006 | - | 2026-11-29T20:28:28+08:00 project chat: "Implementing those will be handled by gemini, can you create the handoff for it." |
 | FEAT-008 feature spec and plan, decisions C-1 to C-5 as recommended | Revision 1 | 2026-11-30 15:49 (Asia/Manila) decision card: "Approve as recommended" (C-1 review after the shot, C-2 selfies saved as seen, C-3 no gallery import, C-4 no gallery copy, C-5 no Gala on the camera) |
+| FEAT-008 spec and plan revision 2 (remove device/look stops, add `permission_handler`, horizontal front flip behind constant, continuous Phases 1-5) | Revision 2 | 2026-11-30T16:20:23+08:00 chat: Len approved plan revision 2 removing Phase 1 device stop and Phase 4 look stop, adding latest stable `permission_handler` for camera permission only, flipping front-lens stills horizontally behind one named constant, and running Phases 2-5 continuously to final APK |
 
 Allowed phases (AUDIT-001 remediation): Phases 1-6 of plan revision 2 continuously without approval stops, with every gate passing in every phase, then stop before Independent verification; never push and never add a dependency.
 This approval replaces directive 3 ("mandatory hard stops") in `AGENTS.md` for this plan only.
@@ -65,7 +66,7 @@ Allowed phases (FEAT-006): Phases 0-7 of plan revision 1 continuously, with ever
 Allowed phases (FEAT-007): all phases of plan revision 1 continuously, with every gate passing, stopping after Phase 5 for Len's visual review; never push, never add a dependency, permission, or database column.
 These replace the per-phase hard stop in `GEMINI.md` for these three plans only.
 Allowed phases (FEAT-004): Phases 0-8 continuously, with every gate passing, stopping only at the Phase 1 size budget (if exceeded after the P-1 reductions) and after Phase 6 for Len's visual review.
-Allowed phases (FEAT-008): Phases 0-5 of plan revision 1 continuously on `feat/in-app-camera` (from `master`), with every gate passing, stopping at the two planned stops (Device stop after Phase 1, Look stop after Phase 4); add only `camera: ^0.12.2` (and `permission_handler` only if Phase 1 proves it is needed and evidence is recorded here first); never push.
+Allowed phases (FEAT-008): Phases 0-5 of plan revision 2 continuously on `feat/in-app-camera` (from `master`), with every gate and golden passing and no intermediate device or look stops; add `camera: ^0.12.2` and `permission_handler` (latest stable, camera permission only); never push.
 
 ## Progress and working tree
 
@@ -95,6 +96,7 @@ AUDIT-001 remediation plan revision 1 was drafted on 2026-11-24 and reviewed by 
 AUDIT-001 remediation Phase 1 complete in `fix(android): AUDIT-001 phase 1 - release manifest, gradle, and version` (`36138c8`); Phase 2 complete in `fix(map): AUDIT-001 phase 2 - tile cache, surface state, and location helper` (`1330e50`); Phase 3 complete in `perf(media): AUDIT-001 phase 3 - off-isolate media, place book, and image hygiene` (`4d5dfad`); Phase 4 complete in `fix(data): AUDIT-001 phase 4 - transactions, save guards, and state safety` (`db53772`); Phase 5 complete in `refactor(cleanup): AUDIT-001 phase 5 - dead code, yagni, and hygiene` (`1d733f4`; full `flutter test`: 347 passed, `flutter analyze` clean, FEAT-003 amended to revision 2 per D-1, `assets/Logo2.png` and `design/ui-update/baseline/` removed per D-2).
 Remediation Phase 6 complete in `refactor(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling` (fixed fake-clock/`runAsync` deadlock in `test/utility_screens_test.dart`, `flutter analyze` clean, Python syntax check exit 0, full `flutter test` passed 347 tests with 0 failures).
 FEAT-008 Phase 0 complete in `docs(plan): FEAT-008 phase 0 - documents and baseline` on `feat/in-app-camera` from `master` (`36b8612`) in worktree `Warang-feat-008` (`flutter analyze` clean, `flutter test` 347 passed / 0 failed, `flutter build apk --debug` exit 0; 10 pre-existing unformatted files on `master` noted in `docs/evidence/FEAT-008-verification.md`).
+FEAT-008 Phase 1 complete in `feat(capture): FEAT-008 phase 1 - camera plugin spike` (`camera: ^0.12.2`, `permission_handler: ^12.0.1` / `12.0.3`, `CAMERA` permission added, plugin-injected `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, and `READ_EXTERNAL_STORAGE` stripped via `tools:node="remove"` and verified absent in merged manifest, debug-only `CameraSpikeScreen` at `/debug/camera-spike`, host gates passed; on-device measurements deferred to Len's final APK test per plan revision 2).
 
 ## Checks and evidence
 
@@ -116,6 +118,7 @@ FEAT-001 evidence: [docs/evidence/FEAT-001-verification.md](docs/evidence/FEAT-0
 
 ## Next action
 
+000-feat008. **FEAT-008 (Phase 1 Device stop - paused for hardware):** Run the Phase 1 debug spike (`CameraSpikeScreen`) on Len's Android phone (`flutter run --dart-define=WARANG_CAMERA_SPIKE=true` from `Warang-feat-008`, or install `Warang-feat-008/build/app/outputs/flutter-apk/app-debug.apk` and open Avatar -> Settings -> long-press Version), record cold/warm start times, shutter-to-file time, pixel/file size, back and front orientation in portrait and landscape, front-camera mirroring, `CameraException` codes (first deny, second deny, settings-revoked), and daylight/indoor comparison photos into `docs/evidence/FEAT-008-verification.md`, commit `feat(capture): FEAT-008 phase 1 - camera plugin spike`, and wait for Len's go-ahead before Phase 2.
 000. **AUDIT-001 remediation (independent verification):** Execute the Independent verification phase of [docs/plans/AUDIT-001-remediation-implementation.md](docs/plans/AUDIT-001-remediation-implementation.md) revision 2 in a separate agent or fresh session.
 001. **FEAT-005 (ready):** execute FEAT-005 plan revision 1 on `feat/directions-to-a-place` from `master`, in its own `git worktree`.
 002. **FEAT-006 (ready; may run while FEAT-005 waits at a stop):** execute FEAT-006 plan revision 1 on `feat/living-maya` from `master`, in its own `git worktree`; stay out of FEAT-005 and FEAT-007 files listed in its Scope.
