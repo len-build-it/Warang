@@ -426,16 +426,21 @@ void main() {
     await tester.pump();
     expect(camera.zoomCalls, contains(2.0));
 
-    // Flash cycles off -> auto -> on -> off.
+    // Flash cycles off -> auto -> on -> off with flashOff / flash glyphs.
+    expect(find.byIcon(WarangGlyphs.flashOff.stroke), findsOneWidget);
+    expect(find.byIcon(WarangGlyphs.flash.stroke), findsNothing);
     await tester.tap(find.bySemanticsLabel('Flash off'));
     await tester.pump();
     expect(camera.flashCalls.last, CaptureFlash.auto);
     expect(find.bySemanticsLabel('Flash auto'), findsOneWidget);
+    expect(find.byIcon(WarangGlyphs.flash.stroke), findsOneWidget);
+    expect(find.byIcon(WarangGlyphs.flashOff.stroke), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Flash auto'));
     await tester.pump();
     expect(camera.flashCalls.last, CaptureFlash.on);
     expect(find.bySemanticsLabel('Flash on'), findsOneWidget);
+    expect(find.byIcon(WarangGlyphs.flash.stroke), findsOneWidget);
 
     // Tap to focus passes normalized coordinates to the camera.
     await tester.tapAt(const Offset(195, 422));
@@ -738,6 +743,45 @@ void main() {
       expect(zoomOrder, lessThan(shutterOrder));
       expect(shutterOrder, lessThan(flipOrder));
       handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'viewfinder preview keeps 9/16 aspect in portrait and 16/9 in landscape',
+    (tester) async {
+      phone(tester);
+      const previewKey = Key('camera_preview_surface');
+      final camera = FakeCaptureCamera(
+        tempDirectory: documents,
+        previewBuilder: (_, _) => Builder(
+          builder: (context) {
+            final landscape =
+                MediaQuery.orientationOf(context) == Orientation.landscape;
+            const sensorRatio = 16 / 9;
+            return AspectRatio(
+              aspectRatio: landscape ? sensorRatio : 1 / sensorRatio,
+              child: const SizedBox.expand(key: previewKey),
+            );
+          },
+        ),
+      );
+      expect(camera.previewAspectRatio, closeTo(16 / 9, 0.0001));
+
+      await tester.pumpWidget(
+        host(const CaptureScreen(fetchLocation: false), camera: camera),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final portraitRect = tester.getRect(find.byKey(previewKey));
+      expect(portraitRect.width / portraitRect.height, closeTo(9 / 16, 0.01));
+
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      await tester.pump();
+
+      final landscapeRect = tester.getRect(find.byKey(previewKey));
+      expect(landscapeRect.width / landscapeRect.height, closeTo(16 / 9, 0.01));
     },
   );
 }

@@ -77,6 +77,10 @@
     "catTransit": 57413,
     "catTransit-fill": 57414,
     "catTown": 57415,
-    "catTown-fill": 57416
+    "catTown-fill": 57416,
+    "flash": 57417,
+    "flash-fill": 57418,
+    "flashOff": 57419,
+    "flashOff-fill": 57420
   }
 }

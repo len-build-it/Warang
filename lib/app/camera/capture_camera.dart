@@ -86,8 +86,8 @@ abstract class CaptureCamera {
   /// Live preview widget to display inside the viewfinder.
   Widget get preview;
 
-  /// Aspect ratio (`width / height`) of the preview in portrait orientation,
-  /// or `null` when not yet initialized.
+  /// Sensor aspect ratio (`width / height` in landscape, `> 1`), matching
+  /// `CameraController.value.aspectRatio`, or `null` when not yet initialized.
   double? get previewAspectRatio;
 
   /// Disposes stream resources when the provider scope tears down.

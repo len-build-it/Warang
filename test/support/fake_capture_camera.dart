@@ -34,6 +34,8 @@ class FakeCaptureCamera implements CaptureCamera {
     this.availableLenses = const [CameraLens.back, CameraLens.front],
     this.minZoom = 0.5,
     this.maxZoom = 4.0,
+    this.previewAspectRatio = 16 / 9,
+    this.previewBuilder,
     this.startCompleter,
     this.photoBytes,
   }) : _hasRequestedPermission = initialHasRequestedPermission,
@@ -48,6 +50,9 @@ class FakeCaptureCamera implements CaptureCamera {
   final double minZoom;
   @override
   final double maxZoom;
+  @override
+  final double? previewAspectRatio;
+  final Widget Function(CameraLens lens, double zoom)? previewBuilder;
   final List<int>? photoBytes;
 
   /// Optional completer to pause [start] in [CaptureCameraStatus.starting].
@@ -115,10 +120,9 @@ class FakeCaptureCamera implements CaptureCamera {
   Stream<CaptureCameraStatus> get status => _statusController.stream;
 
   @override
-  double? get previewAspectRatio => 3 / 4;
-
-  @override
-  Widget get preview => _TestCardPreview(lens: _lens, zoom: _zoom);
+  Widget get preview =>
+      previewBuilder?.call(_lens, _zoom) ??
+      _TestCardPreview(lens: _lens, zoom: _zoom);
 
   @override
   Future<void> start({

@@ -369,6 +369,10 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
     ),
   );
 
+  WarangGlyph get _flashIcon => widget.flash == CaptureFlash.off
+      ? WarangGlyphs.flashOff
+      : WarangGlyphs.flash;
+
   String get _flashShortLabel => switch (widget.flash) {
     CaptureFlash.off => 'Off',
     CaptureFlash.auto => 'Auto',
@@ -414,7 +418,7 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
                 child: Semantics(
                   sortKey: const OrdinalSortKey(2),
                   child: ViewfinderPill(
-                    icon: WarangGlyphs.theme,
+                    icon: _flashIcon,
                     label: _flashShortLabel,
                     semanticLabel: _flashSemanticLabel,
                     selected: widget.flash != CaptureFlash.off,
@@ -504,7 +508,7 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
     final flashPill = Semantics(
       sortKey: const OrdinalSortKey(2),
       child: ViewfinderPill(
-        icon: WarangGlyphs.theme,
+        icon: _flashIcon,
         label: _flashShortLabel,
         semanticLabel: _flashSemanticLabel,
         selected: widget.flash != CaptureFlash.off,
@@ -592,6 +596,11 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
 }
 
 /// Scales the live camera preview with [BoxFit.cover] inside its viewport.
+///
+/// [aspectRatio] is the sensor's landscape ratio (`width / height`, `> 1`),
+/// matching `CameraController.value.aspectRatio`. In portrait, `CameraPreview`
+/// lays out at `1 / aspectRatio`, so the inner box switches to `(1, ratio)` in
+/// portrait and `(ratio, 1)` in landscape to crop rather than stretch.
 class _CoverPreview extends StatelessWidget {
   const _CoverPreview({required this.aspectRatio, required this.child});
 
@@ -604,10 +613,14 @@ class _CoverPreview extends StatelessWidget {
     if (ratio == null || !ratio.isFinite || ratio <= 0) {
       return SizedBox.expand(child: child);
     }
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final width = landscape ? 1000.0 * ratio : 1000.0;
+    final height = landscape ? 1000.0 : 1000.0 * ratio;
     return ClipRect(
       child: FittedBox(
         fit: BoxFit.cover,
-        child: SizedBox(width: 1000 * ratio, height: 1000, child: child),
+        child: SizedBox(width: width, height: height, child: child),
       ),
     );
   }
