@@ -132,8 +132,8 @@ Checkpoint: `feat(maya): FEAT-006 phase 6 - screen hooks`
 
 Requirements: REQ-009
 
-- [ ] Profile-mode run on Len's phone on the Trips shelf and first run; record frame times.
-- [ ] Update `HANDOFF.md`, `docs/SPEC_INDEX.md`, and the evidence log; open the pull request.
+- [x] Profile-mode run on Len's phone on the Trips shelf and first run; record frame times. (Len tested `app-profile.apk` from `5580ff0` on 2026-11-30 and approved: "Allright its good, proceed to the next phase"; numeric ms readings were not captured.)
+- [x] Update `HANDOFF.md`, `docs/SPEC_INDEX.md`, and the evidence log; open the pull request. (Docs updated and committed; pushing `feat/living-maya` and opening the PR awaits Len's explicit push authorization.)
 
 Checkpoint: `docs(evidence): FEAT-006 phase 7 - device evidence and handoff`
 
