@@ -1,7 +1,7 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-30T12:58:00+08:00
+Updated: 2026-11-30T13:38:00+08:00
 State: AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); AUDIT-001 Phases 0-4 complete and report revision 2 re-verified by Gemini (51 findings, 0 app files changed); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
 Feature: AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
@@ -49,6 +49,7 @@ Reread these files and inspect actual Git status before acting; prior chat memor
 | FEAT-006 Q-1 option A (Flutter rig, no Rive) | Spec revision 1 | 2026-11-29T20:25:00+08:00 project-thread decision card: "Flutter rig, Kabi-style" |
 | FEAT-006 Q-3 mascot name Gala | Spec revision 1 | 2026-11-29T20:27:00+08:00 project-thread decision card: "Gala" |
 | FEAT-006 feature spec and plan | Revision 1 | 2026-11-29T20:27:00+08:00 project-thread decision card: "Approve as written" on "Approve the FEAT-006 living Gala spec and build plan?" |
+| FEAT-006 Phase 2 parity stop (amber feet and W, cheer wears party hat, props at every size, avatar on trip colour) | Phase 2 at `34d5a81` | 2026-11-30T13:11:00+08:00 project thread: "Okay im satisfied with those" (confirmed 2026-11-30 chat: "Parity is approved. Read docs/handoffs/GEMINI-HANDOFF-2026-11-30-FEAT-006-phases-3-7.md in Warang-feat-006 and follow it for Phases 3 to 7.") |
 | FEAT-007 feature spec and plan, decisions T-1 to T-5 and P-1, P-2 as recommended | Revision 1 | 2026-11-29T20:30:41+08:00 project-thread decision card: "Approve as recommended" on "Approve the Gala tour spec and plan with the recommended decisions?" |
 | Gemini implements FEAT-005 and FEAT-006 | - | 2026-11-29T20:28:28+08:00 project chat: "Implementing those will be handled by gemini, can you create the handoff for it." |
 
@@ -93,7 +94,10 @@ AUDIT-001 remediation plan revision 1 was drafted on 2026-11-24 and reviewed by 
 AUDIT-001 remediation Phase 1 complete in `fix(android): AUDIT-001 phase 1 - release manifest, gradle, and version` (`36138c8`); Phase 2 complete in `fix(map): AUDIT-001 phase 2 - tile cache, surface state, and location helper` (`1330e50`); Phase 3 complete in `perf(media): AUDIT-001 phase 3 - off-isolate media, place book, and image hygiene` (`4d5dfad`); Phase 4 complete in `fix(data): AUDIT-001 phase 4 - transactions, save guards, and state safety` (`db53772`); Phase 5 complete in `refactor(cleanup): AUDIT-001 phase 5 - dead code, yagni, and hygiene` (`1d733f4`; full `flutter test`: 347 passed, `flutter analyze` clean, FEAT-003 amended to revision 2 per D-1, `assets/Logo2.png` and `design/ui-update/baseline/` removed per D-2).
 Remediation Phase 6 complete in `refactor(core): AUDIT-001 phase 6 - clean extractions, deterministic tests, and tooling` (fixed fake-clock/`runAsync` deadlock in `test/utility_screens_test.dart`, `flutter analyze` clean, Python syntax check exit 0, full `flutter test` passed 347 tests with 0 failures).
 FEAT-006 Phases 0-1 complete on `feat/living-maya`; Phase 1 re-traced from Len's 1254x1254 original with `python -I tool/maya/trace_gala.py` (`lib/features/maya/rig/maya_paths.g.dart` 89,244 bytes, 22 parts, deterministic, formatter-clean); Len approved the re-trace and Phase 2 on 2026-11-30 12:14 (Asia/Manila), project thread: "Yes proceed" (feet and the W stay amber).
-FEAT-006 Phase 2 complete in `feat(maya): FEAT-006 phase 2 - layered rig`: `MayaPainter` (`lib/features/maya/rig/maya_painter.dart`) paints the traced parts with per-part pivot transforms, `MayaFigure` uses it (props held or worn instead of clay badges), `MayaHead` replaces the cropped image in the avatar bubble, 358 tests pass; the Parity stop is open for Len's review of `docs/evidence/FEAT-006/phase-2/parity_sheet.png` (and confirmation that cheer wears the party hat). Do not start Phase 3 before Len approves.
+FEAT-006 Phase 2 complete in `feat(maya): FEAT-006 phase 2 - layered rig`: `MayaPainter` (`lib/features/maya/rig/maya_painter.dart`) paints the traced parts with per-part pivot transforms, `MayaFigure` uses it (props held or worn instead of clay badges), `MayaHead` replaces the cropped image in the avatar bubble, 358 tests pass.
+FEAT-006 Parity stop approved by Len on 2026-11-30 13:11 (Asia/Manila), project thread: "Okay im satisfied with those" (covers amber feet and W, cheer wears the party hat, props at every size, avatar on the trip colour), for `docs/evidence/FEAT-006/phase-2/parity_sheet.png`.
+FEAT-006 Phase 3 complete in `feat(maya): FEAT-006 phase 3 - idle life`: `MayaStateMachine` (`lib/features/maya/rig/maya_state_machine.dart`) and `MayaRig` (`lib/features/maya/rig/maya_rig.dart`) drive breathing, blinking, glancing, tail flick, feather ruffle, and 45 s preening on one `Ticker` using FEAT-003 spring tokens, pausing when `TickerMode` is off or the app is paused, and matching the exact Phase 2 rest golden under reduced motion (366 tests pass, debug APK built, 58 UX screenshots captured).
+Next: Phase 4 (gaze) and Phase 5 (touch zones), then stop at the Feel stop after Phase 5 per `docs/handoffs/GEMINI-HANDOFF-2026-11-30-FEAT-006-phases-3-7.md`.
 
 ## Checks and evidence
 

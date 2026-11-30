@@ -14,6 +14,8 @@ class MayaPartTransform {
     this.angle = 0,
     this.offset = Offset.zero,
     this.scale = 1,
+    this.scaleX,
+    this.scaleY,
     this.opacity = 1,
   });
 
@@ -22,7 +24,12 @@ class MayaPartTransform {
   final double angle;
   final Offset offset;
   final double scale;
+  final double? scaleX;
+  final double? scaleY;
   final double opacity;
+
+  double get effectiveScaleX => scaleX ?? scale;
+  double get effectiveScaleY => scaleY ?? scale;
 
   @override
   bool operator ==(Object other) =>
@@ -30,10 +37,13 @@ class MayaPartTransform {
       other.angle == angle &&
       other.offset == offset &&
       other.scale == scale &&
+      other.scaleX == scaleX &&
+      other.scaleY == scaleY &&
       other.opacity == opacity;
 
   @override
-  int get hashCode => Object.hash(angle, offset, scale, opacity);
+  int get hashCode =>
+      Object.hash(angle, offset, scale, scaleX, scaleY, opacity);
 }
 
 /// The transform of every part that is not at rest.
@@ -122,11 +132,11 @@ class MayaPainter extends CustomPainter {
     return bounds ?? Rect.zero;
   }
 
-  /// The canvas matrix for [id]: its own move about its pivot, after its
-  /// parent's.
-  Matrix4 _matrixOf(MayaPartId id) {
+  /// The canvas matrix for [id] in [pose]: its own move about its pivot,
+  /// after its parent's.
+  static Matrix4 matrixOf(MayaPartId id, MayaRigPose pose) {
     final parent = mayaPartParent(id);
-    final matrix = parent == null ? Matrix4.identity() : _matrixOf(parent);
+    final matrix = parent == null ? Matrix4.identity() : matrixOf(parent, pose);
     final move = pose[id];
     if (move == MayaPartTransform.rest) return matrix;
     final pivot = mayaPartSpecs[id]!.pivot;
@@ -138,9 +148,45 @@ class MayaPainter extends CustomPainter {
         1,
       )
       ..rotateZ(move.angle)
-      ..scaleByDouble(move.scale, move.scale, 1, 1)
+      ..scaleByDouble(move.effectiveScaleX, move.effectiveScaleY, 1, 1)
       ..translateByDouble(-pivot.dx, -pivot.dy, 0, 1);
   }
+
+  /// Maps [local] inside a box of [size] into [MayaArtCanvas] coordinates
+  /// using the same `BoxFit.contain` layout as [paint].
+  static Offset? localToArt(Offset local, Size size, {Rect? crop}) {
+    final source = crop ?? canvasRect;
+    if (source.isEmpty || size.isEmpty) return null;
+    final fit = applyBoxFit(BoxFit.contain, source.size, size);
+    final target = Alignment.center.inscribe(
+      fit.destination,
+      Offset.zero & size,
+    );
+    final scale = target.width / source.width;
+    if (scale <= 0) return null;
+    return Offset(
+      (local.dx - target.left) / scale + source.left,
+      (local.dy - target.top) / scale + source.top,
+    );
+  }
+
+  /// True when [artPoint] falls inside any cached shape path of [id] after
+  /// transforming by [pose].
+  static bool partContains(
+    MayaPartId id,
+    Offset artPoint, {
+    MayaRigPose pose = MayaRigPose.rest,
+  }) {
+    final inverse = Matrix4.tryInvert(matrixOf(id, pose));
+    if (inverse == null) return false;
+    final local = MatrixUtils.transformPoint(inverse, artPoint);
+    for (final shape in _shapesOf(id)) {
+      if (shape.path.contains(local)) return true;
+    }
+    return false;
+  }
+
+  Matrix4 _matrixOf(MayaPartId id) => matrixOf(id, pose);
 
   double _opacityOf(MayaPartId id) {
     final parent = mayaPartParent(id);

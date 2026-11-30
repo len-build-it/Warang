@@ -85,9 +85,9 @@ Checkpoint: `feat(maya): FEAT-006 phase 2 - layered rig`
 
 Requirements: REQ-002, REQ-006, REQ-007
 
-- [ ] `MayaStateMachine` on one `Ticker` with layers: body pose, blink, face, gaze, ambient; crossfades and follow-through use the FEAT-003 spring tokens.
-- [ ] I1 behaviours: breathing, blinking, glancing, tail flick and ruffle, preening after 45 s.
-- [ ] Pause when `TickerMode` is off or the app is paused; reduced motion turns idle motion off.
+- [x] `MayaStateMachine` on one `Ticker` with layers: body pose, blink, face, gaze, ambient; crossfades and follow-through use the FEAT-003 spring tokens.
+- [x] I1 behaviours: breathing, blinking, glancing, tail flick and ruffle, preening after 45 s.
+- [x] Pause when `TickerMode` is off or the app is paused; reduced motion turns idle motion off.
 
 Verification: fake-clock tests for blink and breath timing, ticker pause, and reduced motion.
 Checkpoint: `feat(maya): FEAT-006 phase 3 - idle life`

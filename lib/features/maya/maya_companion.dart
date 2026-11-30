@@ -3,11 +3,15 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../app/theme/components.dart';
 import '../../core/models.dart';
 import 'rig/maya_painter.dart';
 import 'rig/maya_paths.g.dart';
+import 'rig/maya_rig.dart';
+import 'rig/maya_state_machine.dart';
 
 /// The maya's poses (M3, M4). None is sad, lonely, or waiting (M5, REQ-019).
 enum MayaPose {
@@ -134,28 +138,34 @@ class MayaCompanion extends StatefulWidget {
 }
 
 class MayaCompanionState extends State<MayaCompanion>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// The clock that taps and repeats are timed by; tests replace it.
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
-  late final AnimationController _react = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
+  /// Optional random source for deterministic idle tests.
+  @visibleForTesting
+  static math.Random Function()? randomFactory;
+
+  late final MayaStateMachine _machine = MayaStateMachine(
+    basePose: widget.pose,
+    random: randomFactory?.call(),
+    lookToward: widget.lookToward,
   );
-  late final AnimationController _drag = AnimationController.unbounded(
-    vsync: this,
-  );
-  late final AnimationController _float = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  );
+  late final Ticker _ticker = createTicker(_onTick);
+
+  Duration? _lastTick;
+  bool _appPaused = false;
+  bool _reduced = false;
 
   MayaPose? _reaction;
   final _taps = <DateTime>[];
   final _recent = <(MayaPose, DateTime)>[];
   bool _calm = false;
   Offset _offset = Offset.zero;
+  Offset _dragFrom = Offset.zero;
+  SpringSimulation? _dragSim;
+  double _dragElapsed = 0;
   String? _line;
   int _lineCount = 0;
   String? _lastLine;
@@ -164,24 +174,90 @@ class MayaCompanionState extends State<MayaCompanion>
   /// The pose on show: a reaction while it plays, else the resting pose.
   MayaPose get pose => _reaction ?? widget.pose;
 
-  bool get _reduced => WarangMotion.reduced(context);
+  /// The live layered state machine driving Gala's rig.
+  MayaStateMachine get stateMachine => _machine;
+
+  /// Whether the single animation ticker is currently running.
+  bool get isTicking => _ticker.isActive;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.float && !_reduced) {
-      if (!_float.isAnimating) _float.repeat(reverse: true);
+    _reduced = WarangMotion.reduced(context);
+    _machine.reducedMotion = _reduced;
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant MayaCompanion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pose != widget.pose) {
+      _machine.basePose = widget.pose;
+    }
+    if (oldWidget.lookToward != widget.lookToward) {
+      _machine.lookToward = widget.lookToward;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final paused = state != AppLifecycleState.resumed;
+    if (_appPaused == paused) return;
+    _appPaused = paused;
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    final active =
+        TickerMode.valuesOf(context).enabled && !_appPaused && !_reduced;
+    if (active) {
+      if (!_ticker.isActive) {
+        _lastTick = null;
+        _ticker.start();
+      }
     } else {
-      _float.stop();
+      if (_ticker.isActive) {
+        _ticker.stop();
+      }
+      _lastTick = null;
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    final previous = _lastTick;
+    _lastTick = elapsed;
+    final delta = previous == null ? Duration.zero : elapsed - previous;
+    if (delta > Duration.zero) {
+      _machine.advance(delta);
+      if (_dragSim case final sim?) {
+        _dragElapsed += delta.inMicroseconds / 1e6;
+        if (sim.isDone(_dragElapsed)) {
+          _dragSim = null;
+          if (_offset != Offset.zero) {
+            setState(() => _offset = Offset.zero);
+          }
+        } else {
+          final next = _dragFrom * sim.x(_dragElapsed);
+          if (next != _offset) {
+            setState(() => _offset = next);
+          }
+        }
+      }
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _settle?.cancel();
-    _react.dispose();
-    _drag.dispose();
-    _float.dispose();
+    _ticker.dispose();
+    _machine.dispose();
     super.dispose();
   }
 
@@ -193,14 +269,19 @@ class MayaCompanionState extends State<MayaCompanion>
       ..add((reaction, now));
     _calm = _recent.where((entry) => entry.$1 == reaction).length > 5;
     setState(() => _reaction = reaction);
+    const reactDuration = Duration(milliseconds: 520);
+    _machine.startReaction(
+      reaction,
+      calm: _calm,
+      duration: reactDuration,
+      hold: hold,
+    );
     _settle?.cancel();
-    if (_reduced) {
-      _react.value = 1;
-    } else {
-      _react.forward(from: 0);
-    }
-    _settle = Timer(_react.duration! + hold, () {
-      if (mounted && _reaction == reaction) setState(() => _reaction = null);
+    _settle = Timer(reactDuration + hold, () {
+      if (mounted && _reaction == reaction) {
+        setState(() => _reaction = null);
+        _machine.clearReaction(reaction);
+      }
     });
   }
 
@@ -238,31 +319,22 @@ class MayaCompanionState extends State<MayaCompanion>
     WarangHaptic.selection.play();
     _settle?.cancel();
     setState(() => _reaction = MayaPose.puffed);
-    _react.value = 1;
+    _machine.startReaction(MayaPose.puffed, held: true);
   }
 
   void _onLongPressEnd(LongPressEndDetails _) {
-    if (_reduced) {
-      setState(() => _reaction = null);
-      return;
-    }
-    _react.reverse(from: 1).whenComplete(() {
-      if (mounted && _reaction == MayaPose.puffed) {
-        setState(() => _reaction = null);
-      }
-    });
+    setState(() => _reaction = null);
+    _machine.endHeldReaction();
   }
 
-  bool _dragging = false;
-
   void _onDragStart(DragStartDetails _) {
-    _dragging = true;
-    _drag.stop();
+    _dragSim = null;
+    _machine.notifyTouch();
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
-    _dragging = true;
-    if (_drag.isAnimating) _drag.stop();
+    _dragSim = null;
+    _machine.notifyTouch();
     // Resistance: the maya follows at half speed and no further than 24.
     final next = _offset + details.delta * .5;
     final length = next.distance;
@@ -270,21 +342,14 @@ class MayaCompanionState extends State<MayaCompanion>
   }
 
   void _onDragEnd(DragEndDetails _) {
-    _dragging = false;
     final from = _offset;
-    if (_reduced) {
+    if (_reduced || from == Offset.zero) {
       setState(() => _offset = Offset.zero);
       return;
     }
-    _drag.value = 1;
-    void back() => setState(() => _offset = from * _drag.value);
-    _drag.addListener(back);
-    _drag.animateWith(WarangMotion.release.simulate(1, 0)).whenCompleteOrCancel(
-      () {
-        _drag.removeListener(back);
-        if (mounted && !_dragging) setState(() => _offset = Offset.zero);
-      },
-    );
+    _dragFrom = from;
+    _dragElapsed = 0;
+    _dragSim = WarangMotion.release.simulate(1, 0);
   }
 
   /// Clears line [count] once its bubble fades, but never a newer line
@@ -297,38 +362,18 @@ class MayaCompanionState extends State<MayaCompanion>
   Widget build(BuildContext context) {
     final size = widget.size;
     final reduced = _reduced;
-    Widget figure = MayaFigure(pose: pose, size: size);
-    if (!reduced) {
-      figure = AnimatedBuilder(
-        animation: Listenable.merge([_react, _float]),
-        child: figure,
-        builder: (context, child) {
-          final t = _react.value;
-          final amplitude = _calm ? .4 : 1.0;
-          var dy = -2 * math.sin(_float.value * math.pi);
-          var angle = widget.lookToward ? -.08 : 0.0;
-          var scale = 1.0;
-          switch (_reaction) {
-            case MayaPose.hop:
-            case MayaPose.cheer:
-              dy -= size * .12 * amplitude * math.sin(t * math.pi);
-            case MayaPose.dizzy:
-              angle += .18 * amplitude * math.sin(t * math.pi * 6) * (1 - t);
-            case MayaPose.puffed:
-              scale = 1 + .1 * t;
-            default:
-              break;
-          }
-          return Transform.translate(
-            offset: _offset + Offset(0, dy),
-            child: Transform.rotate(
-              angle: angle,
-              child: Transform.scale(scale: scale, child: child),
+    Widget figure = reduced
+        ? MayaFigure(pose: pose, size: size)
+        : ListenableBuilder(
+            listenable: _machine,
+            builder: (context, _) => MayaFigure(
+              pose: pose,
+              size: size,
+              rigPose: _machine.rigPose,
+              parts: _machine.parts,
             ),
           );
-        },
-      );
-    } else if (_offset != Offset.zero) {
+    if (_offset != Offset.zero) {
       figure = Transform.translate(offset: _offset, child: figure);
     }
     return Semantics(
@@ -377,10 +422,18 @@ class MayaCompanionState extends State<MayaCompanion>
 /// camera's place, the binoculars cover the eyes, and the hats sit on the
 /// head.
 class MayaFigure extends StatelessWidget {
-  const MayaFigure({super.key, required this.pose, required this.size});
+  const MayaFigure({
+    super.key,
+    required this.pose,
+    required this.size,
+    this.rigPose = MayaRigPose.rest,
+    this.parts,
+  });
 
   final MayaPose pose;
   final double size;
+  final MayaRigPose rigPose;
+  final Set<MayaPartId>? parts;
 
   /// The parts on show in [pose], at rest.
   static Set<MayaPartId> partsFor(MayaPose pose) {
@@ -425,10 +478,7 @@ class MayaFigure extends StatelessWidget {
       dimension: size,
       child: Padding(
         padding: EdgeInsets.only(top: settled ? size * .06 : 0),
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: MayaPainter(parts: partsFor(pose)),
-        ),
+        child: MayaRig(parts: parts ?? partsFor(pose), pose: rigPose),
       ),
     );
   }
