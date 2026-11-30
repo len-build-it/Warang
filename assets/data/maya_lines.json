@@ -7,5 +7,6 @@
   "news": ["A postcard for you.", "Small notes, big trips.", "I read these too."],
   "settings": ["Everything stays here.", "Just resting.", "All safe on this phone."],
   "about": ["Warang means to go out.", "Hello again!", "Thanks for exploring."],
-  "milestone": ["Yay!", "Well done!", "Look at you go!"]
+  "milestone": ["Yay!", "Well done!", "Look at you go!"],
+  "tour": ["Follow me!", "Right this way.", "Let's take a quick look!"]
 }

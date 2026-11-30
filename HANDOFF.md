@@ -1,7 +1,7 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-30T13:38:00+08:00
+Updated: 2026-11-30T13:46:30+08:00
 State: AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); AUDIT-001 Phases 0-4 complete and report revision 2 re-verified by Gemini (51 findings, 0 app files changed); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
 Feature: AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
@@ -96,8 +96,9 @@ Remediation Phase 6 complete in `refactor(core): AUDIT-001 phase 6 - clean extra
 FEAT-006 Phases 0-1 complete on `feat/living-maya`; Phase 1 re-traced from Len's 1254x1254 original with `python -I tool/maya/trace_gala.py` (`lib/features/maya/rig/maya_paths.g.dart` 89,244 bytes, 22 parts, deterministic, formatter-clean); Len approved the re-trace and Phase 2 on 2026-11-30 12:14 (Asia/Manila), project thread: "Yes proceed" (feet and the W stay amber).
 FEAT-006 Phase 2 complete in `feat(maya): FEAT-006 phase 2 - layered rig`: `MayaPainter` (`lib/features/maya/rig/maya_painter.dart`) paints the traced parts with per-part pivot transforms, `MayaFigure` uses it (props held or worn instead of clay badges), `MayaHead` replaces the cropped image in the avatar bubble, 358 tests pass.
 FEAT-006 Parity stop approved by Len on 2026-11-30 13:11 (Asia/Manila), project thread: "Okay im satisfied with those" (covers amber feet and W, cheer wears the party hat, props at every size, avatar on the trip colour), for `docs/evidence/FEAT-006/phase-2/parity_sheet.png`.
-FEAT-006 Phase 3 complete in `feat(maya): FEAT-006 phase 3 - idle life`: `MayaStateMachine` (`lib/features/maya/rig/maya_state_machine.dart`) and `MayaRig` (`lib/features/maya/rig/maya_rig.dart`) drive breathing, blinking, glancing, tail flick, feather ruffle, and 45 s preening on one `Ticker` using FEAT-003 spring tokens, pausing when `TickerMode` is off or the app is paused, and matching the exact Phase 2 rest golden under reduced motion (366 tests pass, debug APK built, 58 UX screenshots captured).
-Next: Phase 4 (gaze) and Phase 5 (touch zones), then stop at the Feel stop after Phase 5 per `docs/handoffs/GEMINI-HANDOFF-2026-11-30-FEAT-006-phases-3-7.md`.
+FEAT-006 Phase 3 complete in `feat(maya): FEAT-006 phase 3 - idle life` (`3c781d0`): `MayaStateMachine` (`lib/features/maya/rig/maya_state_machine.dart`) and `MayaRig` (`lib/features/maya/rig/maya_rig.dart`) drive breathing, blinking, glancing, tail flick, feather ruffle, and 45 s preening on one `Ticker` using FEAT-003 spring tokens, pausing when `TickerMode` is off or the app is paused, and matching the exact Phase 2 rest golden under reduced motion (366 tests pass, debug APK built, 58 UX screenshots captured).
+FEAT-006 Phase 4 complete in `feat(maya): FEAT-006 phase 4 - gaze`: `MayaGaze` (`lib/features/maya/rig/maya_gaze.dart`) tracks pointers on Gala's active route without absorbing events and follows optional `gazeTarget` (`ValueListenable<Offset?>`), clamping eyes inside the head bounds; added `MayaPlace.tour` and `"tour"` lines in `assets/data/maya_lines.json` (372 tests pass, debug APK built, 58 UX screenshots captured).
+Next: Phase 5 (touch zones), then stop at the Feel stop after Phase 5 with a screen recording/demo for Len per `docs/handoffs/GEMINI-HANDOFF-2026-11-30-FEAT-006-phases-3-7.md`.
 
 ## Checks and evidence
 

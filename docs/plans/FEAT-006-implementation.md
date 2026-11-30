@@ -96,9 +96,9 @@ Checkpoint: `feat(maya): FEAT-006 phase 3 - idle life`
 
 Requirements: REQ-003
 
-- [ ] `MayaGaze` eases look X and Y toward a target from a pointer anywhere on the maya's screen (a `Listener` at the route level that never absorbs events).
-- [ ] Optional `gazeTarget` (`ValueListenable<Offset?>`, a global position; `null` means no target) on `MayaCompanion`, used for the name caret on first run and by the FEAT-007 tour for the highlighted control's centre.
-- [ ] For FEAT-007: add `MayaPlace.tour` and a `"tour"` key in `assets/data/maya_lines.json` with short tap lines; keep the constructor otherwise unchanged.
+- [x] `MayaGaze` eases look X and Y toward a target from a pointer anywhere on the maya's screen (a `Listener` at the route level that never absorbs events).
+- [x] Optional `gazeTarget` (`ValueListenable<Offset?>`, a global position; `null` means no target) on `MayaCompanion`, used for the name caret on first run and by the FEAT-007 tour for the highlighted control's centre.
+- [x] For FEAT-007: add `MayaPlace.tour` and a `"tour"` key in `assets/data/maya_lines.json` with short tap lines; keep the constructor otherwise unchanged.
 
 Verification: widget tests read the gaze while a finger moves and while text is typed; tests prove taps on other controls still reach them.
 Checkpoint: `feat(maya): FEAT-006 phase 4 - gaze`

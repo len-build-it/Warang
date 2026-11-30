@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../app/theme/components.dart';
 import '../../core/models.dart';
+import 'rig/maya_gaze.dart';
 import 'rig/maya_painter.dart';
 import 'rig/maya_paths.g.dart';
 import 'rig/maya_rig.dart';
@@ -40,6 +42,7 @@ enum MayaPlace {
   milestone,
   settings,
   about,
+  tour,
 }
 
 /// The maya's pose from what is already on the phone (M4); [fallback] when
@@ -119,6 +122,7 @@ class MayaCompanion extends StatefulWidget {
     this.pose = MayaPose.idle,
     this.float = false,
     this.lookToward = false,
+    this.gazeTarget,
   });
 
   final double size;
@@ -132,6 +136,10 @@ class MayaCompanion extends StatefulWidget {
 
   /// Turns the head toward the name field on first run (S1).
   final bool lookToward;
+
+  /// Optional global screen position for Gala's eyes to follow (FEAT-006
+  /// REQ-003), such as the name caret on first run or a FEAT-007 tour target.
+  final ValueListenable<Offset?>? gazeTarget;
 
   @override
   State<MayaCompanion> createState() => MayaCompanionState();
@@ -152,11 +160,21 @@ class MayaCompanionState extends State<MayaCompanion>
     random: randomFactory?.call(),
     lookToward: widget.lookToward,
   );
+  late final MayaGaze _gaze = MayaGaze(
+    eyeOrigin: _resolveEyeOrigin,
+    isActive: _isGazeActive,
+    onLookChanged: _machine.setExternalLook,
+    onScreenTouch: _machine.notifyTouch,
+    target: widget.gazeTarget,
+  );
   late final Ticker _ticker = createTicker(_onTick);
+  final GlobalKey _figureKey = GlobalKey();
 
   Duration? _lastTick;
   bool _appPaused = false;
   bool _reduced = false;
+  bool _tickerEnabled = true;
+  bool _routeCurrent = true;
 
   MayaPose? _reaction;
   final _taps = <DateTime>[];
@@ -177,20 +195,41 @@ class MayaCompanionState extends State<MayaCompanion>
   /// The live layered state machine driving Gala's rig.
   MayaStateMachine get stateMachine => _machine;
 
+  /// Current eased gaze vector in `[-1, 1]` on each axis.
+  Offset get gaze => _machine.look;
+
   /// Whether the single animation ticker is currently running.
   bool get isTicking => _ticker.isActive;
+
+  Offset? _resolveEyeOrigin() {
+    final box = _figureKey.currentContext?.findRenderObject();
+    return box is RenderBox ? MayaGaze.eyeOriginFor(box) : null;
+  }
+
+  bool _isGazeActive() =>
+      mounted && _tickerEnabled && !_appPaused && !_reduced && _routeCurrent;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _gaze.refresh();
+    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduced = WarangMotion.reduced(context);
+    _tickerEnabled = TickerMode.valuesOf(context).enabled;
+    _routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
     _machine.reducedMotion = _reduced;
+    if (_reduced || !_tickerEnabled || !_routeCurrent) {
+      _gaze.clearPointer();
+    } else {
+      _gaze.refresh();
+    }
     _syncTicker();
   }
 
@@ -203,6 +242,9 @@ class MayaCompanionState extends State<MayaCompanion>
     if (oldWidget.lookToward != widget.lookToward) {
       _machine.lookToward = widget.lookToward;
     }
+    if (oldWidget.gazeTarget != widget.gazeTarget) {
+      _gaze.target = widget.gazeTarget;
+    }
   }
 
   @override
@@ -210,12 +252,12 @@ class MayaCompanionState extends State<MayaCompanion>
     final paused = state != AppLifecycleState.resumed;
     if (_appPaused == paused) return;
     _appPaused = paused;
+    if (paused) _gaze.clearPointer();
     _syncTicker();
   }
 
   void _syncTicker() {
-    final active =
-        TickerMode.valuesOf(context).enabled && !_appPaused && !_reduced;
+    final active = _tickerEnabled && !_appPaused && !_reduced;
     if (active) {
       if (!_ticker.isActive) {
         _lastTick = null;
@@ -233,6 +275,9 @@ class MayaCompanionState extends State<MayaCompanion>
     final previous = _lastTick;
     _lastTick = elapsed;
     final delta = previous == null ? Duration.zero : elapsed - previous;
+    if (_gaze.activeGlobalTarget != null) {
+      _gaze.refresh();
+    }
     if (delta > Duration.zero) {
       _machine.advance(delta);
       if (_dragSim case final sim?) {
@@ -256,6 +301,7 @@ class MayaCompanionState extends State<MayaCompanion>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _settle?.cancel();
+    _gaze.dispose();
     _ticker.dispose();
     _machine.dispose();
     super.dispose();
@@ -363,10 +409,11 @@ class MayaCompanionState extends State<MayaCompanion>
     final size = widget.size;
     final reduced = _reduced;
     Widget figure = reduced
-        ? MayaFigure(pose: pose, size: size)
+        ? MayaFigure(key: _figureKey, pose: pose, size: size)
         : ListenableBuilder(
             listenable: _machine,
             builder: (context, _) => MayaFigure(
+              key: _figureKey,
               pose: pose,
               size: size,
               rigPose: _machine.rigPose,
