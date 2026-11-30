@@ -107,9 +107,9 @@ Checkpoint: `feat(maya): FEAT-006 phase 4 - gaze`
 
 Requirements: REQ-004, REQ-005
 
-- [ ] `MayaZone` hit regions from the part paths: head, belly, wing, camera.
-- [ ] I3 reactions, the slow stroke, the fast flick inside its own box, and the dizzy eyes; keep the five-in-a-minute calm rule.
-- [ ] Below 56, a single whole-body tap.
+- [x] `MayaZone` hit regions from the part paths: head, belly, wing, camera.
+- [x] I3 reactions, the slow stroke, the fast flick inside its own box, and the dizzy eyes; keep the five-in-a-minute calm rule.
+- [x] Below 56, a single whole-body tap.
 
 Verification: widget tests per zone and gesture, plus the existing gesture tests.
 Stop: feel review with Len (screen recording).

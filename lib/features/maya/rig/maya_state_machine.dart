@@ -12,6 +12,18 @@ import 'maya_paths.g.dart';
 /// The independent animation layers that compose Gala's live rig (FEAT-006).
 enum MayaLayer { bodyPose, blink, face, gaze, ambient }
 
+/// Touch-zone and gesture reactions played on top of the resting pose
+/// (FEAT-006 I3, REQ-004).
+enum MayaTouchReaction {
+  none,
+  bellyGiggle,
+  waveLeftWing,
+  waveRightWing,
+  cameraSnap,
+  slowStroke,
+  fastFlick,
+}
+
 /// One damped harmonic spring value driven by a FEAT-003 [SpringDescription].
 class _MayaSpring {
   _MayaSpring(this.description, [double initial = 0])
@@ -121,6 +133,18 @@ class MayaStateMachine extends ChangeNotifier {
   double _reactionHold = 0;
   bool _reactionHeld = false;
 
+  // Touch-zone and gesture reaction state (Phase 5, I3).
+  MayaTouchReaction _touchReaction = MayaTouchReaction.none;
+  double _touchElapsed = 0;
+  double _touchDuration = 0.6;
+  bool _touchHeld = false;
+  double _flickDirection = 1.0;
+  double _flashOpacity = 0.0;
+  bool _dragging = false;
+  double _dragFlapTime = 0.0;
+  double _landingSquashElapsed = -1.0;
+  static const double _landingSquashSeconds = 0.28;
+
   // Breathing layer.
   double _breathTime = 0;
   double _breathValue = 0;
@@ -179,6 +203,15 @@ class MayaStateMachine extends ChangeNotifier {
   MayaPose? get reaction => _reaction;
   MayaPose get activePose => _reaction ?? _basePose;
 
+  /// Active touch-zone or gesture reaction overlay.
+  MayaTouchReaction get touchReaction => _touchReaction;
+
+  /// White camera flash opacity (`0.0` to `0.85`), shown over Gala only.
+  double get flashOpacity => _flashOpacity;
+
+  /// Whether Gala is currently held in a drag gesture.
+  bool get isDragging => _dragging;
+
   bool get reducedMotion => _reducedMotion;
   set reducedMotion(bool value) {
     if (_reducedMotion == value) return;
@@ -189,6 +222,11 @@ class MayaStateMachine extends ChangeNotifier {
       _glancing = false;
       _glanceTarget = Offset.zero;
       _ambient = _AmbientEvent.none;
+      _touchReaction = MayaTouchReaction.none;
+      _touchHeld = false;
+      _flashOpacity = 0;
+      _dragging = false;
+      _landingSquashElapsed = -1;
       _lookX.snap(0);
       _lookY.snap(0);
       _headAngleSpring.snap(0);
@@ -293,6 +331,9 @@ class MayaStateMachine extends ChangeNotifier {
     bool held = false,
   }) {
     notifyTouch();
+    _touchReaction = MayaTouchReaction.none;
+    _touchHeld = false;
+    _flashOpacity = 0;
     _reaction = reaction;
     _calm = calm;
     _reactionElapsed = 0;
@@ -306,6 +347,80 @@ class MayaStateMachine extends ChangeNotifier {
     _recompute();
     notifyListeners();
   }
+
+  /// Starts a touch-zone or gesture reaction (I3, REQ-004).
+  void startTouchReaction(
+    MayaTouchReaction reaction, {
+    bool calm = false,
+    Duration? duration,
+    bool held = false,
+    double flickDirection = 1.0,
+  }) {
+    notifyTouch();
+    _reaction = null;
+    _reactionHeld = false;
+    _calm = calm;
+    _touchReaction = reaction;
+    _touchElapsed = 0;
+    _touchHeld = held;
+    _flickDirection = flickDirection >= 0 ? 1.0 : -1.0;
+    _touchDuration =
+        (duration ?? _defaultTouchDuration(reaction)).inMicroseconds / 1e6;
+    _flashOpacity = 0;
+    _recompute();
+    notifyListeners();
+  }
+
+  /// Ends a held slow stroke with a brief content bounce.
+  void endSlowStroke() {
+    if (_touchReaction != MayaTouchReaction.slowStroke) return;
+    _touchHeld = false;
+    _touchElapsed = 0;
+    _touchDuration = 0.42;
+    _recompute();
+    notifyListeners();
+  }
+
+  /// Clears a touch reaction if it still matches [reaction].
+  void clearTouchReaction(MayaTouchReaction reaction) {
+    if (_touchReaction != reaction) return;
+    _touchReaction = MayaTouchReaction.none;
+    _touchHeld = false;
+    _flashOpacity = 0;
+    _recompute();
+    notifyListeners();
+  }
+
+  /// Toggles wing-flapping while Gala is being dragged.
+  void setDragging(bool dragging) {
+    if (_dragging == dragging) return;
+    _dragging = dragging;
+    if (dragging) {
+      notifyTouch();
+      _dragFlapTime = 0;
+    }
+    _recompute();
+    notifyListeners();
+  }
+
+  /// Plays a brief landing squash after Gala springs back from a drag.
+  void triggerLandingSquash() {
+    if (_reducedMotion) return;
+    _landingSquashElapsed = 0;
+    _recompute();
+    notifyListeners();
+  }
+
+  static Duration _defaultTouchDuration(MayaTouchReaction reaction) =>
+      switch (reaction) {
+        MayaTouchReaction.bellyGiggle => const Duration(milliseconds: 600),
+        MayaTouchReaction.waveLeftWing ||
+        MayaTouchReaction.waveRightWing => const Duration(milliseconds: 620),
+        MayaTouchReaction.cameraSnap => const Duration(milliseconds: 700),
+        MayaTouchReaction.slowStroke => const Duration(milliseconds: 450),
+        MayaTouchReaction.fastFlick => const Duration(milliseconds: 720),
+        MayaTouchReaction.none => Duration.zero,
+      };
 
   /// Clears a held reaction (or any current reaction) and lets springs settle.
   void endHeldReaction() {
@@ -365,9 +480,30 @@ class MayaStateMachine extends ChangeNotifier {
       activePose != MayaPose.binoculars &&
       activePose != MayaPose.hop &&
       activePose != MayaPose.cheer &&
+      _touchReaction == MayaTouchReaction.none &&
       _ambient != _AmbientEvent.preen;
 
   void _stepReaction(double dt) {
+    if (_dragging) {
+      _dragFlapTime += dt;
+    }
+    if (_landingSquashElapsed >= 0) {
+      _landingSquashElapsed += dt;
+      if (_landingSquashElapsed >= _landingSquashSeconds) {
+        _landingSquashElapsed = -1;
+      }
+    }
+    if (_touchReaction != MayaTouchReaction.none) {
+      _touchElapsed += dt;
+      if (!_touchHeld && _touchElapsed >= _touchDuration) {
+        _touchReaction = MayaTouchReaction.none;
+        _touchElapsed = 0;
+        _flashOpacity = 0;
+      }
+    } else {
+      _flashOpacity = 0;
+    }
+
     if (_reaction == null) {
       _puffSpring.target = 0;
       _puffSpring.step(dt);
@@ -548,8 +684,10 @@ class MayaStateMachine extends ChangeNotifier {
 
     final amplitude = _calm ? 0.4 : 1.0;
 
-    // 1. BodyPose layer: breathing + active pose reactions.
-    var bodyScale = 1.0 + 0.015 * _breathValue;
+    // 1. BodyPose layer: breathing + active pose & touch reactions.
+    var bodyScaleX = 1.0 + 0.015 * _breathValue;
+    var bodyScaleY = 1.0 + 0.015 * _breathValue;
+    var bodyX = 0.0;
     var bodyY = -1.8 * _breathValue;
     var bodyAngle = 0.0;
     var bellyExtraScale = 1.0 + 0.008 * _breathValue;
@@ -559,10 +697,15 @@ class MayaStateMachine extends ChangeNotifier {
     var targetLeftWing = 0.0;
     var targetRightWing = 0.0;
     var tailAngle = 0.0;
+    var leftFootAngle = 0.0;
     var rightFootAngle = 0.0;
-    var cheeksOpacity = 1.0;
+    var cameraOffset = Offset.zero;
+    var cameraAngle = 0.0;
+    var cheeksOpacity = 0.78;
+    var cheeksScale = 1.0;
+    _flashOpacity = 0.0;
 
-    // Reaction contributions.
+    // Pose reaction contributions.
     final reactionT = _reactionDuration > 0
         ? (_reactionElapsed / _reactionDuration).clamp(0.0, 1.0)
         : 1.0;
@@ -574,35 +717,166 @@ class MayaStateMachine extends ChangeNotifier {
         targetLeftWing -= 0.22 * amplitude * arc;
         targetRightWing += 0.22 * amplitude * arc;
         cheeksOpacity = 1.0;
+        cheeksScale = 1.1;
       case MayaPose.cheer:
         final arc = math.sin(reactionT * math.pi);
         bodyY -= 32.0 * amplitude * arc;
         final flap = math.sin(reactionT * math.pi * 4);
         targetLeftWing -= 0.28 * amplitude * flap.abs();
         targetRightWing += 0.34 * amplitude * flap;
+        cheeksOpacity = 1.0;
+        cheeksScale = 1.12;
       case MayaPose.dizzy:
-        final decay = 1.0 - reactionT;
-        targetHeadAngle +=
-            0.22 * amplitude * math.sin(reactionT * math.pi * 6) * decay;
-        bodyAngle +=
-            0.08 * amplitude * math.sin(reactionT * math.pi * 4) * decay;
+        final totalDizzy = _reactionDuration + _reactionHold;
+        final fullU = totalDizzy > 0
+            ? (_reactionElapsed / totalDizzy).clamp(0.0, 1.0)
+            : 1.0;
+        if (fullU < 0.78) {
+          final u = fullU / 0.78;
+          final decay = 1.0 - u * 0.4;
+          targetHeadAngle +=
+              0.24 * amplitude * math.sin(u * math.pi * 6) * decay;
+          bodyAngle += 0.08 * amplitude * math.sin(u * math.pi * 4) * decay;
+        } else {
+          // Quick head shake-off at the end of dizzy (I3).
+          final u = (fullU - 0.78) / 0.22;
+          targetHeadAngle +=
+              0.20 * amplitude * math.sin(u * math.pi * 4) * (1.0 - u);
+          targetLeftWing -= 0.12 * amplitude * math.sin(u * math.pi);
+          targetRightWing += 0.12 * amplitude * math.sin(u * math.pi);
+        }
       case MayaPose.puffed:
       case null:
       default:
         break;
     }
 
+    // Touch-zone and gesture reaction contributions (I3).
+    if (_touchReaction != MayaTouchReaction.none) {
+      final u = _touchDuration > 0
+          ? (_touchElapsed / _touchDuration).clamp(0.0, 1.0)
+          : 1.0;
+      final env = math.sin(u * math.pi);
+      switch (_touchReaction) {
+        case MayaTouchReaction.bellyGiggle:
+          final wiggle = math.sin(u * math.pi * 5) * env;
+          bodyAngle += 0.14 * amplitude * wiggle;
+          bodyScaleX +=
+              0.04 * amplitude * math.sin(u * math.pi * 6).abs() * env;
+          bodyScaleY -=
+              0.03 * amplitude * math.sin(u * math.pi * 6).abs() * env;
+          bellyExtraScale += 0.05 * amplitude * env;
+          targetLeftWing -= 0.18 * amplitude * wiggle;
+          targetRightWing += 0.18 * amplitude * wiggle;
+          cheeksOpacity = 1.0;
+          cheeksScale = 1.14;
+        case MayaTouchReaction.waveLeftWing:
+          final wave = math.sin(u * math.pi * 3) * env;
+          targetLeftWing -= 0.42 * amplitude * wave;
+          targetHeadAngle -= 0.06 * amplitude * env;
+          cheeksOpacity = 1.0;
+          cheeksScale = 1.08;
+        case MayaTouchReaction.waveRightWing:
+          final wave = math.sin(u * math.pi * 3) * env;
+          targetRightWing += 0.42 * amplitude * wave;
+          targetHeadAngle += 0.06 * amplitude * env;
+          cheeksOpacity = 1.0;
+          cheeksScale = 1.08;
+        case MayaTouchReaction.cameraSnap:
+          final lift = u < 0.25
+              ? u / 0.25
+              : u > 0.7
+              ? (1.0 - u) / 0.3
+              : 1.0;
+          targetLeftWing -= 0.24 * amplitude * lift;
+          cameraOffset = Offset(
+            6.0 * amplitude * lift,
+            -14.0 * amplitude * lift,
+          );
+          cameraAngle = 0.12 * amplitude * lift;
+          targetHeadAngle -= 0.07 * amplitude * lift;
+          // Brief bright white flash over Gala right after raising the camera.
+          if (u >= 0.18 && u <= 0.42) {
+            final fu = (u - 0.18) / 0.24;
+            _flashOpacity = 0.85 * math.sin(fu * math.pi);
+          }
+          cheeksOpacity = 1.0;
+        case MayaTouchReaction.slowStroke:
+          if (_touchHeld) {
+            // Content fluff and gentle purr-bounce while being stroked.
+            final sway = math.sin(_touchElapsed * 7.0);
+            bodyScaleX += 0.05;
+            bodyScaleY += 0.03;
+            bodyY += 2.5 + 1.5 * sway;
+            targetLeftWing -= 0.12;
+            targetRightWing += 0.12;
+            targetHeadAngle += 0.05 * sway;
+          } else {
+            // Content little bounce on release.
+            final bounce = math.sin(u * math.pi);
+            bodyY -= 12.0 * bounce;
+            bodyScaleX += 0.04 * (1.0 - bounce) * env;
+            bodyScaleY -= 0.03 * (1.0 - bounce) * env;
+            targetLeftWing -= 0.10 * bounce;
+            targetRightWing += 0.10 * bounce;
+          }
+          cheeksOpacity = 1.0;
+          cheeksScale = 1.14;
+        case MayaTouchReaction.fastFlick:
+          // Short flutter loop strictly inside Gala's own box, landing back on spot.
+          final theta = u * math.pi * 2;
+          final radius = env;
+          bodyX += _flickDirection * 24.0 * math.sin(theta) * radius;
+          bodyY -= 24.0 * (1.0 - math.cos(theta)) * 0.5 * radius;
+          bodyAngle += _flickDirection * 0.18 * math.cos(theta) * radius;
+          final flap = math.sin(u * math.pi * 8);
+          targetLeftWing -= 0.42 * flap.abs() * radius;
+          targetRightWing += 0.42 * flap * radius;
+          if (u > 0.84) {
+            final lu = (u - 0.84) / 0.16;
+            final sq = math.sin(lu * math.pi);
+            bodyScaleX += 0.07 * sq;
+            bodyScaleY -= 0.07 * sq;
+          }
+          cheeksOpacity = 1.0;
+        case MayaTouchReaction.none:
+          break;
+      }
+    }
+
+    // Dragging: wings flap while held and feet dangle slightly (I3).
+    if (_dragging) {
+      final flap = math.sin(_dragFlapTime * 18.0);
+      targetLeftWing -= 0.34 * flap;
+      targetRightWing += 0.34 * flap;
+      leftFootAngle = 0.12 * flap;
+      rightFootAngle = -0.12 * flap;
+    }
+
+    // Landing squash after drag release (I3).
+    if (_landingSquashElapsed >= 0) {
+      final su = (_landingSquashElapsed / _landingSquashSeconds).clamp(
+        0.0,
+        1.0,
+      );
+      final squash = math.sin(su * math.pi) * (1.0 - su * 0.35);
+      bodyScaleX += 0.08 * squash;
+      bodyScaleY -= 0.08 * squash;
+      bodyY += 4.0 * squash;
+    }
+
     // Continuous puffed spring (smoothly puffs up and settles on release).
     final puff = _puffSpring.value;
     if (puff.abs() > 1e-4) {
-      bodyScale += 0.10 * puff;
+      bodyScaleX += 0.10 * puff;
+      bodyScaleY += 0.10 * puff;
       bellyExtraScale += 0.04 * puff;
       targetLeftWing -= 0.14 * puff;
       targetRightWing += 0.14 * puff;
     }
 
     // Base pose subtle life.
-    if (_reaction == null) {
+    if (_reaction == null && _touchReaction == MayaTouchReaction.none) {
       switch (_basePose) {
         case MayaPose.sleepy:
           targetHeadAngle += 0.04 * _breathValue;
@@ -629,7 +903,8 @@ class MayaStateMachine extends ChangeNotifier {
         final flutter = math.sin(u * math.pi * 5) * env;
         targetLeftWing -= 0.14 * flutter;
         targetRightWing += 0.14 * flutter;
-        bodyScale += 0.02 * env;
+        bodyScaleX += 0.02 * env;
+        bodyScaleY += 0.02 * env;
       case _AmbientEvent.preen:
         final u = (_ambientElapsed / _preenSeconds).clamp(0.0, 1.0);
         final env = u < 0.2
@@ -685,10 +960,19 @@ class MayaStateMachine extends ChangeNotifier {
     } else if (pose == MayaPose.sleepy) {
       nextParts.add(MayaPartId.eyesClosed);
       nextParts.add(MayaPartId.beakClosed);
-    } else if (_ambient == _AmbientEvent.preen) {
+    } else if (_touchReaction == MayaTouchReaction.bellyGiggle) {
+      nextParts.add(MayaPartId.eyesClosed);
+      nextParts.add(MayaPartId.beakOpen);
+    } else if (_touchReaction == MayaTouchReaction.slowStroke ||
+        _ambient == _AmbientEvent.preen) {
       nextParts.add(MayaPartId.eyesClosed);
       nextParts.add(MayaPartId.beakClosed);
-    } else if (pose == MayaPose.hop || pose == MayaPose.cheer) {
+    } else if (pose == MayaPose.hop ||
+        pose == MayaPose.cheer ||
+        _touchReaction == MayaTouchReaction.waveLeftWing ||
+        _touchReaction == MayaTouchReaction.waveRightWing ||
+        _touchReaction == MayaTouchReaction.cameraSnap ||
+        _touchReaction == MayaTouchReaction.fastFlick) {
       nextParts.add(MayaPartId.eyesHappy);
       nextParts.add(MayaPartId.beakOpen);
     } else {
@@ -727,8 +1011,10 @@ class MayaStateMachine extends ChangeNotifier {
       MayaPartId.body,
       MayaPartTransform(
         angle: bodyAngle,
-        offset: Offset(0, bodyY),
-        scale: bodyScale,
+        offset: Offset(bodyX, bodyY),
+        scale: (bodyScaleX + bodyScaleY) * 0.5,
+        scaleX: (bodyScaleX - bodyScaleY).abs() > 1e-5 ? bodyScaleX : null,
+        scaleY: (bodyScaleX - bodyScaleY).abs() > 1e-5 ? bodyScaleY : null,
       ),
     );
     if ((bellyExtraScale - 1.0).abs() > 1e-5) {
@@ -749,9 +1035,19 @@ class MayaStateMachine extends ChangeNotifier {
     put(MayaPartId.leftWing, MayaPartTransform(angle: _leftWingSpring.value));
     put(MayaPartId.rightWing, MayaPartTransform(angle: _rightWingSpring.value));
     put(MayaPartId.tail, MayaPartTransform(angle: tailAngle));
+    put(MayaPartId.leftFoot, MayaPartTransform(angle: leftFootAngle));
     put(MayaPartId.rightFoot, MayaPartTransform(angle: rightFootAngle));
-    if (cheeksOpacity < 1.0) {
-      put(MayaPartId.cheeks, MayaPartTransform(opacity: cheeksOpacity));
+    if (cameraOffset != Offset.zero || cameraAngle != 0) {
+      put(
+        MayaPartId.camera,
+        MayaPartTransform(angle: cameraAngle, offset: cameraOffset),
+      );
+    }
+    if (cheeksOpacity < 1.0 || cheeksScale != 1.0) {
+      put(
+        MayaPartId.cheeks,
+        MayaPartTransform(scale: cheeksScale, opacity: cheeksOpacity),
+      );
     }
 
     _parts = nextParts;

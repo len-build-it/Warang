@@ -1,7 +1,7 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-11-30T13:46:30+08:00
+Updated: 2026-11-30T14:01:00+08:00
 State: AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); AUDIT-001 Phases 0-4 complete and report revision 2 re-verified by Gemini (51 findings, 0 app files changed); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks and D-2 art pending; FEAT-001 and FEAT-002 physical-device checks pending
 Feature: AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
@@ -97,8 +97,9 @@ FEAT-006 Phases 0-1 complete on `feat/living-maya`; Phase 1 re-traced from Len's
 FEAT-006 Phase 2 complete in `feat(maya): FEAT-006 phase 2 - layered rig`: `MayaPainter` (`lib/features/maya/rig/maya_painter.dart`) paints the traced parts with per-part pivot transforms, `MayaFigure` uses it (props held or worn instead of clay badges), `MayaHead` replaces the cropped image in the avatar bubble, 358 tests pass.
 FEAT-006 Parity stop approved by Len on 2026-11-30 13:11 (Asia/Manila), project thread: "Okay im satisfied with those" (covers amber feet and W, cheer wears the party hat, props at every size, avatar on the trip colour), for `docs/evidence/FEAT-006/phase-2/parity_sheet.png`.
 FEAT-006 Phase 3 complete in `feat(maya): FEAT-006 phase 3 - idle life` (`3c781d0`): `MayaStateMachine` (`lib/features/maya/rig/maya_state_machine.dart`) and `MayaRig` (`lib/features/maya/rig/maya_rig.dart`) drive breathing, blinking, glancing, tail flick, feather ruffle, and 45 s preening on one `Ticker` using FEAT-003 spring tokens, pausing when `TickerMode` is off or the app is paused, and matching the exact Phase 2 rest golden under reduced motion (366 tests pass, debug APK built, 58 UX screenshots captured).
-FEAT-006 Phase 4 complete in `feat(maya): FEAT-006 phase 4 - gaze`: `MayaGaze` (`lib/features/maya/rig/maya_gaze.dart`) tracks pointers on Gala's active route without absorbing events and follows optional `gazeTarget` (`ValueListenable<Offset?>`), clamping eyes inside the head bounds; added `MayaPlace.tour` and `"tour"` lines in `assets/data/maya_lines.json` (372 tests pass, debug APK built, 58 UX screenshots captured).
-Next: Phase 5 (touch zones), then stop at the Feel stop after Phase 5 with a screen recording/demo for Len per `docs/handoffs/GEMINI-HANDOFF-2026-11-30-FEAT-006-phases-3-7.md`.
+FEAT-006 Phase 4 complete in `feat(maya): FEAT-006 phase 4 - gaze` (`939cb96`): `MayaGaze` (`lib/features/maya/rig/maya_gaze.dart`) tracks pointers on Gala's active route without absorbing events and follows optional `gazeTarget` (`ValueListenable<Offset?>`), clamping eyes inside the head bounds; added `MayaPlace.tour` and `"tour"` lines in `assets/data/maya_lines.json` (372 tests pass, debug APK built, 58 UX screenshots captured).
+FEAT-006 Phase 5 complete in `feat(maya): FEAT-006 phase 5 - touch zones`: `MayaZone` (`lib/features/maya/rig/maya_zone.dart`) hit-tests the traced `mayaPartSpecs` paths transformed by the current `MayaRigPose` (head hop + line, belly giggle, wing wave, camera lift + white flash over Gala only + "Got you!", 3-tap dizzy swirl + shake-off, slow stroke with <=3 `selectionClick` haptics + bounce, drag wing-flap + landing squash, fast flick loop inside Gala's box, 5-in-a-minute calm rule, whole-body tap below 56; 384 tests pass, debug APK built, 58 UX screenshots captured).
+Feel stop is open for Len's review of `docs/evidence/FEAT-006/phase-5/feel_demo.gif` and `docs/evidence/FEAT-006/phase-5/feel_sheet.png`. Do not start Phase 6 before Len approves.
 
 ## Checks and evidence
 
@@ -121,7 +122,7 @@ FEAT-001 evidence: [docs/evidence/FEAT-001-verification.md](docs/evidence/FEAT-0
 
 000. **AUDIT-001 remediation (independent verification):** Execute the Independent verification phase of [docs/plans/AUDIT-001-remediation-implementation.md](docs/plans/AUDIT-001-remediation-implementation.md) revision 2 in a separate agent or fresh session.
 001. **FEAT-005 (ready):** execute FEAT-005 plan revision 1 on `feat/directions-to-a-place` from `master`, in its own `git worktree`.
-002. **FEAT-006 (Parity stop after Phase 2, waiting on Len):** after approval continue with Phase 3; execute FEAT-006 plan revision 1 on `feat/living-maya` from `master`, in its own `git worktree`; stay out of FEAT-005 and FEAT-007 files listed in its Scope.
+002. **FEAT-006 (Feel stop after Phase 5, waiting on Len):** review `docs/evidence/FEAT-006/phase-5/feel_demo.gif` and `docs/evidence/FEAT-006/phase-5/feel_sheet.png`; after approval continue with Phase 6 (screen hooks) and Phase 7 on `feat/living-maya` in `Warang-feat-006`.
 003. **Working tree note (2026-11-29):** the main `Warang/` checkout is on `fix/place-search-nearest-first` (`d5740e4`, not merged to `master`) with uncommitted formatting edits; do not discard, rebase, or merge it without Len.
 004. **FEAT-007 (after FEAT-005 is merged; ask Len to merge FEAT-005):** execute FEAT-007 plan revision 1 on `feat/first-time-tour` from `master`, in its own `git worktree`; if FEAT-006 has not landed, use `MayaPlace.firstRun` and wire `MayaPlace.tour` and `gazeTarget` later.
 00. **FEAT-004:** Phases 0-8 complete (`docs(plan): FEAT-004 phase 8 - polish and documents`). Waiting on Len for the 5-item physical-device checklist in [docs/evidence/FEAT-004-verification.md](docs/evidence/FEAT-004-verification.md) (and optional push of Phase 7-8 commits to GitHub).

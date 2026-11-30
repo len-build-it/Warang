@@ -14,6 +14,7 @@ import 'rig/maya_painter.dart';
 import 'rig/maya_paths.g.dart';
 import 'rig/maya_rig.dart';
 import 'rig/maya_state_machine.dart';
+import 'rig/maya_zone.dart';
 
 /// The maya's poses (M3, M4). None is sad, lonely, or waiting (M5, REQ-019).
 enum MayaPose {
@@ -145,6 +146,8 @@ class MayaCompanion extends StatefulWidget {
   State<MayaCompanion> createState() => MayaCompanionState();
 }
 
+enum _PanMode { undecided, stroke, drag }
+
 class MayaCompanionState extends State<MayaCompanion>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// The clock that taps and repeats are timed by; tests replace it.
@@ -177,13 +180,20 @@ class MayaCompanionState extends State<MayaCompanion>
   bool _routeCurrent = true;
 
   MayaPose? _reaction;
+  MayaZone? _lastTappedZone;
   final _taps = <DateTime>[];
-  final _recent = <(MayaPose, DateTime)>[];
+  final _recent = <(Object, DateTime)>[];
   bool _calm = false;
   Offset _offset = Offset.zero;
   Offset _dragFrom = Offset.zero;
   SpringSimulation? _dragSim;
   double _dragElapsed = 0;
+  bool _dragSquashOnLand = false;
+  _PanMode _panMode = _PanMode.undecided;
+  Duration? _panLastTimestamp;
+  double _panDistance = 0;
+  double _strokeDistanceSinceTick = 0;
+  int _strokeTicks = 0;
   String? _line;
   int _lineCount = 0;
   String? _lastLine;
@@ -194,6 +204,12 @@ class MayaCompanionState extends State<MayaCompanion>
 
   /// The live layered state machine driving Gala's rig.
   MayaStateMachine get stateMachine => _machine;
+
+  /// Active touch-zone or gesture reaction.
+  MayaTouchReaction get touchReaction => _machine.touchReaction;
+
+  /// Most recently tapped zone (or `null` for whole-body / small size).
+  MayaZone? get lastTappedZone => _lastTappedZone;
 
   /// Current eased gaze vector in `[-1, 1]` on each axis.
   Offset get gaze => _machine.look;
@@ -284,6 +300,10 @@ class MayaCompanionState extends State<MayaCompanion>
         _dragElapsed += delta.inMicroseconds / 1e6;
         if (sim.isDone(_dragElapsed)) {
           _dragSim = null;
+          if (_dragSquashOnLand) {
+            _dragSquashOnLand = false;
+            _machine.triggerLandingSquash();
+          }
           if (_offset != Offset.zero) {
             setState(() => _offset = Offset.zero);
           }
@@ -307,13 +327,17 @@ class MayaCompanionState extends State<MayaCompanion>
     super.dispose();
   }
 
-  /// Plays [reaction] for a moment, then returns to the resting pose.
-  void _play(MayaPose reaction, {Duration hold = Duration.zero}) {
+  bool _recordRecent(Object key) {
     final now = clock();
     _recent
       ..removeWhere((entry) => now.difference(entry.$2).inSeconds >= 60)
-      ..add((reaction, now));
-    _calm = _recent.where((entry) => entry.$1 == reaction).length > 5;
+      ..add((key, now));
+    return _recent.where((entry) => entry.$1 == key).length > 5;
+  }
+
+  /// Plays [reaction] for a moment, then returns to the resting pose.
+  void _play(MayaPose reaction, {Duration hold = Duration.zero}) {
+    _calm = _recordRecent(reaction);
     setState(() => _reaction = reaction);
     const reactDuration = Duration(milliseconds: 520);
     _machine.startReaction(
@@ -331,34 +355,85 @@ class MayaCompanionState extends State<MayaCompanion>
     });
   }
 
-  Future<void> _onTap() async {
-    WarangHaptic.light.play();
-    final now = clock();
-    _taps
-      ..removeWhere((tap) => now.difference(tap).inMilliseconds > 2000)
-      ..add(now);
-    if (_taps.length >= 3) {
-      _taps.clear();
-      _play(MayaPose.dizzy, hold: const Duration(milliseconds: 400));
-      return;
+  void _playTouch(MayaTouchReaction reaction) {
+    _calm = _recordRecent(reaction);
+    setState(() => _reaction = null);
+    _settle?.cancel();
+    _machine.startTouchReaction(reaction, calm: _calm);
+    if (_reduced) {
+      // Under reduced motion no ticker runs, so clear via timer.
+      _settle = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) _machine.clearTouchReaction(reaction);
+      });
     }
-    _play(MayaPose.hop);
-    if (_calm) return;
-    final lines = (await MayaLines.load(
-      DefaultAssetBundle.of(context),
-    ))[widget.place.name];
-    if (!mounted || lines == null || lines.isEmpty) return;
-    // Never the same line twice in a row.
-    final choices = lines.where((line) => line != _lastLine).toList();
-    final line =
-        (choices.isEmpty ? lines : choices)[math.Random().nextInt(
-          choices.isEmpty ? lines.length : choices.length,
-        )];
+  }
+
+  void _showBubble(String line) {
     setState(() {
       _line = line;
       _lastLine = line;
       _lineCount++;
     });
+  }
+
+  Future<void> _onTapUp(TapUpDetails details) async {
+    final now = clock();
+    _taps
+      ..removeWhere((tap) => now.difference(tap).inMilliseconds > 2000)
+      ..add(now);
+    if (_taps.length >= 3) {
+      WarangHaptic.light.play();
+      _taps.clear();
+      _lastTappedZone = null;
+      _play(MayaPose.dizzy, hold: const Duration(milliseconds: 400));
+      return;
+    }
+
+    final settled = pose == MayaPose.sitting || pose == MayaPose.sleepy;
+    final topPad = settled ? widget.size * 0.06 : 0.0;
+    final zone = MayaZone.hitTest(
+      localPosition: details.localPosition - Offset(0, topPad),
+      size: Size.square(widget.size),
+      parts: _machine.parts,
+      pose: _machine.rigPose,
+    );
+    _lastTappedZone = zone;
+
+    switch (zone) {
+      case MayaZone.camera:
+        WarangHaptic.medium.play();
+        _playTouch(MayaTouchReaction.cameraSnap);
+        if (!_calm) _showBubble('Got you!');
+        return;
+      case MayaZone.belly:
+        WarangHaptic.light.play();
+        _playTouch(MayaTouchReaction.bellyGiggle);
+        return;
+      case MayaZone.leftWing:
+        WarangHaptic.light.play();
+        _playTouch(MayaTouchReaction.waveLeftWing);
+        return;
+      case MayaZone.rightWing:
+        WarangHaptic.light.play();
+        _playTouch(MayaTouchReaction.waveRightWing);
+        return;
+      case MayaZone.head:
+      case null:
+        WarangHaptic.light.play();
+        _play(MayaPose.hop);
+        if (_calm) return;
+        final lines = (await MayaLines.load(
+          DefaultAssetBundle.of(context),
+        ))[widget.place.name];
+        if (!mounted || lines == null || lines.isEmpty) return;
+        // Never the same line twice in a row.
+        final choices = lines.where((line) => line != _lastLine).toList();
+        final line =
+            (choices.isEmpty ? lines : choices)[math.Random().nextInt(
+              choices.isEmpty ? lines.length : choices.length,
+            )];
+        _showBubble(line);
+    }
   }
 
   void _onLongPressStart(LongPressStartDetails _) {
@@ -373,28 +448,108 @@ class MayaCompanionState extends State<MayaCompanion>
     _machine.endHeldReaction();
   }
 
-  void _onDragStart(DragStartDetails _) {
+  bool _insideBox(Offset local) =>
+      local.dx >= -12 &&
+      local.dx <= widget.size + 12 &&
+      local.dy >= -12 &&
+      local.dy <= widget.size + 12;
+
+  void _onDragStart(DragStartDetails details) {
     _dragSim = null;
+    _dragSquashOnLand = false;
     _machine.notifyTouch();
+    _panLastTimestamp = details.sourceTimeStamp;
+    _panDistance = 0;
+    _strokeDistanceSinceTick = 0;
+    _strokeTicks = 0;
+    final canStroke =
+        !_reduced &&
+        widget.size >= MayaZone.minZoneSize &&
+        _insideBox(details.localPosition);
+    _panMode = canStroke ? _PanMode.undecided : _PanMode.drag;
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
     _dragSim = null;
     _machine.notifyTouch();
-    // Resistance: the maya follows at half speed and no further than 24.
+
+    final stepDist = details.delta.distance;
+    double speed = 0;
+    final ts = details.sourceTimeStamp;
+    if (ts != null && _panLastTimestamp != null) {
+      final dtSec = (ts - _panLastTimestamp!).inMicroseconds / 1e6;
+      if (dtSec > 0) speed = stepDist / dtSec;
+    }
+    _panLastTimestamp = ts;
+
+    final inBox = _insideBox(details.localPosition);
+    if (_panMode == _PanMode.undecided) {
+      if (!inBox || speed > 280.0) {
+        _panMode = _PanMode.drag;
+      } else {
+        _panDistance += stepDist;
+        if (_panDistance >= 12.0) {
+          _panMode = _PanMode.stroke;
+          _strokeTicks = 1;
+          _strokeDistanceSinceTick = 0;
+          WarangHaptic.selection.play();
+          _machine.startTouchReaction(MayaTouchReaction.slowStroke, held: true);
+        }
+        return;
+      }
+    }
+
+    if (_panMode == _PanMode.stroke) {
+      if (!inBox || speed > 420.0) {
+        _machine.endSlowStroke();
+        _panMode = _PanMode.drag;
+      } else {
+        _strokeDistanceSinceTick += stepDist;
+        if (_strokeTicks < 3 && _strokeDistanceSinceTick >= 22.0) {
+          _strokeTicks++;
+          _strokeDistanceSinceTick = 0;
+          WarangHaptic.selection.play();
+        }
+        return;
+      }
+    }
+
+    // Drag mode: wings flap while held, half-speed resistance capped at 24.
+    if (!_reduced) _machine.setDragging(true);
     final next = _offset + details.delta * .5;
     final length = next.distance;
     setState(() => _offset = length > 24 ? next * (24 / length) : next);
   }
 
-  void _onDragEnd(DragEndDetails _) {
+  void _onDragEnd(DragEndDetails details) {
+    if (_panMode == _PanMode.stroke) {
+      _panMode = _PanMode.undecided;
+      _machine.endSlowStroke();
+      return;
+    }
+    _panMode = _PanMode.undecided;
+    _machine.setDragging(false);
+
+    final velocity = details.velocity.pixelsPerSecond;
+    final isFastFlick =
+        !_reduced &&
+        widget.size >= MayaZone.minZoneSize &&
+        velocity.distance >= 750.0;
+    if (isFastFlick) {
+      _machine.startTouchReaction(
+        MayaTouchReaction.fastFlick,
+        flickDirection: velocity.dx >= 0 ? 1.0 : -1.0,
+      );
+    }
+
     final from = _offset;
     if (_reduced || from == Offset.zero) {
-      setState(() => _offset = Offset.zero);
+      if (_offset != Offset.zero) setState(() => _offset = Offset.zero);
       return;
     }
     _dragFrom = from;
     _dragElapsed = 0;
+    _dragSquashOnLand = !isFastFlick;
     _dragSim = WarangMotion.release.simulate(1, 0);
   }
 
@@ -412,13 +567,38 @@ class MayaCompanionState extends State<MayaCompanion>
         ? MayaFigure(key: _figureKey, pose: pose, size: size)
         : ListenableBuilder(
             listenable: _machine,
-            builder: (context, _) => MayaFigure(
-              key: _figureKey,
-              pose: pose,
-              size: size,
-              rigPose: _machine.rigPose,
-              parts: _machine.parts,
-            ),
+            builder: (context, _) {
+              final flash = _machine.flashOpacity;
+              final child = MayaFigure(
+                key: _figureKey,
+                pose: pose,
+                size: size,
+                rigPose: _machine.rigPose,
+                parts: _machine.parts,
+              );
+              if (flash <= 0) return child;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  child,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: flash),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           );
     if (_offset != Offset.zero) {
       figure = Transform.translate(offset: _offset, child: figure);
@@ -429,7 +609,7 @@ class MayaCompanionState extends State<MayaCompanion>
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _onTap,
+        onTapUp: _onTapUp,
         onLongPressStart: _onLongPressStart,
         onLongPressEnd: _onLongPressEnd,
         onPanStart: _onDragStart,
