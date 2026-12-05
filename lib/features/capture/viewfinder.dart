@@ -9,12 +9,13 @@ import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
 import 'camera_permission_card.dart';
 
-/// Full-screen Warang camera viewfinder (FEAT-008 Screen design).
+/// Full-screen Warang snap viewfinder (FEAT-008 + FEAT-009 Part A).
 ///
-/// Renders a flat, edge-to-edge camera preview over a black backdrop in both
-/// themes, with FEAT-003 clay controls, top/bottom scrims, zoom chips,
-/// pinch-to-zoom, tap-to-focus with a clay focus ring, a breathing lens-cap
-/// shimmer while starting, and landscape adaptation away from the notch.
+/// Renders a fit-to-short-side camera preview behind a centred 1:1 square
+/// window over a black backdrop in both themes, dimming the out-of-square
+/// bands where FEAT-003 clay controls sit, with zoom chips, pinch-to-zoom,
+/// tap-to-focus mapped to the preview rect, a breathing lens-cap shimmer while
+/// starting, and landscape adaptation away from the notch.
 class Viewfinder extends StatefulWidget {
   const Viewfinder({
     super.key,
@@ -33,6 +34,38 @@ class Viewfinder extends StatefulWidget {
     required this.onPermissionPrimary,
     required this.onFallback,
   });
+
+  /// Key for the 1:1 square crop window overlay, exposed for geometry tests.
+  static const squareWindowKey = Key('viewfinder_square_window');
+
+  /// Computes the centred 1:1 square window rect and fitted preview rect inside
+  /// [viewport] for a sensor landscape aspect ratio [sensorAspectRatio]
+  /// (`width / height`, `> 1`).
+  static ({Rect squareRect, Rect previewRect}) computeLayout({
+    required Size viewport,
+    required double? sensorAspectRatio,
+  }) {
+    final side = math.min(viewport.width, viewport.height);
+    final center = viewport.center(Offset.zero);
+    final squareRect = Rect.fromCenter(
+      center: center,
+      width: side,
+      height: side,
+    );
+    final ratio = sensorAspectRatio;
+    if (ratio == null || !ratio.isFinite || ratio <= 0) {
+      return (squareRect: squareRect, previewRect: squareRect);
+    }
+    final landscape = viewport.width > viewport.height;
+    final previewWidth = landscape ? side * ratio : side;
+    final previewHeight = landscape ? side : side * ratio;
+    final previewRect = Rect.fromCenter(
+      center: center,
+      width: previewWidth,
+      height: previewHeight,
+    );
+    return (squareRect: squareRect, previewRect: previewRect);
+  }
 
   final CaptureCamera camera;
   final CaptureCameraStatus status;
@@ -114,16 +147,16 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
     _shutterFlash.forward(from: 0);
   }
 
-  void _handleFocusTap(TapUpDetails details, Size viewportSize) {
+  void _handleFocusTap(TapUpDetails details, Rect previewRect) {
     if (widget.status != CaptureCameraStatus.ready ||
-        viewportSize.width <= 0 ||
-        viewportSize.height <= 0) {
+        previewRect.width <= 0 ||
+        previewRect.height <= 0) {
       return;
     }
     final local = details.localPosition;
     final normalized = Offset(
-      (local.dx / viewportSize.width).clamp(0.0, 1.0),
-      (local.dy / viewportSize.height).clamp(0.0, 1.0),
+      ((local.dx - previewRect.left) / previewRect.width).clamp(0.0, 1.0),
+      ((local.dy - previewRect.top) / previewRect.height).clamp(0.0, 1.0),
     );
     widget.onFocusTap(normalized);
 
@@ -183,9 +216,15 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
     final previewLayer = LayoutBuilder(
       builder: (context, constraints) {
         final viewport = constraints.biggest;
+        final layout = Viewfinder.computeLayout(
+          viewport: viewport,
+          sensorAspectRatio: widget.camera.previewAspectRatio,
+        );
+        final squareRect = layout.squareRect;
+        final previewRect = layout.previewRect;
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapUp: (details) => _handleFocusTap(details, viewport),
+          onTapUp: (details) => _handleFocusTap(details, previewRect),
           onScaleStart: (_) => _pinchBaseZoom = widget.zoom,
           onScaleUpdate: (details) {
             if (widget.status != CaptureCameraStatus.ready) return;
@@ -199,65 +238,95 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
             );
             widget.onZoomChanged(next);
           },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const ColoredBox(color: Colors.black),
-              AnimatedOpacity(
-                opacity: widget.status == CaptureCameraStatus.ready ? 1 : 0,
-                duration: WarangMotion.fade,
-                curve: Curves.linear,
-                child: widget.status == CaptureCameraStatus.ready
-                    ? _CoverPreview(
-                        aspectRatio: widget.camera.previewAspectRatio,
-                        child: widget.camera.preview,
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              if (widget.status == CaptureCameraStatus.starting)
-                _LensCapShimmer(animation: _shimmer, reduced: reduced),
-              if (_focusPosition != null)
-                Positioned(
-                  left: _focusPosition!.dx - 32,
-                  top: _focusPosition!.dy - 32,
-                  child: IgnorePointer(
-                    child: AnimatedOpacity(
-                      opacity: _focusOpacity,
-                      duration: WarangMotion.fade,
-                      child: AnimatedBuilder(
-                        animation: _focusPop,
-                        builder: (context, child) {
-                          final scale = reduced
-                              ? 1.0
-                              : 0.72 +
-                                    0.28 *
-                                        WarangMotion.pop.curve.transform(
-                                          _focusPop.value,
-                                        );
-                          return Transform.scale(scale: scale, child: child);
-                        },
-                        child: const _FocusRing(),
+          child: ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const ColoredBox(color: Colors.black),
+                Positioned.fromRect(
+                  rect: previewRect,
+                  child: AnimatedOpacity(
+                    opacity: widget.status == CaptureCameraStatus.ready ? 1 : 0,
+                    duration: WarangMotion.fade,
+                    curve: Curves.linear,
+                    child: widget.status == CaptureCameraStatus.ready
+                        ? SizedBox.expand(child: widget.camera.preview)
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+                if (!_showsCard)
+                  IgnorePointer(
+                    child: CustomPaint(
+                      size: viewport,
+                      painter: _SquareWindowMaskPainter(squareRect: squareRect),
+                    ),
+                  ),
+                if (!_showsCard)
+                  Positioned.fromRect(
+                    rect: squareRect,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        key: Viewfinder.squareWindowKey,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.45),
+                            width: 1,
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                if (widget.status == CaptureCameraStatus.starting)
+                  _LensCapShimmer(animation: _shimmer, reduced: reduced),
+                if (_focusPosition != null)
+                  Positioned(
+                    left: _focusPosition!.dx - 32,
+                    top: _focusPosition!.dy - 32,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: _focusOpacity,
+                        duration: WarangMotion.fade,
+                        child: AnimatedBuilder(
+                          animation: _focusPop,
+                          builder: (context, child) {
+                            final scale = reduced
+                                ? 1.0
+                                : 0.72 +
+                                      0.28 *
+                                          WarangMotion.pop.curve.transform(
+                                            _focusPop.value,
+                                          );
+                            return Transform.scale(scale: scale, child: child);
+                          },
+                          child: const _FocusRing(),
+                        ),
+                      ),
+                    ),
+                  ),
+                // Quick white flash over the square viewfinder window only
+                // (disabled under reduced motion).
+                Positioned.fromRect(
+                  rect: squareRect,
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _shutterFlash,
+                      builder: (context, _) {
+                        if (reduced || !_shutterFlash.isAnimating) {
+                          return const SizedBox.shrink();
+                        }
+                        final alpha = (1.0 - _shutterFlash.value).clamp(
+                          0.0,
+                          1.0,
+                        );
+                        return ColoredBox(
+                          color: Colors.white.withValues(alpha: alpha * 0.85),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              // Quick white flash over the viewfinder only (disabled under
-              // reduced motion).
-              IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _shutterFlash,
-                  builder: (context, _) {
-                    if (reduced || !_shutterFlash.isAnimating) {
-                      return const SizedBox.shrink();
-                    }
-                    final alpha = (1.0 - _shutterFlash.value).clamp(0.0, 1.0);
-                    return ColoredBox(
-                      color: Colors.white.withValues(alpha: alpha * 0.85),
-                    );
-                  },
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -595,35 +664,29 @@ class _ViewfinderState extends State<Viewfinder> with TickerProviderStateMixin {
   }
 }
 
-/// Scales the live camera preview with [BoxFit.cover] inside its viewport.
-///
-/// [aspectRatio] is the sensor's landscape ratio (`width / height`, `> 1`),
-/// matching `CameraController.value.aspectRatio`. In portrait, `CameraPreview`
-/// lays out at `1 / aspectRatio`, so the inner box switches to `(1, ratio)` in
-/// portrait and `(ratio, 1)` in landscape to crop rather than stretch.
-class _CoverPreview extends StatelessWidget {
-  const _CoverPreview({required this.aspectRatio, required this.child});
+/// Paints a dark translucent mask outside [squareRect] so the 1:1 Warang snap
+/// window reads unmistakably while showing soft framing context above/below
+/// (or left/right in landscape).
+class _SquareWindowMaskPainter extends CustomPainter {
+  const _SquareWindowMaskPainter({required this.squareRect});
 
-  final double? aspectRatio;
-  final Widget child;
+  final Rect squareRect;
 
   @override
-  Widget build(BuildContext context) {
-    final ratio = aspectRatio;
-    if (ratio == null || !ratio.isFinite || ratio <= 0) {
-      return SizedBox.expand(child: child);
-    }
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
-    final width = landscape ? 1000.0 * ratio : 1000.0;
-    final height = landscape ? 1000.0 : 1000.0 * ratio;
-    return ClipRect(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(width: width, height: height, child: child),
-      ),
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRect(squareRect);
+    canvas.drawPath(
+      path,
+      Paint()..color = Colors.black.withValues(alpha: 0.62),
     );
   }
+
+  @override
+  bool shouldRepaint(covariant _SquareWindowMaskPainter oldDelegate) =>
+      oldDelegate.squareRect != squareRect;
 }
 
 /// Dark clay disc that breathes softly while the camera initializes (static

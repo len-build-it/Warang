@@ -28,7 +28,7 @@ Hard rules enforced in every phase:
 - Never use `"Polaroid"`, `"Instax"`, or `"passport"` in UI copy; use plain hyphens (never em dashes) and one full sentence per line in Markdown; never add an AI co-author line to commits.
 
 New names: `cropOffset`, `crop_offset`, `snap_crop`, `snapAlignment`, `applyReframeDrag`, `computeSquareCropRect`, `squareThumbnailEdge`, `_hardMaxImagePixels`, `byOsmRef`, `nearestLocality`, `maxRadiusMetres`, `ShareSnapSheet`, `showShareSnapSheet`, `SnapExportFormat`, `SnapExportOptions`, `SnapExportInput`, `SnapExportResult`, `SnapExportCard`, `SnapExportRenderer`, `SnapLocalityResolver`, `SnapSharer`, `SharePlusSnapSharer`, `snapSharerProvider`, `FakeSnapSharer`, `SnapGallerySaver`, `MethodChannelSnapGallerySaver`, `snapGallerySaverProvider`, `FakeSnapGallerySaver`, `warang_share`, `photoOnly`, `save`
-External names: `share_plus`, `SharePlus`, `ShareParams`, `FileProvider`, `MediaStore`, `ResolutionPreset`, `RepaintBoundary`, `MethodChannel`, `EXTERNAL_CONTENT_URI`, `fantasticon`, `build_runner`, `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE`, `check_claims`, `instantiateImageCodec`, `targetWidth`, `targetHeight`
+External names: `share_plus`, `SharePlus`, `ShareParams`, `FileProvider`, `MediaStore`, `ResolutionPreset`, `veryHigh`, `RepaintBoundary`, `MethodChannel`, `EXTERNAL_CONTENT_URI`, `fantasticon`, `build_runner`, `RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE`, `check_claims`, `instantiateImageCodec`, `targetWidth`, `targetHeight`, `_CoverPreview`, `_maxImagePixels`
 
 ### Execution mode and mandatory stops
 
@@ -110,28 +110,28 @@ Checkpoint message: `feat(snap): FEAT-009 phase 1 - crop math, schema v4, square
 ## Phase 2: Square 1:1 viewfinder window, 3:4 CameraX capture, and >30 MP subsampled decode
 
 Requirements: FEAT-009/REQ-001, FEAT-009/REQ-002
-State: Approved
+State: Complete
 
 ### Tasks
 
-- [ ] Update `CameraxCaptureCamera` (`lib/app/camera/camerax_capture_camera.dart`) to use `ResolutionPreset.max` (native 4:3 sensor output instead of 16:9 `veryHigh`), keeping `enableAudio: false`, `ImageFormatGroup.jpeg`, and `kFlipFrontCameraStillsHorizontally`.
-- [ ] Update `PhotoStore` (`lib/data/files/photo_store.dart`) so captures above `_maxImagePixels` (30 MP) up to a hard memory guard (`_hardMaxImagePixels = 200 * 1000 * 1000`) downscale via subsampled decode (`ui.instantiateImageCodec` with `targetWidth` or `targetHeight` capped to `maxLongEdge = 2000`) instead of throwing `Image dimensions are too large`, while still rejecting headers above the hard memory guard before full decode.
-- [ ] Update `test/photo_store_test.dart` to test the hard memory guard (>200 MP rejected from header before decode) and add a test with a synthetic >30 MP JPEG confirming clean downscale to 2000 px long edge and 600 px square thumbnail.
-- [ ] Update `Viewfinder` (`lib/features/capture/viewfinder.dart`) to replace `_CoverPreview` with a fit-to-short-side preview sized to match the sensor ratio exactly (`(S, S * ratio)` in portrait, `(S * ratio, S)` in landscape) behind a centred `S x S` square window, with dark masks dimming the out-of-square bands and a subtle 1 px square frame hairline.
-- [ ] Update tap-to-focus in `Viewfinder` so taps map relative to the fitted preview rect into `[0, 1] x [0, 1]` sensor coordinates and shutter flash covers the square window only.
-- [ ] Update `FakeCaptureCamera` (`test/support/fake_capture_camera.dart`) default `previewAspectRatio` to `4 / 3` and fixture JPEG to 3:4 (`120x160` portrait) so tests and goldens exercise real 3:4-to-1:1 framing.
-- [ ] Update and add tests in `test/in_app_camera_test.dart` asserting fit-to-width portrait and fit-to-height landscape geometry, centred 1:1 window bounds, focus-tap mapping, and non-4:3 sensor ratio resilience.
+- [x] Update `CameraxCaptureCamera` (`lib/app/camera/camerax_capture_camera.dart`) to use `ResolutionPreset.max` (native 4:3 sensor output instead of 16:9 `veryHigh`), keeping `enableAudio: false`, `ImageFormatGroup.jpeg`, and `kFlipFrontCameraStillsHorizontally`.
+- [x] Update `PhotoStore` (`lib/data/files/photo_store.dart`) so captures above `_maxImagePixels` (30 MP) up to a hard memory guard (`_hardMaxImagePixels = 200 * 1000 * 1000`) downscale via subsampled decode (`ui.instantiateImageCodec` with `targetWidth` or `targetHeight` capped to `maxLongEdge = 2000`) instead of throwing `Image dimensions are too large`, while still rejecting headers above the hard memory guard before full decode.
+- [x] Update `test/photo_store_test.dart` to test the hard memory guard (>200 MP rejected from header before decode) and add a test with a synthetic >30 MP JPEG confirming clean downscale to 2000 px long edge and 600 px square thumbnail.
+- [x] Update `Viewfinder` (`lib/features/capture/viewfinder.dart`) to replace `_CoverPreview` with a fit-to-short-side preview sized to match the sensor ratio exactly (`(S, S * ratio)` in portrait, `(S * ratio, S)` in landscape) behind a centred `S x S` square window, with dark masks dimming the out-of-square bands and a subtle 1 px square frame hairline.
+- [x] Update tap-to-focus in `Viewfinder` so taps map relative to the fitted preview rect into `[0, 1] x [0, 1]` sensor coordinates and shutter flash covers the square window only.
+- [x] Update `FakeCaptureCamera` (`test/support/fake_capture_camera.dart`) default `previewAspectRatio` to `4 / 3` and fixture JPEG to 3:4 (`120x160` portrait) so tests and goldens exercise real 3:4-to-1:1 framing.
+- [x] Update and add tests in `test/in_app_camera_test.dart` asserting fit-to-width portrait and fit-to-height landscape geometry, centred 1:1 window bounds, focus-tap mapping, and non-4:3 sensor ratio resilience.
 
 ### Verification
 
-- [ ] Gates 1 to 5 pass (`dart format`, `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `check_claims.py`).
-- [ ] `docs/evidence/FEAT-009-verification.md` records Phase 2 actual command outputs.
+- [x] Gates 1 to 5 pass (`dart format`, `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `check_claims.py`).
+- [x] `docs/evidence/FEAT-009-verification.md` records Phase 2 actual command outputs.
 
 ### Review and checkpoint
 
-- [ ] Verify FEAT-003 REQ-008 (`capture_button_test.dart`) and all existing camera lifecycle/permission tests still pass unchanged.
-- [ ] Stage only Phase 2 files by name and verify `git diff --cached --stat`.
-- [ ] Commit and verify hash from Git.
+- [x] Verify FEAT-003 REQ-008 (`capture_button_test.dart`) and all existing camera lifecycle/permission tests still pass unchanged.
+- [x] Stage only Phase 2 files by name and verify `git diff --cached --stat`.
+- [x] Commit and verify hash from Git.
 
 Checkpoint message: `feat(capture): FEAT-009 phase 2 - square viewfinder and 3:4 capture`
 

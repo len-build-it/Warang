@@ -34,7 +34,7 @@ class FakeCaptureCamera implements CaptureCamera {
     this.availableLenses = const [CameraLens.back, CameraLens.front],
     this.minZoom = 0.5,
     this.maxZoom = 4.0,
-    this.previewAspectRatio = 16 / 9,
+    this.previewAspectRatio = 4 / 3,
     this.previewBuilder,
     this.startCompleter,
     this.photoBytes,
@@ -214,7 +214,7 @@ class FakeCaptureCamera implements CaptureCamera {
 }
 
 List<int> _defaultFixtureJpeg(int seed) {
-  final image = img.Image(width: 160, height: 120);
+  final image = img.Image(width: 120, height: 160);
   final top = img.ColorRgb8(44, 128, 178);
   final bottom = img.ColorRgb8(236, 188, 114);
   for (var y = 0; y < image.height; y++) {

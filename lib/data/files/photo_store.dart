@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
@@ -10,7 +11,8 @@ import '../../core/ids.dart';
 import '../../core/snap_crop.dart';
 import '../db/database.dart';
 
-const _maxImagePixels = 30 * 1000 * 1000;
+const _maxDirectDecodePixels = 30 * 1000 * 1000;
+const _hardMaxImagePixels = 200 * 1000 * 1000;
 
 class StoredPhoto {
   const StoredPhoto({
@@ -68,7 +70,16 @@ class PhotoStore {
   /// sweep does not mistake an active avatar for an unreferenced moment photo.
   Future<String> importAvatar(File source, {DateTime? now}) async {
     final rawBytes = await source.readAsBytes();
-    final bytes = await Isolate.run(() => _encodeAvatarBytes(rawBytes));
+    final subsampled = await trySubsampledDecodeToRgba(rawBytes);
+    final bytes = subsampled != null
+        ? await Isolate.run(
+            () => _encodeAvatarFromRgba(
+              subsampled.rgba,
+              subsampled.width,
+              subsampled.height,
+            ),
+          )
+        : await Isolate.run(() => _encodeAvatarBytes(rawBytes));
     final relative = _relativePath(
       p.posix.join('warang', 'profile', '${newId()}.jpg'),
     );
@@ -76,6 +87,72 @@ class PhotoStore {
     await destination.parent.create(recursive: true);
     await destination.writeAsBytes(bytes, flush: true);
     return relative;
+  }
+
+  /// Inspects [bytes] header dimensions and, if the image is above the 30 MP
+  /// pure-Dart decode threshold (up to [_hardMaxImagePixels]), decodes it via
+  /// Flutter's native subsampled codec capped to [maxLongEdge].
+  ///
+  /// Throws [FormatException] immediately when header dimensions exceed the
+  /// hard memory guard ([_hardMaxImagePixels]) or are invalid.
+  /// Returns `null` when [bytes] is <= 30 MP and can be decoded directly in
+  /// an isolate.
+  static Future<({Uint8List rgba, int width, int height})?>
+  trySubsampledDecodeToRgba(Uint8List bytes) async {
+    final header = _inspectHeader(bytes);
+    if (header == null) return null;
+    final pixels = header.width * header.height;
+    if (pixels > _hardMaxImagePixels) {
+      throw const FormatException('Image dimensions are too large');
+    }
+    if (pixels <= _maxDirectDecodePixels) {
+      return null;
+    }
+
+    // Account for EXIF 90/270-degree rotation so the long edge target aligns
+    // with the oriented output produced by the native codec.
+    var orientedWidth = header.width;
+    var orientedHeight = header.height;
+    final orientation = _readExifOrientation(bytes);
+    if (orientation != null && orientation >= 5 && orientation <= 8) {
+      orientedWidth = header.height;
+      orientedHeight = header.width;
+    }
+    final targetWidth = orientedWidth >= orientedHeight ? maxLongEdge : null;
+    final targetHeight = orientedHeight > orientedWidth ? maxLongEdge : null;
+
+    ui.Codec? codec;
+    ui.Image? image;
+    try {
+      codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: targetWidth,
+        targetHeight: targetHeight,
+      );
+      final frame = await codec.getNextFrame();
+      image = frame.image;
+      final byteData = await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      if (byteData == null) {
+        throw const FormatException('Unsupported image file');
+      }
+      return (
+        rgba: byteData.buffer.asUint8List(
+          byteData.offsetInBytes,
+          byteData.lengthInBytes,
+        ),
+        width: image.width,
+        height: image.height,
+      );
+    } on FormatException {
+      rethrow;
+    } on Object {
+      throw const FormatException('Unsupported image file');
+    } finally {
+      image?.dispose();
+      codec?.dispose();
+    }
   }
 
   Future<File> resolve(String relativePath) async {
@@ -215,9 +292,17 @@ class PhotoStore {
     DateTime? now,
   }) async {
     final clampedOffset = clampCropOffset(cropOffset);
-    final encoded = await Isolate.run(
-      () => _encodePhotoAndThumb(bytes, clampedOffset),
-    );
+    final subsampled = await trySubsampledDecodeToRgba(bytes);
+    final encoded = subsampled != null
+        ? await Isolate.run(
+            () => _encodePhotoAndThumbFromRgba(
+              subsampled.rgba,
+              subsampled.width,
+              subsampled.height,
+              clampedOffset,
+            ),
+          )
+        : await Isolate.run(() => _encodePhotoAndThumb(bytes, clampedOffset));
     final date = now ?? DateTime.now();
     final id = newId();
     final directory = p.posix.join(
@@ -273,8 +358,51 @@ class PhotoStore {
   String _relativePath(String path) => validateRelativePath(path);
 }
 
+({int width, int height})? _inspectHeader(Uint8List bytes) {
+  img.DecodeInfo? info;
+  try {
+    info = img.findDecoderForData(bytes)?.startDecode(bytes);
+  } on Exception {
+    throw const FormatException('Unsupported image file');
+  } on RangeError {
+    throw const FormatException('Unsupported image file');
+  }
+  if (info == null) return null;
+  if (info.width <= 0 || info.height <= 0) {
+    throw const FormatException('Unsupported image file');
+  }
+  return (width: info.width, height: info.height);
+}
+
+int? _readExifOrientation(Uint8List bytes) {
+  try {
+    final exif = img.decodeJpgExif(bytes);
+    if (exif != null && exif.imageIfd.hasOrientation) {
+      return exif.imageIfd.orientation;
+    }
+  } on Object {
+    // Non-JPEG or missing EXIF falls back to unrotated header dimensions.
+  }
+  return null;
+}
+
 Uint8List _encodeAvatarBytes(Uint8List bytes) {
   final decoded = _decodeChecked(bytes);
+  final normalized = _resizeForLongEdge(decoded, PhotoStore.maxLongEdge);
+  return Uint8List.fromList(
+    img.encodeJpg(normalized, quality: PhotoStore.jpegQuality),
+  );
+}
+
+Uint8List _encodeAvatarFromRgba(Uint8List rgba, int width, int height) {
+  final decoded = img.Image.fromBytes(
+    width: width,
+    height: height,
+    bytes: rgba.buffer,
+    bytesOffset: rgba.offsetInBytes,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
   final normalized = _resizeForLongEdge(decoded, PhotoStore.maxLongEdge);
   return Uint8List.fromList(
     img.encodeJpg(normalized, quality: PhotoStore.jpegQuality),
@@ -284,6 +412,29 @@ Uint8List _encodeAvatarBytes(Uint8List bytes) {
 ({Uint8List fullBytes, Uint8List thumbBytes, int width, int height})
 _encodePhotoAndThumb(Uint8List bytes, double cropOffset) {
   final decoded = _decodeChecked(bytes);
+  return _encodeNormalizedPhotoAndThumb(decoded, cropOffset);
+}
+
+({Uint8List fullBytes, Uint8List thumbBytes, int width, int height})
+_encodePhotoAndThumbFromRgba(
+  Uint8List rgba,
+  int width,
+  int height,
+  double cropOffset,
+) {
+  final decoded = img.Image.fromBytes(
+    width: width,
+    height: height,
+    bytes: rgba.buffer,
+    bytesOffset: rgba.offsetInBytes,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
+  return _encodeNormalizedPhotoAndThumb(decoded, cropOffset);
+}
+
+({Uint8List fullBytes, Uint8List thumbBytes, int width, int height})
+_encodeNormalizedPhotoAndThumb(img.Image decoded, double cropOffset) {
   final normalized = _resizeForLongEdge(decoded, PhotoStore.maxLongEdge);
   final fullBytes = Uint8List.fromList(
     img.encodeJpg(normalized, quality: PhotoStore.jpegQuality),
@@ -319,15 +470,8 @@ _encodePhotoAndThumb(Uint8List bytes, double cropOffset) {
 }
 
 img.Image _decodeChecked(Uint8List bytes) {
-  img.DecodeInfo? info;
-  try {
-    info = img.findDecoderForData(bytes)?.startDecode(bytes);
-  } on Exception {
-    throw const FormatException('Unsupported image file');
-  } on RangeError {
-    throw const FormatException('Unsupported image file');
-  }
-  if (info != null && info.width * info.height > _maxImagePixels) {
+  final header = _inspectHeader(bytes);
+  if (header != null && header.width * header.height > _maxDirectDecodePixels) {
     throw const FormatException('Image dimensions are too large');
   }
   img.Image? decoded;
@@ -339,7 +483,7 @@ img.Image _decodeChecked(Uint8List bytes) {
     throw const FormatException('Unsupported image file');
   }
   if (decoded == null) throw const FormatException('Unsupported image file');
-  if (decoded.width * decoded.height > _maxImagePixels) {
+  if (decoded.width * decoded.height > _maxDirectDecodePixels) {
     throw const FormatException('Image dimensions are too large');
   }
   return img.bakeOrientation(decoded);
