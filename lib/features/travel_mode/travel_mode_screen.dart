@@ -16,6 +16,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/formatting.dart';
 import '../../core/models.dart';
 import '../../core/place_categories.dart';
+import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
 import '../../data/places/place_book.dart';
 import '../../data/repository.dart';
@@ -636,8 +637,17 @@ class _PlacementPinState extends State<_PlacementPin> {
         ),
         child: FutureBuilder<File?>(
           future: _file,
-          builder: (context, snapshot) =>
-              WarangPhotoPin(file: snapshot.data, ringColor: widget.ringColor),
+          builder: (context, snapshot) => WarangPhotoPin(
+            file: snapshot.data,
+            ringColor: widget.ringColor,
+            alignment: widget.moment == null
+                ? Alignment.center
+                : snapAlignment(
+                    width: widget.moment!.width,
+                    height: widget.moment!.height,
+                    cropOffset: widget.moment!.cropOffset,
+                  ),
+          ),
         ),
       ),
     );

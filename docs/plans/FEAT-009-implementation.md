@@ -138,27 +138,27 @@ Checkpoint message: `feat(capture): FEAT-009 phase 2 - square viewfinder and 3:4
 ## Phase 3: Review drag-to-reframe and square display across the app
 
 Requirements: FEAT-009/REQ-003, FEAT-009/REQ-004, FEAT-009/REQ-007, FEAT-009/REQ-014 (Part A), FEAT-009/REQ-016 (Part A)
-State: Approved
+State: Complete - stopped at Part A Device Stop
 
 ### Tasks
 
-- [ ] Update `CaptureScreen._buildReviewScaffold` (`lib/features/capture/capture_screen.dart`) to display the captured photo in a framed 1:1 square (`WarangPolaroid`-style clay frame) with vertical drag-to-reframe on portrait photos and horizontal drag-to-reframe on landscape photos (no zoom), the subtle Taglish hint `"I-drag para ayusin ang kuha"`, clean non-overlapping Retake/Close controls, `cropOffset` reset to `0.0` on Retake, and `cropOffset` passed to `repository.captureMoment` for both in-app and `image_picker` fallback photos.
-- [ ] Update `MomentPolaroid` (`lib/features/travel_mode/moment_polaroid.dart`) from `photoAspectRatio: 4 / 3` to `photoAspectRatio: 1` with `alignment: snapAlignment(moment.width, moment.height, moment.cropOffset)`.
-- [ ] Update `MomentPhoto` (`lib/features/home_tab/trip_photo.dart`) and `WarangPhotoPin` (`lib/app/theme/components.dart`, plus callers in `lib/features/map/warang_map.dart` and `lib/features/travel_mode/travel_mode_screen.dart`) to pass `snapAlignment` when displaying full-file fallbacks so every photo surface matches `cropOffset` and stays 1:1 square.
-- [ ] Add widget tests in `test/snap_reframe_test.dart` covering drag-to-reframe (portrait vertical, landscape horizontal, Retake reset, `image_picker` fallback reframe), square rendering across moment card, trips shelf, trip detail, search, and pins, and legacy `cropOffset == 0.0` moments.
-- [ ] Run visual gate `flutter test tool/ux_screenshots_test.dart --update-goldens --dart-define=UX_LABEL=feat-009-part-a` and inspect viewfinder, review, moment card, trips shelf, trip detail, and search PNGs in light and dark.
-- [ ] Build final Part A `app-debug.apk` and write Len's Part A physical-device checklist into `docs/evidence/FEAT-009-verification.md` and `HANDOFF.md`.
+- [x] Update `CaptureScreen._buildReviewScaffold` (`lib/features/capture/capture_screen.dart`) to display the captured photo in a framed 1:1 square (`WarangPolaroid`-style clay frame) with vertical drag-to-reframe on portrait photos and horizontal drag-to-reframe on landscape photos (no zoom), the subtle Taglish hint `"I-drag para ayusin ang kuha"`, clean non-overlapping Retake/Close controls, `cropOffset` reset to `0.0` on Retake, and `cropOffset` passed to `repository.captureMoment` for both in-app and `image_picker` fallback photos.
+- [x] Update `MomentPolaroid` (`lib/features/travel_mode/moment_polaroid.dart`) from `photoAspectRatio: 4 / 3` to `photoAspectRatio: 1` with `alignment: snapAlignment(moment.width, moment.height, moment.cropOffset)`.
+- [x] Update `MomentPhoto` (`lib/features/home_tab/trip_photo.dart`) and `WarangPhotoPin` (`lib/app/theme/components.dart`, plus callers in `lib/features/map/warang_map.dart` and `lib/features/travel_mode/travel_mode_screen.dart`) to pass `snapAlignment` when displaying full-file fallbacks so every photo surface matches `cropOffset` and stays 1:1 square.
+- [x] Add widget tests in `test/snap_reframe_test.dart` covering drag-to-reframe (portrait vertical, landscape horizontal, Retake reset, `image_picker` fallback reframe), square rendering across moment card, trips shelf, trip detail, search, and pins, and legacy `cropOffset == 0.0` moments.
+- [x] Run visual gate `flutter test tool/ux_screenshots_test.dart --update-goldens --dart-define=UX_LABEL=feat-009-part-a` and inspect viewfinder, review, moment card, trips shelf, trip detail, and search PNGs in light and dark.
+- [x] Build final Part A `app-debug.apk` and write Len's Part A physical-device checklist into `docs/evidence/FEAT-009-verification.md` and `HANDOFF.md`.
 
 ### Verification
 
-- [ ] Gates 1 to 6 pass (`dart format`, `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `check_claims.py`, and Part A visual golden check).
-- [ ] `docs/evidence/FEAT-009-verification.md` records Phase 3 outputs, Part A APK path, and the device-stop checklist.
+- [x] Gates 1 to 6 pass (`dart format`, `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `check_claims.py`, and Part A visual golden check).
+- [x] `docs/evidence/FEAT-009-verification.md` records Phase 3 outputs, Part A APK path, and the device-stop checklist.
 
 ### Review and checkpoint
 
-- [ ] Verify zero edits to `lib/features/tour/`, `lib/features/maya/`, and `lib/app/shell/`.
-- [ ] Stage only Phase 3 files by name (do not commit generated screenshots under `docs/evidence/FEAT-001/`).
-- [ ] Commit and verify hash from Git.
+- [x] Verify zero edits to `lib/features/tour/`, `lib/features/maya/`, and `lib/app/shell/`.
+- [x] Stage only Phase 3 files by name (do not commit generated screenshots under `docs/evidence/FEAT-001/`).
+- [x] Commit and verify hash from Git.
 - [ ] **MANDATORY STOP - Part A Device Stop:** report to Len with the Part A APK path and wait for real-phone verification (viewfinder square vs saved crop in portrait/landscape and front/back camera, reframe drag feel, legacy moments opening unchanged, and photo + thumbnail file sizes) before starting Phase 4.
 
 Checkpoint message: `feat(snap): FEAT-009 phase 3 - reframe review and square display`

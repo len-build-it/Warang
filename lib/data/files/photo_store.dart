@@ -89,6 +89,44 @@ class PhotoStore {
     return relative;
   }
 
+  /// Synchronously reads the orientation-corrected pixel dimensions of [file]
+  /// from its image header without decoding full pixels.
+  ///
+  /// Reads only the leading header slice (256 KB) first so large 50 MP camera
+  /// files return in under a millisecond; falls back to full bytes only if the
+  /// SOF marker sits past 256 KB. Returns `null` when missing or unreadable.
+  static ({int width, int height})? readOrientedSizeSync(File file) {
+    try {
+      if (!file.existsSync()) return null;
+      const headerSliceBytes = 256 * 1024;
+      final length = file.lengthSync();
+      Uint8List bytes;
+      if (length <= headerSliceBytes) {
+        bytes = file.readAsBytesSync();
+      } else {
+        final raf = file.openSync();
+        try {
+          bytes = raf.readSync(headerSliceBytes);
+        } finally {
+          raf.closeSync();
+        }
+      }
+      var header = _inspectHeader(bytes);
+      if (header == null && length > headerSliceBytes) {
+        bytes = file.readAsBytesSync();
+        header = _inspectHeader(bytes);
+      }
+      if (header == null) return null;
+      final orientation = _readExifOrientation(bytes);
+      if (orientation != null && orientation >= 5 && orientation <= 8) {
+        return (width: header.height, height: header.width);
+      }
+      return header;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Inspects [bytes] header dimensions and, if the image is above the 30 MP
   /// pure-Dart decode threshold (up to [_hardMaxImagePixels]), decodes it via
   /// Flutter's native subsampled codec capped to [maxLongEdge].

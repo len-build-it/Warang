@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/models.dart';
+import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
 
 /// A moment's photo, flat, filling its box; the polaroid glyph on the map's
@@ -71,6 +72,14 @@ class _MomentPhotoState extends State<MomentPhoto> {
         child: WarangIcon(WarangGlyphs.photo, size: widget.glyphSize),
       ),
     );
+    final moment = widget.moment;
+    final alignment = moment == null
+        ? Alignment.center
+        : snapAlignment(
+            width: moment.width,
+            height: moment.height,
+            cropOffset: moment.cropOffset,
+          );
     return FutureBuilder<File?>(
       future: _file,
       builder: (context, snapshot) {
@@ -79,6 +88,7 @@ class _MomentPhotoState extends State<MomentPhoto> {
         return Image.file(
           file,
           fit: BoxFit.cover,
+          alignment: alignment,
           width: double.infinity,
           height: double.infinity,
           frameBuilder: (context, child, frame, sync) =>

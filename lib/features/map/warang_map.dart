@@ -13,6 +13,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/formatting.dart';
 import '../../core/models.dart';
 import '../../core/place_categories.dart';
+import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
 import '../../data/places/place_book.dart';
 import 'map_tile_store.dart';
@@ -681,6 +682,11 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
                 file: snapshot.data,
                 selected: selected,
                 ringColor: widget.tripRings[moment.tripId],
+                alignment: snapAlignment(
+                  width: moment.width,
+                  height: moment.height,
+                  cropOffset: moment.cropOffset,
+                ),
               ),
             ),
           ),
@@ -737,6 +743,11 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
           file: snapshot.data,
           selected: true,
           ringColor: widget.tripRings[moment.tripId],
+          alignment: snapAlignment(
+            width: moment.width,
+            height: moment.height,
+            cropOffset: moment.cropOffset,
+          ),
         ),
       ),
     ),
