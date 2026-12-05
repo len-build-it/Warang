@@ -81,29 +81,29 @@ Checkpoint message: `docs(plan): FEAT-009 phase 0 - documents and baseline`
 ## Phase 1: Crop math, schema v4 migration, and 600 px square thumbnails
 
 Requirements: FEAT-009/REQ-003 (math), FEAT-009/REQ-005, FEAT-009/REQ-006
-State: Approved
+State: Complete
 
 ### Tasks
 
-- [ ] Add `lib/core/snap_crop.dart` with pure, deterministic crop-offset helpers: `computeSquareCropRect`, `snapAlignment`, and `applyReframeDrag` (portrait, landscape, square, clamping to `[-1.0, 1.0]`).
-- [ ] Update `lib/data/db/tables.dart` (`Photos.cropOffset` real column defaulting to `0.0`), bump `WarangDatabase.schemaVersion` from `3` to `4` in `lib/data/db/database.dart`, add transactional `if (from < 4)` `m.addColumn(photos, photos.cropOffset)` migration, and update `PhotosDao._photoFromRow` in `lib/data/db/daos.dart`.
-- [ ] Run `dart run build_runner build --delete-conflicting-outputs` to regenerate `lib/data/db/database.g.dart` and `lib/data/db/daos.g.dart`.
-- [ ] Thread `cropOffset` through `Moment` (`lib/core/models.dart`), `StoredPhoto` and `PhotoStore` (`lib/data/files/photo_store.dart`), and `WarangRepository.captureMoment` / `addMoment` / `_momentFromRow` / `_remapMomentPlaces` (`lib/data/repository.dart`).
-- [ ] Update `PhotoStore` (`lib/data/files/photo_store.dart`) to keep full orientation-baked originals up to `maxLongEdge = 2000` (JPEG quality 85) and crop-and-resize thumbnails to `squareThumbnailEdge = 600` using `computeSquareCropRect` at `cropOffset`.
-- [ ] Add unit tests in `test/snap_crop_test.dart` covering crop rectangles, `snapAlignment`, and 1:1 drag deltas for portrait, landscape, square, and clamped edges.
-- [ ] Extend `test/migration_test.dart` with schema 3 -> 4 (plus v1 -> v4 and v2 -> v4) live SQLite migration tests confirming existing moments and photos open unchanged with `cropOffset == 0.0`.
-- [ ] Update and extend `test/photo_store_test.dart` to verify full 3:4/4:3 original preservation, 600x600 square thumbnail dimensions, and pixel-level crop accuracy at `cropOffset = -1.0`, `0.0`, and `+1.0`.
+- [x] Add `lib/core/snap_crop.dart` with pure, deterministic crop-offset helpers: `computeSquareCropRect`, `snapAlignment`, and `applyReframeDrag` (portrait, landscape, square, clamping to `[-1.0, 1.0]`).
+- [x] Update `lib/data/db/tables.dart` (`Photos.cropOffset` real column defaulting to `0.0`), bump `WarangDatabase.schemaVersion` from `3` to `4` in `lib/data/db/database.dart`, add transactional `if (from < 4)` `m.addColumn(photos, photos.cropOffset)` migration, and update `PhotosDao._photoFromRow` in `lib/data/db/daos.dart`.
+- [x] Run `dart run build_runner build --delete-conflicting-outputs` to regenerate `lib/data/db/database.g.dart` and `lib/data/db/daos.g.dart`.
+- [x] Thread `cropOffset` through `Moment` (`lib/core/models.dart`), `StoredPhoto` and `PhotoStore` (`lib/data/files/photo_store.dart`), and `WarangRepository.captureMoment` / `addMoment` / `_momentFromRow` / `_remapMomentPlaces` (`lib/data/repository.dart`).
+- [x] Update `PhotoStore` (`lib/data/files/photo_store.dart`) to keep full orientation-baked originals up to `maxLongEdge = 2000` (JPEG quality 85) and crop-and-resize thumbnails to `squareThumbnailEdge = 600` using `computeSquareCropRect` at `cropOffset`.
+- [x] Add unit tests in `test/snap_crop_test.dart` covering crop rectangles, `snapAlignment`, and 1:1 drag deltas for portrait, landscape, square, and clamped edges.
+- [x] Extend `test/migration_test.dart` with schema 3 -> 4 (plus v1 -> v4 and v2 -> v4) live SQLite migration tests confirming existing moments and photos open unchanged with `cropOffset == 0.0`.
+- [x] Update and extend `test/photo_store_test.dart` to verify full 3:4/4:3 original preservation, 600x600 square thumbnail dimensions, and pixel-level crop accuracy at `cropOffset = -1.0`, `0.0`, and `+1.0`.
 
 ### Verification
 
-- [ ] Gates 1 to 5 pass (`dart format`, `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `check_claims.py`).
-- [ ] `docs/evidence/FEAT-009-verification.md` records Phase 1 actual command outputs and test counts.
+- [x] Gates 1 to 5 pass (`dart format`, `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `check_claims.py`).
+- [x] `docs/evidence/FEAT-009-verification.md` records Phase 1 actual command outputs and test counts.
 
 ### Review and checkpoint
 
-- [ ] Verify zero unrequested dependencies and zero edits to forbidden directories.
-- [ ] Stage only Phase 1 files by name and verify `git diff --cached --stat`.
-- [ ] Commit and verify hash from Git.
+- [x] Verify zero unrequested dependencies and zero edits to forbidden directories.
+- [x] Stage only Phase 1 files by name and verify `git diff --cached --stat`.
+- [x] Commit and verify hash from Git.
 
 Checkpoint message: `feat(snap): FEAT-009 phase 1 - crop math, schema v4, square thumbnails`
 

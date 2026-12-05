@@ -213,6 +213,148 @@ Future<void> _seedLegacyDatabase(File file, {required int version}) async {
   }
 }
 
+Future<void> _seedSchema3Database(File file) async {
+  final db = await databaseFactoryFfi.openDatabase(
+    file.path,
+    options: OpenDatabaseOptions(version: 3, singleInstance: false),
+  );
+  try {
+    await db.execute('''
+      CREATE TABLE profiles (
+        id TEXT NOT NULL PRIMARY KEY,
+        name TEXT NOT NULL,
+        avatar_rel_path TEXT NULL,
+        bio TEXT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER NULL,
+        author_id TEXT NOT NULL DEFAULT 'local'
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE trips (
+        id TEXT NOT NULL PRIMARY KEY,
+        title TEXT NOT NULL,
+        place TEXT NULL,
+        description TEXT NULL,
+        start_date INTEGER NULL,
+        end_date INTEGER NULL,
+        cover_moment_id TEXT NULL,
+        is_everyday INTEGER NOT NULL DEFAULT 0,
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        color_key TEXT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER NULL,
+        author_id TEXT NOT NULL DEFAULT 'local'
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE places (
+        id TEXT NOT NULL PRIMARY KEY,
+        name TEXT NOT NULL,
+        category_key TEXT NULL,
+        latitude REAL NULL,
+        longitude REAL NULL,
+        source TEXT NOT NULL,
+        source_ref TEXT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER NULL,
+        author_id TEXT NOT NULL DEFAULT 'local'
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE moments (
+        id TEXT NOT NULL PRIMARY KEY,
+        trip_id TEXT NOT NULL REFERENCES trips(id),
+        place_id TEXT NULL REFERENCES places(id),
+        caption TEXT NULL,
+        captured_at INTEGER NOT NULL,
+        latitude REAL NULL,
+        longitude REAL NULL,
+        accuracy_m REAL NULL,
+        sort_index INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER NULL,
+        author_id TEXT NOT NULL DEFAULT 'local'
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE photos (
+        id TEXT NOT NULL PRIMARY KEY,
+        moment_id TEXT NOT NULL REFERENCES moments(id),
+        rel_path TEXT NOT NULL,
+        thumb_rel_path TEXT NOT NULL,
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL,
+        bytes INTEGER NOT NULL,
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER NULL,
+        author_id TEXT NOT NULL DEFAULT 'local'
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE app_meta (
+        key TEXT NOT NULL PRIMARY KEY,
+        value TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER NULL,
+        author_id TEXT NOT NULL DEFAULT 'local'
+      )
+    ''');
+    final t1 = DateTime(2026, 9, 1, 9, 0).millisecondsSinceEpoch ~/ 1000;
+    await db.insert('profiles', {
+      'id': 'prof-v3',
+      'name': 'Len',
+      'created_at': t1,
+      'updated_at': t1,
+      'author_id': 'local',
+    });
+    await db.insert('trips', {
+      'id': 'trip-everyday-v3',
+      'title': 'Everyday',
+      'is_everyday': 1,
+      'color_key': null,
+      'created_at': t1,
+      'updated_at': t1,
+      'author_id': 'local',
+    });
+    await db.insert('moments', {
+      'id': 'm-v3',
+      'trip_id': 'trip-everyday-v3',
+      'place_id': null,
+      'caption': 'Legacy photo',
+      'captured_at': t1,
+      'latitude': 14.59,
+      'longitude': 120.98,
+      'created_at': t1,
+      'updated_at': t1,
+      'author_id': 'local',
+    });
+    await db.insert('photos', {
+      'id': 'ph-v3',
+      'moment_id': 'm-v3',
+      'rel_path': 'warang/photos/2026/09/v3.jpg',
+      'thumb_rel_path': 'warang/photos/2026/09/thumbs/v3.jpg',
+      'width': 1500,
+      'height': 2000,
+      'bytes': 54000,
+      'position': 0,
+      'created_at': t1,
+      'updated_at': t1,
+      'author_id': 'local',
+    });
+    await db.execute('PRAGMA user_version = 3');
+  } finally {
+    await db.close();
+  }
+}
+
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -264,6 +406,7 @@ void main() {
         expect(m1.placeLabel, 'Kape ni Juan');
         expect(m2.placeLabel, 'Kape ni Juan');
         expect(m1.relPath, 'photos/m1.jpg');
+        expect(m1.cropOffset, 0.0);
         expect(m3.placeLabel, 'Boracay');
         expect(m4.placeId, isNull);
         expect(m4.placeLabel, isNull);
@@ -303,38 +446,97 @@ void main() {
       expect(aklan.colorKey, isNotNull);
     });
 
-    test('v1-to-v2 upgrade assigns trip colorKey inside a transaction', () async {
-      final tempDir = await Directory.systemTemp.createTemp('warang_mig_v1v2_');
-      final dbFile = File(p.join(tempDir.path, 'warang.sqlite'));
-      await _seedLegacyDatabase(dbFile, version: 1);
+    test(
+      'v1-to-v2 upgrade assigns trip colorKey inside a transaction',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'warang_mig_v1v2_',
+        );
+        final dbFile = File(p.join(tempDir.path, 'warang.sqlite'));
+        await _seedLegacyDatabase(dbFile, version: 1);
 
-      // Verify schema 1 has no color_key column on trips before upgrade.
-      final beforeDb = await databaseFactoryFfi.openDatabase(
-        dbFile.path,
-        options: OpenDatabaseOptions(singleInstance: false),
-      );
-      final beforeCols = await beforeDb.rawQuery('PRAGMA table_info(trips)');
-      expect(beforeCols.any((c) => c['name'] == 'color_key'), isFalse);
-      await beforeDb.close();
+        // Verify schema 1 has no color_key column on trips before upgrade.
+        final beforeDb = await databaseFactoryFfi.openDatabase(
+          dbFile.path,
+          options: OpenDatabaseOptions(singleInstance: false),
+        );
+        final beforeCols = await beforeDb.rawQuery('PRAGMA table_info(trips)');
+        expect(beforeCols.any((c) => c['name'] == 'color_key'), isFalse);
+        await beforeDb.close();
 
-      final db = WarangDatabase.open(dbFile);
-      addTearDown(() async {
-        await db.close();
-        if (await tempDir.exists()) {
-          await tempDir.delete(recursive: true);
-        }
-      });
+        final db = WarangDatabase.open(dbFile);
+        addTearDown(() async {
+          await db.close();
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
 
-      final trips = await db.tripsDao.getActive();
-      final aklan = trips.firstWhere((t) => t.id == 'trip-aklan');
-      expect(aklan.colorKey, isNotNull);
-      expect(aklan.colorKey, isNotEmpty);
-      final afterCols = await db.customSelect('PRAGMA table_info(trips)').get();
-      expect(
-        afterCols.any((row) => row.read<String>('name') == 'color_key'),
-        isTrue,
-      );
-    });
+        final trips = await db.tripsDao.getActive();
+        final aklan = trips.firstWhere((t) => t.id == 'trip-aklan');
+        expect(aklan.colorKey, isNotNull);
+        expect(aklan.colorKey, isNotEmpty);
+        final afterCols = await db
+            .customSelect('PRAGMA table_info(trips)')
+            .get();
+        expect(
+          afterCols.any((row) => row.read<String>('name') == 'color_key'),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'migrates schema 3 database to schema 4 with default centre cropOffset (FEAT-009 REQ-005)',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('warang_mig_v3_');
+        final dbFile = File(p.join(tempDir.path, 'warang.sqlite'));
+        await _seedSchema3Database(dbFile);
+
+        final db = WarangDatabase.open(dbFile);
+        final repo = WarangRepository(
+          db,
+          photoStore: PhotoStore(documentsDirectory: tempDir),
+        );
+        addTearDown(() async {
+          repo.dispose();
+          await db.close();
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        await repo.initialize();
+
+        expect(db.schemaVersion, 4);
+        final photoCols = await db
+            .customSelect('PRAGMA table_info(photos)')
+            .get();
+        expect(
+          photoCols.any((row) => row.read<String>('name') == 'crop_offset'),
+          isTrue,
+        );
+
+        expect(repo.moments, hasLength(1));
+        final existing = repo.moments.single;
+        expect(existing.id, 'm-v3');
+        expect(existing.relPath, 'warang/photos/2026/09/v3.jpg');
+        expect(existing.thumbRelPath, 'warang/photos/2026/09/thumbs/v3.jpg');
+        expect(existing.cropOffset, 0.0);
+
+        // New moments persist non-zero crop offsets cleanly.
+        final fresh = await repo.addMoment(
+          caption: 'Reframed snap',
+          relPath: 'warang/photos/2026/12/new.jpg',
+          thumbRelPath: 'warang/photos/2026/12/thumbs/new.jpg',
+          width: 1500,
+          height: 2000,
+          bytes: 80000,
+          cropOffset: -0.65,
+        );
+        expect(fresh.cropOffset, closeTo(-0.65, 1e-6));
+      },
+    );
   });
 
   group('Places repository and search triggers', () {

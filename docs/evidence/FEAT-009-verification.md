@@ -1,7 +1,7 @@
 # Verification: FEAT-009
 
 Created: 2026-12-05T16:36:00+08:00
-Updated: 2026-12-05T16:36:00+08:00
+Updated: 2026-12-05T16:45:00+08:00
 
 All automated checks below ran on Len's Windows host in the `Warang-feat-009` worktree on branch `feat/warang-snap` branched from `master` (`a828c5b`).
 Physical-device checks on Len's Android phone are tracked separately and remain pending until run on real hardware.
@@ -12,6 +12,7 @@ Physical-device checks on Len's Android phone are tracked separately and remain 
 | Phase 0 (Gate 1 - format) | `dart format --output=none --set-exit-if-changed lib test tool` | Windows host, untouched `master` (`a828c5b`) Dart files | Exited 1: 9 pre-existing unformatted files out of 109 (`lib/data/db/database.dart`, `lib/data/places/place_book.dart`, `lib/data/repository.dart`, `test/android_hardening_test.dart`, `test/core_rules_test.dart`, `test/map_tile_store_test.dart`, `test/migration_test.dart`, `test/phase4_regression_test.dart`, `test/place_book_test.dart`) | 2026-12-05T16:32:30+08:00 | Pre-existing formatting debt on `master`; every file touched in FEAT-009 will be formatted cleanly. |
 | Phase 0 (Gate 2 - analyze) | `flutter analyze` | Windows host | Passed: `No issues found! (ran in 94.7s)` (exit 0) | 2026-12-05T16:34:30+08:00 | Zero lint or analyzer issues. |
 | Phase 0 (Gate 3 - tests) | `flutter test --timeout 120s` | Windows host | Passed: `+415: All tests passed!` in 60s (exit 0, 0 failures) | 2026-12-05T16:35:39+08:00 | Baseline count is 415 passing tests with 0 failures. |
+| Phase 1 (Gates 1-5 - REQ-003 math, REQ-005, REQ-006) | `dart format` (12 touched files), `flutter analyze`, `flutter test --timeout 120s`, `flutter build apk --debug`, `check_claims.py` | Windows host | Passed: 12 touched files 0 changed (exit 0), `No issues found!` in 3.0s (exit 0), `+426: All tests passed!` in 52s (exit 0, +11 tests over 415 baseline), `Built build\app\outputs\flutter-apk\app-debug.apk` in 128.4s (exit 0), `check_claims.py` `0 problems` | 2026-12-05T16:44:52+08:00 | Added `lib/core/snap_crop.dart`, schema v3 -> v4 idempotent `crop_offset` migration on `Photos` (regenerated `database.g.dart` and `daos.g.dart`), `PhotoStore` 600x600 cropped square thumbnails keeping full 2000 px originals, `test/snap_crop_test.dart`, v3 -> v4 migration test, and pixel-level crop thumbnail tests. |
 
 ## Part A device stop checklist (pending - Len, after Phase 3)
 
@@ -34,4 +35,4 @@ Physical-device checks on Len's Android phone are tracked separately and remain 
 | 4 | Zero GPS / EXIF check on shared and saved files | Exported and gallery-saved files carry no GPS or EXIF metadata; original file never shared | Pending | - |
 
 New names: `ShareSnapSheet`, `photoOnly`
-External names: `ResolutionPreset`
+External names: `ResolutionPreset`, `check_claims`

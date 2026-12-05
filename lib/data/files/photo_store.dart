@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/ids.dart';
+import '../../core/snap_crop.dart';
 import '../db/database.dart';
 
 const _maxImagePixels = 30 * 1000 * 1000;
@@ -18,6 +19,7 @@ class StoredPhoto {
     required this.width,
     required this.height,
     required this.bytes,
+    this.cropOffset = 0.0,
   });
 
   final String relPath;
@@ -25,6 +27,7 @@ class StoredPhoto {
   final int width;
   final int height;
   final int bytes;
+  final double cropOffset;
 }
 
 class PhotoSweepResult {
@@ -42,14 +45,23 @@ class PhotoStore {
   final Directory? documentsDirectory;
   Directory? _documentsDirectory;
   static const maxLongEdge = 2000;
-  static const thumbnailLongEdge = 320;
+  static const squareThumbnailEdge = 600;
+  static const thumbnailLongEdge = squareThumbnailEdge;
   static const jpegQuality = 85;
 
   Future<Directory> get _root async => _documentsDirectory ??=
       documentsDirectory ?? await getApplicationDocumentsDirectory();
 
-  Future<StoredPhoto> importPhotoAsset(File source, {DateTime? now}) async {
-    return _storeDecoded(await source.readAsBytes(), now: now);
+  Future<StoredPhoto> importPhotoAsset(
+    File source, {
+    double cropOffset = 0.0,
+    DateTime? now,
+  }) async {
+    return _storeDecoded(
+      await source.readAsBytes(),
+      cropOffset: cropOffset,
+      now: now,
+    );
   }
 
   /// Stores a profile image outside the Photos tree so the photo orphan
@@ -111,8 +123,12 @@ class PhotoStore {
     return total;
   }
 
-  Future<StoredPhoto> storeBytesAsset(Uint8List bytes, {DateTime? now}) async {
-    return _storeDecoded(bytes, now: now);
+  Future<StoredPhoto> storeBytesAsset(
+    Uint8List bytes, {
+    double cropOffset = 0.0,
+    DateTime? now,
+  }) async {
+    return _storeDecoded(bytes, cropOffset: cropOffset, now: now);
   }
 
   Future<PhotoSweepResult> sweepOrphans(WarangDatabase database) async {
@@ -193,8 +209,15 @@ class PhotoStore {
     );
   }
 
-  Future<StoredPhoto> _storeDecoded(Uint8List bytes, {DateTime? now}) async {
-    final encoded = await Isolate.run(() => _encodePhotoAndThumb(bytes));
+  Future<StoredPhoto> _storeDecoded(
+    Uint8List bytes, {
+    double cropOffset = 0.0,
+    DateTime? now,
+  }) async {
+    final clampedOffset = clampCropOffset(cropOffset);
+    final encoded = await Isolate.run(
+      () => _encodePhotoAndThumb(bytes, clampedOffset),
+    );
     final date = now ?? DateTime.now();
     final id = newId();
     final directory = p.posix.join(
@@ -225,6 +248,7 @@ class PhotoStore {
       width: encoded.width,
       height: encoded.height,
       bytes: encoded.fullBytes.length,
+      cropOffset: clampedOffset,
     );
   }
 
@@ -258,16 +282,31 @@ Uint8List _encodeAvatarBytes(Uint8List bytes) {
 }
 
 ({Uint8List fullBytes, Uint8List thumbBytes, int width, int height})
-_encodePhotoAndThumb(Uint8List bytes) {
+_encodePhotoAndThumb(Uint8List bytes, double cropOffset) {
   final decoded = _decodeChecked(bytes);
   final normalized = _resizeForLongEdge(decoded, PhotoStore.maxLongEdge);
   final fullBytes = Uint8List.fromList(
     img.encodeJpg(normalized, quality: PhotoStore.jpegQuality),
   );
-  final thumbnail = _resizeForLongEdge(
-    normalized,
-    PhotoStore.thumbnailLongEdge,
+  final cropRect = computeSquareCropRect(
+    width: normalized.width,
+    height: normalized.height,
+    cropOffset: cropOffset,
   );
+  final cropped = img.copyCrop(
+    normalized,
+    x: cropRect.left,
+    y: cropRect.top,
+    width: cropRect.size,
+    height: cropRect.size,
+  );
+  final thumbnail = cropped.width > PhotoStore.squareThumbnailEdge
+      ? img.copyResize(
+          cropped,
+          width: PhotoStore.squareThumbnailEdge,
+          height: PhotoStore.squareThumbnailEdge,
+        )
+      : cropped;
   final thumbBytes = Uint8List.fromList(
     img.encodeJpg(thumbnail, quality: PhotoStore.jpegQuality),
   );

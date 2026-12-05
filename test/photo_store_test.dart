@@ -37,7 +37,7 @@ void main() {
   });
 
   test(
-    'imports a resized original and a 320px thumbnail at relative paths',
+    'imports a resized original and a 600px square thumbnail at relative paths',
     () async {
       final source = File(p.join(documents.path, 'camera-output.png'))
         ..writeAsBytesSync(_imageBytes(width: 2400, height: 1200));
@@ -59,6 +59,7 @@ void main() {
       }
       expect(stored.width, 2000);
       expect(stored.height, 1000);
+      expect(stored.cropOffset, 0.0);
       final fullImage = img.decodeImage(
         await (await store.resolve(stored.relPath)).readAsBytes(),
       );
@@ -66,7 +67,61 @@ void main() {
         await (await store.resolve(stored.thumbRelPath)).readAsBytes(),
       );
       expect(fullImage!.width, 2000);
-      expect(thumbImage!.width, 320);
+      expect(fullImage.height, 1000);
+      expect(thumbImage!.width, 600);
+      expect(thumbImage.height, 600);
+    },
+  );
+
+  test(
+    'crops 600px square thumbnail according to cropOffset while keeping full 3:4 original',
+    () async {
+      // Portrait 3:4 image (900x1200) with distinct top (red), middle (green),
+      // and bottom (blue) horizontal bands.
+      final portrait = img.Image(width: 900, height: 1200);
+      for (var y = 0; y < portrait.height; y++) {
+        final color = y < 300
+            ? img.ColorRgb8(230, 30, 30)
+            : (y < 900
+                  ? img.ColorRgb8(30, 210, 50)
+                  : img.ColorRgb8(30, 60, 230));
+        for (var x = 0; x < portrait.width; x++) {
+          portrait.setPixel(x, y, color);
+        }
+      }
+      final encoded = Uint8List.fromList(img.encodePng(portrait));
+
+      final topStored = await store.storeBytesAsset(encoded, cropOffset: -1.0);
+      final bottomStored = await store.storeBytesAsset(
+        encoded,
+        cropOffset: 1.0,
+      );
+
+      expect(topStored.width, 900);
+      expect(topStored.height, 1200);
+      expect(topStored.cropOffset, -1.0);
+      expect(bottomStored.cropOffset, 1.0);
+
+      final topThumb = img.decodeImage(
+        await (await store.resolve(topStored.thumbRelPath)).readAsBytes(),
+      )!;
+      final bottomThumb = img.decodeImage(
+        await (await store.resolve(bottomStored.thumbRelPath)).readAsBytes(),
+      )!;
+      expect(topThumb.width, 600);
+      expect(topThumb.height, 600);
+      expect(bottomThumb.width, 600);
+      expect(bottomThumb.height, 600);
+
+      // Top crop includes the red band at the top edge.
+      final topEdgePixel = topThumb.getPixel(300, 10);
+      expect(topEdgePixel.r, greaterThan(180));
+      expect(topEdgePixel.b, lessThan(80));
+
+      // Bottom crop includes the blue band at the bottom edge.
+      final bottomEdgePixel = bottomThumb.getPixel(300, 590);
+      expect(bottomEdgePixel.b, greaterThan(180));
+      expect(bottomEdgePixel.r, lessThan(80));
     },
   );
 

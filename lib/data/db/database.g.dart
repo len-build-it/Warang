@@ -2839,6 +2839,18 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, PhotoRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _cropOffsetMeta = const VerificationMeta(
+    'cropOffset',
+  );
+  @override
+  late final GeneratedColumn<double> cropOffset = GeneratedColumn<double>(
+    'crop_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2894,6 +2906,7 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, PhotoRow> {
     height,
     bytes,
     position,
+    cropOffset,
     createdAt,
     updatedAt,
     deletedAt,
@@ -2973,6 +2986,12 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, PhotoRow> {
         position.isAcceptableOrUnknown(data['position']!, _positionMeta),
       );
     }
+    if (data.containsKey('crop_offset')) {
+      context.handle(
+        _cropOffsetMeta,
+        cropOffset.isAcceptableOrUnknown(data['crop_offset']!, _cropOffsetMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3042,6 +3061,10 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, PhotoRow> {
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      cropOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}crop_offset'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3076,6 +3099,10 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
   final int height;
   final int bytes;
   final int position;
+
+  /// Normalised 1:1 square crop offset in [-1.0, 1.0] along the long axis
+  /// (FEAT-009 S-1); 0.0 is centred.
+  final double cropOffset;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -3089,6 +3116,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
     required this.height,
     required this.bytes,
     required this.position,
+    required this.cropOffset,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -3105,6 +3133,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
     map['height'] = Variable<int>(height);
     map['bytes'] = Variable<int>(bytes);
     map['position'] = Variable<int>(position);
+    map['crop_offset'] = Variable<double>(cropOffset);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -3124,6 +3153,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
       height: Value(height),
       bytes: Value(bytes),
       position: Value(position),
+      cropOffset: Value(cropOffset),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -3147,6 +3177,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
       height: serializer.fromJson<int>(json['height']),
       bytes: serializer.fromJson<int>(json['bytes']),
       position: serializer.fromJson<int>(json['position']),
+      cropOffset: serializer.fromJson<double>(json['cropOffset']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -3165,6 +3196,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
       'height': serializer.toJson<int>(height),
       'bytes': serializer.toJson<int>(bytes),
       'position': serializer.toJson<int>(position),
+      'cropOffset': serializer.toJson<double>(cropOffset),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -3181,6 +3213,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
     int? height,
     int? bytes,
     int? position,
+    double? cropOffset,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -3194,6 +3227,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
     height: height ?? this.height,
     bytes: bytes ?? this.bytes,
     position: position ?? this.position,
+    cropOffset: cropOffset ?? this.cropOffset,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -3211,6 +3245,9 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
       height: data.height.present ? data.height.value : this.height,
       bytes: data.bytes.present ? data.bytes.value : this.bytes,
       position: data.position.present ? data.position.value : this.position,
+      cropOffset: data.cropOffset.present
+          ? data.cropOffset.value
+          : this.cropOffset,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -3229,6 +3266,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
           ..write('height: $height, ')
           ..write('bytes: $bytes, ')
           ..write('position: $position, ')
+          ..write('cropOffset: $cropOffset, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -3247,6 +3285,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
     height,
     bytes,
     position,
+    cropOffset,
     createdAt,
     updatedAt,
     deletedAt,
@@ -3264,6 +3303,7 @@ class PhotoRow extends DataClass implements Insertable<PhotoRow> {
           other.height == this.height &&
           other.bytes == this.bytes &&
           other.position == this.position &&
+          other.cropOffset == this.cropOffset &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
@@ -3279,6 +3319,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
   final Value<int> height;
   final Value<int> bytes;
   final Value<int> position;
+  final Value<double> cropOffset;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -3293,6 +3334,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
     this.height = const Value.absent(),
     this.bytes = const Value.absent(),
     this.position = const Value.absent(),
+    this.cropOffset = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -3308,6 +3350,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
     required int height,
     required int bytes,
     this.position = const Value.absent(),
+    this.cropOffset = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -3331,6 +3374,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
     Expression<int>? height,
     Expression<int>? bytes,
     Expression<int>? position,
+    Expression<double>? cropOffset,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -3346,6 +3390,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
       if (height != null) 'height': height,
       if (bytes != null) 'bytes': bytes,
       if (position != null) 'position': position,
+      if (cropOffset != null) 'crop_offset': cropOffset,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -3363,6 +3408,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
     Value<int>? height,
     Value<int>? bytes,
     Value<int>? position,
+    Value<double>? cropOffset,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -3378,6 +3424,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
       height: height ?? this.height,
       bytes: bytes ?? this.bytes,
       position: position ?? this.position,
+      cropOffset: cropOffset ?? this.cropOffset,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -3413,6 +3460,9 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (cropOffset.present) {
+      map['crop_offset'] = Variable<double>(cropOffset.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3442,6 +3492,7 @@ class PhotosCompanion extends UpdateCompanion<PhotoRow> {
           ..write('height: $height, ')
           ..write('bytes: $bytes, ')
           ..write('position: $position, ')
+          ..write('cropOffset: $cropOffset, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -5691,6 +5742,7 @@ typedef $$PhotosTableCreateCompanionBuilder =
       required int height,
       required int bytes,
       Value<int> position,
+      Value<double> cropOffset,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -5707,6 +5759,7 @@ typedef $$PhotosTableUpdateCompanionBuilder =
       Value<int> height,
       Value<int> bytes,
       Value<int> position,
+      Value<double> cropOffset,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -5777,6 +5830,11 @@ class $$PhotosTableFilterComposer
 
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cropOffset => $composableBuilder(
+    column: $table.cropOffset,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5868,6 +5926,11 @@ class $$PhotosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get cropOffset => $composableBuilder(
+    column: $table.cropOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5944,6 +6007,11 @@ class $$PhotosTableAnnotationComposer
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
 
+  GeneratedColumn<double> get cropOffset => $composableBuilder(
+    column: $table.cropOffset,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -6016,6 +6084,7 @@ class $$PhotosTableTableManager
                 Value<int> height = const Value.absent(),
                 Value<int> bytes = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<double> cropOffset = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6030,6 +6099,7 @@ class $$PhotosTableTableManager
                 height: height,
                 bytes: bytes,
                 position: position,
+                cropOffset: cropOffset,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6046,6 +6116,7 @@ class $$PhotosTableTableManager
                 required int height,
                 required int bytes,
                 Value<int> position = const Value.absent(),
+                Value<double> cropOffset = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6060,6 +6131,7 @@ class $$PhotosTableTableManager
                 height: height,
                 bytes: bytes,
                 position: position,
+                cropOffset: cropOffset,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
