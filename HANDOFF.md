@@ -1,11 +1,13 @@
 # Current handoff
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-12-01T07:36:00+08:00
-State: FEAT-006 Phases 0-7 (PR #2) merged with `master` (including FEAT-008 portrait viewfinder fix and PR #1 keyboard field fix); AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks pending (D-2 closed in code by FEAT-006); FEAT-001 and FEAT-002 physical-device checks pending
-Feature: FEAT-008 in-app camera (spec and plan revision 2, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
+Updated: 2026-12-05T16:36:00+08:00
+State: FEAT-009 revision 2 approved (Phase 0 complete on `feat/warang-snap` from `master` `a828c5b`, baseline 415/415 tests passing; executing Part A Phases 1-3 to Device Stop); FEAT-006 Phases 0-7 (PR #2) merged with `master` (including FEAT-008 portrait viewfinder fix and PR #1 keyboard field fix); AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks pending (D-2 closed in code by FEAT-006); FEAT-001 and FEAT-002 physical-device checks pending
+Feature: FEAT-009 Warang snap and share-out (spec and plan revision 2, approved); FEAT-008 in-app camera (spec and plan revision 2, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
 ## Read first
+
+- [docs/features/FEAT-009-warang-snap-and-share.md](docs/features/FEAT-009-warang-snap-and-share.md), [docs/plans/FEAT-009-implementation.md](docs/plans/FEAT-009-implementation.md), and [docs/research/RES-006-snap-format-and-growth.md](docs/research/RES-006-snap-format-and-growth.md) (approved revision 2; active on `feat/warang-snap`)
 
 - [docs/features/FEAT-008-in-app-camera.md](docs/features/FEAT-008-in-app-camera.md), [docs/plans/FEAT-008-implementation.md](docs/plans/FEAT-008-implementation.md), and [docs/research/RES-004-in-app-camera-instants.md](docs/research/RES-004-in-app-camera-instants.md) (approved; merged on `master`)
 - [docs/features/FEAT-006-living-maya.md](docs/features/FEAT-006-living-maya.md) and [docs/plans/FEAT-006-implementation.md](docs/plans/FEAT-006-implementation.md) (approved; merged via PR #2)
@@ -57,6 +59,7 @@ Reread these files and inspect actual Git status before acting; prior chat memor
 | Gemini implements FEAT-005 and FEAT-006 | - | 2026-11-29T20:28:28+08:00 project chat: "Implementing those will be handled by gemini, can you create the handoff for it." |
 | FEAT-008 feature spec and plan, decisions C-1 to C-5 as recommended | Revision 1 | 2026-11-30 15:49 (Asia/Manila) decision card: "Approve as recommended" (C-1 review after the shot, C-2 selfies saved as seen, C-3 no gallery import, C-4 no gallery copy, C-5 no Gala on the camera) |
 | FEAT-008 spec and plan revision 2 (remove device/look stops, add `permission_handler`, horizontal front flip behind constant, continuous Phases 1-5) | Revision 2 | 2026-11-30T16:20:23+08:00 chat: Len approved plan revision 2 removing Phase 1 device stop and Phase 4 look stop, adding latest stable `permission_handler` for camera permission only, flipping front-lens stills horizontally behind one named constant, and running Phases 2-5 continuously to final APK |
+| FEAT-009 feature spec and plan (Part A Warang snap, Part B share-out, S-1 to S-7, plus revision 2 updates S-8 `ResolutionPreset.max` with >30 MP subsampled decode and S-9 warm off-white `#FBFAF5` export cards) | Revision 2 | 2026-12-05T16:31:17+08:00 chat: "Approved: FEAT-009 spec r1 and plan r1. Start Phase 0." with revision 2 amendments for `ResolutionPreset.max` + Phase 2 >30 MP subsampled decode and warm off-white `#FBFAF5` export cards rendered once in light plus light/dark `ShareSnapSheet` goldens |
 
 Allowed phases (AUDIT-001 remediation): Phases 1-6 of plan revision 2 continuously without approval stops, with every gate passing in every phase, then stop before Independent verification; never push and never add a dependency.
 This approval replaces directive 3 ("mandatory hard stops") in `AGENTS.md` for this plan only.
@@ -71,6 +74,7 @@ Allowed phases (FEAT-007): all phases of plan revision 1 continuously, with ever
 These replace the per-phase hard stop in `GEMINI.md` for these three plans only.
 Allowed phases (FEAT-004): Phases 0-8 continuously, with every gate passing, stopping only at the Phase 1 size budget (if exceeded after the P-1 reductions) and after Phase 6 for Len's visual review.
 Allowed phases (FEAT-008): Phases 0-5 of plan revision 2 continuously on `feat/in-app-camera` (from `master`), with every gate and golden passing and no intermediate device or look stops; add `camera: ^0.12.2` and `permission_handler` (latest stable, camera permission only); never push.
+Allowed phases (FEAT-009): Phases 0-3 of plan revision 2 continuously on `feat/warang-snap` (from `master` `a828c5b` in `Warang-feat-009`), stopping at the mandatory Part A Device Stop after Phase 3; after Len's device-stop approval, run Phases 4-5 continuously and stop at the mandatory Part B Look Stop; add `share_plus` in Phase 5 only (no other new dependency); never edit `lib/features/tour/`, `lib/features/maya/`, or `lib/app/shell/`; never push.
 
 ## Progress and working tree
 
@@ -114,6 +118,7 @@ FEAT-008 Phase 3 complete in `feat(capture): FEAT-008 phase 3 - viewfinder desig
 FEAT-008 Phase 4 complete in `feat(capture): FEAT-008 phase 4 - develop, retake, accessibility` (`WarangMotion.slide` develop/retake animation, temp-file cleanup on Retake, system back, reduced motion cut, >= 48 dp targets, TalkBack order, 200% text scale verified, FEAT-003 REQ-008 unchanged; 364 passing tests).
 FEAT-008 Phase 5 complete in `feat(capture): FEAT-008 phase 5 - device pass` (Phase 1 debug route removed, all 5 final gates passed with 364 tests and 0 failures, merged manifest confirmed CAMERA-only addition, final APK built at `Warang-feat-008/build/app/outputs/flutter-apk/app-debug.apk`; on-phone checklist pending Len).
 FEAT-008 post-merge viewfinder bugfix (2026-12-01 on `master` in `Warang-master`, `63a07c6`): documented `CaptureCamera.previewAspectRatio` as the landscape sensor ratio (`width / height > 1`), updated `FakeCaptureCamera` default from `3 / 4` to `16 / 9`, oriented `_CoverPreview` inner box to `(1000, 1000 * ratio)` in portrait and `(1000 * ratio, 1000)` in landscape under `FittedBox(fit: BoxFit.cover)` + `ClipRect`, added `WarangGlyphs.flash` and `WarangGlyphs.flashOff` (rebuilt `assets/fonts/WarangIcons.ttf` and `lib/app/theme/warang_icons.dart`), added portrait (`9/16`) and landscape (`16/9`) preview aspect-ratio regression test (`365` tests passing, 16 viewfinder goldens in `docs/evidence/FEAT-001/feat-008-viewfinder-fix/`).
+FEAT-009 Phase 0 complete in `docs(plan): FEAT-009 phase 0 - documents and baseline` on `feat/warang-snap` from `master` (`a828c5b`) in worktree `Warang-feat-009`: spec r2 and plan r2 approved by Len (S-1 to S-9), `flutter analyze` clean, `flutter test --timeout 120s` baseline 415 passed / 0 failed (9 pre-existing unformatted files on `master` recorded in `docs/evidence/FEAT-009-verification.md`).
 FEAT-008 viewfinder pill colour and contrast note (2026-12-01): `ViewfinderPill` uses theme-aware `WarangNeutrals.of(context)` (`surface` and `ink`) per FEAT-003 V1/REQ-024 and FEAT-008's `surface` pill spec, so Close, flash, and Flip already render as light `#FBFAF5` clay pills with `#1A1D18` dark ink in Light theme and as dark `#221F19` clay pills with `#EDEBE3` ink in Dark theme (which is why they appeared dark during Len's dark-mode phone test).
 Forcing light `#FBFAF5` pills in Dark theme was not done because a WCAG 2.2 contrast check over a bright `#FFFFFF` scene shows `lightSurface` (`#FBFAF5`) fails 3:1 non-text UI boundary contrast even under the scrims (`1.54:1` under the 20% black top scrim `#CCCCCC`, `2.01:1` under the 30% black bottom scrim `#B2B2B2`, `1.05:1` with no scrim; internal text `#1A1D18` on `#FBFAF5` is `16.30:1`), whereas `darkSurface` (`#221F19`) passes over bright scenes (`10.23:1` under 20% scrim, `7.84:1` under 30% scrim; internal text `#EDEBE3` on `#221F19` is `13.77:1`).
 If Len wants light `#FBFAF5` pills forced in Dark theme anyway (for example with a dark outline so they remain visible over bright skies), that needs an explicit spec amendment.
@@ -126,6 +131,7 @@ Baseline on 2026-11-21 at `a85a915`: `flutter test` passed 96 tests, and `flutte
 FEAT-004 evidence: [docs/evidence/FEAT-004-verification.md](docs/evidence/FEAT-004-verification.md), with baseline screenshots under `docs/evidence/FEAT-001/feat-004-baseline/`.
 FEAT-006 evidence: [docs/evidence/FEAT-006-verification.md](docs/evidence/FEAT-006-verification.md).
 FEAT-008 evidence: [docs/evidence/FEAT-008-verification.md](docs/evidence/FEAT-008-verification.md).
+FEAT-009 evidence: [docs/evidence/FEAT-009-verification.md](docs/evidence/FEAT-009-verification.md).
 FEAT-003 evidence: [docs/evidence/FEAT-003-verification.md](docs/evidence/FEAT-003-verification.md), with screenshots under `docs/evidence/FEAT-001/feat-003-*`.
 
 FEAT-002 evidence: [docs/evidence/FEAT-002-verification.md](docs/evidence/FEAT-002-verification.md).
@@ -157,4 +163,4 @@ FEAT-001 evidence: [docs/evidence/FEAT-001-verification.md](docs/evidence/FEAT-0
    - Note: OSM map tiles do not load in the test host (map renders as ground colour and `Codec failed to produce an image` logs are expected); `08_home_scrolled_*` and `12_capture_*` depend on the system date/clock.
 2. **Len physical-device validation:** Len runs the FEAT-001 and FEAT-002 physical-device checklists.
 
-External names: `WarangToggle`, `gazeTarget`
+External names: `WarangToggle`, `gazeTarget`, `CameraSpikeScreen`, `ResolutionPreset`, `ShareSnapSheet`, `share_plus`

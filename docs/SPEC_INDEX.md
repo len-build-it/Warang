@@ -1,7 +1,7 @@
 # Specification index
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-12-01T07:36:00+08:00
+Updated: 2026-12-05T16:33:00+08:00
 
 | Category | ID | Current path | Revision | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
@@ -34,4 +34,8 @@ Updated: 2026-12-01T07:36:00+08:00
 | Feature | FEAT-008 | [docs/features/FEAT-008-in-app-camera.md](features/FEAT-008-in-app-camera.md) | 2 | Implemented - physical-device checks pending | Replaces `image_picker` as the primary capture path (fallback kept) |
 | Plan | FEAT-008 | [docs/plans/FEAT-008-implementation.md](plans/FEAT-008-implementation.md) | 2 | Complete (host gates and goldens passed; on-phone checklist pending Len) | - |
 | Evidence | FEAT-008 | [docs/evidence/FEAT-008-verification.md](evidence/FEAT-008-verification.md) | - | Phases 0-5 and post-merge viewfinder fix recorded; on-phone APK checklist pending Len | - |
+| Research | RES-006 | [docs/research/RES-006-snap-format-and-growth.md](research/RES-006-snap-format-and-growth.md) | 1 | Background research feeding FEAT-009 (S-1 to S-7 decided) | - |
+| Feature | FEAT-009 | [docs/features/FEAT-009-warang-snap-and-share.md](features/FEAT-009-warang-snap-and-share.md) | 2 | Approved - in progress on `feat/warang-snap` | Amends FEAT-008 viewfinder/review and FEAT-003 sharing non-goal |
+| Plan | FEAT-009 | [docs/plans/FEAT-009-implementation.md](plans/FEAT-009-implementation.md) | 2 | Approved - Phase 0 in progress | - |
+| Evidence | FEAT-009 | [docs/evidence/FEAT-009-verification.md](evidence/FEAT-009-verification.md) | - | In progress | - |
 | Handoff | - | [HANDOFF.md](../HANDOFF.md) | - | Current | - |
