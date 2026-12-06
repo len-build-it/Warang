@@ -230,6 +230,7 @@ void main() {
     expect(layer.polylines.single.pattern, isNot(const StrokePattern.solid()));
     expect(find.text('Straight line, not a road route'), findsOneWidget);
     expect(find.text('3.7 km'), findsOneWidget);
+    expect(find.text(DirectionsCard.sourceAttribution), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     expect(retried, isTrue);

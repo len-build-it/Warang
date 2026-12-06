@@ -212,11 +212,6 @@ class DirectionsCard extends StatelessWidget {
                 onPressed: onRetry,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              sourceAttribution,
-              style: WarangType.meta.copyWith(color: neutrals.inkFaint),
-            ),
           ],
         );
     }
