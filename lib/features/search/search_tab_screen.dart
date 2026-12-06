@@ -204,6 +204,35 @@ class _MomentSearchResultsState extends State<MomentSearchResults> {
             if (mounted) widget.onResultsReady?.call(true);
           });
         }
+        if (snapshot.hasError) {
+          return Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    "Search couldn't finish.",
+                    textAlign: TextAlign.center,
+                    style: WarangType.titleS.copyWith(color: neutrals.ink),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Your moments are still safe. Try again.',
+                    textAlign: TextAlign.center,
+                    style: WarangType.body.copyWith(color: neutrals.inkSoft),
+                  ),
+                  const SizedBox(height: 16),
+                  WarangButton.secondary(
+                    label: 'Try again',
+                    expand: false,
+                    onPressed: () => setState(_search),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         if (moments.isEmpty) {
           return Center(
             child: SingleChildScrollView(

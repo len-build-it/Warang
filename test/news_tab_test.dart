@@ -21,6 +21,8 @@ void main() {
     expect(find.text('News'), findsOneWidget);
     expect(find.text('Leave a little room for the unexpected'), findsOneWidget);
     expect(find.text('Your book stays with you'), findsOneWidget);
+    expect(find.textContaining('no account required'), findsOneWidget);
+    expect(find.textContaining('travelbook'), findsNothing);
     // Each note is a postcard with a stamp in its corner, and its kind is
     // written in sentence case.
     expect(find.byType(WarangStamp), findsNWidgets(3));

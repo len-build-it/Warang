@@ -121,7 +121,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(width: 10),
                   Flexible(
                     child: Text(
-                      'Everything stays on this phone',
+                      'Your photos and profile stay on this phone. Maps download when needed.',
                       style: WarangType.meta.copyWith(color: neutrals.inkFaint),
                     ),
                   ),

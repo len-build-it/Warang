@@ -307,7 +307,7 @@ There is at most one primary button per screen or sheet.
 
 - Height 56 single-line and 104 multi-line, radius `rControl`, `surface` fill at `inset` depth, 1 px `boundary` outline.
 - The label sits above the field in `meta` `inkSoft`, never as a floating label inside it.
-- Focus: the outline becomes 2 px amber, and the field rises from `inset` to flat with `release`.
+- Focus: the outline becomes 2 px amber (amended 2026-12-06: light mode uses `amber.lightText` `#7F5C0F` for >= 3:1 WCAG 2.2 non-text contrast), and the field rises from `inset` to flat with `release`.
 - Error: 2 px `gumamela` outline plus an error line in the gumamela text colour, so colour is not the only cue.
 - Dropdowns (the trip picker) are replaced by a row of trip chips (C7) that scrolls sideways.
 

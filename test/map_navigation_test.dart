@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
@@ -12,7 +15,9 @@ import 'package:warang/core/models.dart';
 import 'package:warang/data/db/database.dart';
 import 'package:warang/data/files/photo_store.dart';
 import 'package:warang/data/repository.dart';
+import 'package:warang/features/map/map_tile_store.dart';
 import 'package:warang/features/travel_mode/travel_mode_screen.dart';
+import 'package:warang/features/map/warang_map.dart';
 
 void main() {
   late WarangDatabase database;
@@ -241,5 +246,128 @@ void main() {
         expect(cardBottom, lessThanOrEqualTo(680.0));
       },
     );
+  });
+
+  group('Recenter location feedback', () {
+    Future<WarangMapSurfaceState> pumpMap(
+      WidgetTester tester, {
+      required Future<LocationPermission?> Function({
+        Future<bool> Function()? onRationale,
+      })
+      checkLocation,
+      Future<Position> Function()? readPosition,
+    }) async {
+      final tileStore = MapTileStore(
+        databasePath: sqflite.inMemoryDatabasePath,
+      );
+      addTearDown(() => tester.runAsync(tileStore.close));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildWarangTheme(Brightness.light),
+          home: Scaffold(
+            body: WarangMapSurface(
+              moments: const [],
+              selectedId: null,
+              palette: MapPalette.light,
+              dark: false,
+              tileStore: tileStore,
+              onMomentTap: (_) {},
+              checkLocation: checkLocation,
+              readPosition: readPosition,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      return tester.state<WarangMapSurfaceState>(find.byType(WarangMapSurface));
+    }
+
+    testWidgets('shows service-off, denied, and exception snackbars', (
+      tester,
+    ) async {
+      LocationPermission? nextPermission = LocationPermission.denied;
+      var shouldThrow = false;
+      final initialCheck = Completer<void>();
+      final map = await pumpMap(
+        tester,
+        checkLocation: ({onRationale}) async {
+          if (!initialCheck.isCompleted) {
+            initialCheck.complete();
+            return LocationPermission.denied;
+          }
+          return nextPermission;
+        },
+        readPosition: () async {
+          if (shouldThrow) throw Exception('timeout');
+          return Position(
+            longitude: 122.0,
+            latitude: 11.55,
+            timestamp: DateTime(2026),
+            accuracy: 10,
+            altitude: 0,
+            altitudeAccuracy: 0,
+            heading: 0,
+            headingAccuracy: 0,
+            speed: 0,
+            speedAccuracy: 0,
+          );
+        },
+      );
+
+      for (var i = 0; i < 40 && !initialCheck.isCompleted; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(initialCheck.isCompleted, isTrue);
+
+      // Initial passive check stays silent even when denied.
+      expect(find.byType(SnackBar), findsNothing);
+
+      nextPermission = null;
+      await map.recenter();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Location is off on this phone.'), findsOneWidget);
+
+      nextPermission = LocationPermission.deniedForever;
+      await map.recenter();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.text('Location permission is off for Warang.'),
+        findsOneWidget,
+      );
+
+      nextPermission = LocationPermission.denied;
+      await map.recenter();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.text('Location permission needed to recenter.'),
+        findsOneWidget,
+      );
+
+      nextPermission = LocationPermission.whileInUse;
+      shouldThrow = true;
+      await map.recenter();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.text("Couldn't get your location right now."),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

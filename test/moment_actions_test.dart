@@ -255,4 +255,27 @@ void main() {
     expect(container.read(selectedMomentProvider), isNull);
     expect(find.byType(MomentCard), findsNothing);
   });
+
+  testWidgets('tapping the handle or Close button dismisses the card', (
+    tester,
+  ) async {
+    final moment = (await tester.runAsync(
+      () => repository.addMoment(latitude: 11.9686, longitude: 121.918),
+    ))!;
+    final container = await openMoment(tester, moment);
+
+    await tester.tap(find.bySemanticsLabel('Close moment'));
+    await settle(tester);
+    expect(container.read(selectedMomentProvider), isNull);
+    expect(find.byType(MomentCard), findsNothing);
+
+    container.read(selectedMomentProvider.notifier).select(moment);
+    await settle(tester);
+    expect(find.byType(MomentCard), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+    expect(container.read(selectedMomentProvider), isNull);
+    expect(find.byType(MomentCard), findsNothing);
+  });
 }

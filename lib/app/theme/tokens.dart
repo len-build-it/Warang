@@ -41,6 +41,9 @@ abstract final class WarangColors {
   static Color accentText(Brightness brightness) =>
       brightness == Brightness.dark ? darkAccentText : lightAccentText;
 
+  static Color focusOutline(Brightness brightness) =>
+      brightness == Brightness.dark ? accent : lightAccentText;
+
   static Color error(Brightness brightness) =>
       WarangKeepsake.gumamela.text(brightness);
 
@@ -335,7 +338,10 @@ ThemeData buildWarangTheme(Brightness brightness) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: WarangColors.accent, width: 2),
+        borderSide: BorderSide(
+          color: WarangColors.focusOutline(brightness),
+          width: 2,
+        ),
       ),
     ),
     cardTheme: CardThemeData(

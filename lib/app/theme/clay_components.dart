@@ -285,8 +285,9 @@ class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
     final outline = error != null
         ? BorderSide(color: WarangKeepsake.gumamela.fill, width: 2)
         : _focused
-        ? BorderSide(color: WarangKeepsake.amber.fill, width: 2)
+        ? BorderSide(color: WarangColors.focusOutline(brightness), width: 2)
         : BorderSide(color: neutrals.boundary);
+    final semanticLabel = [?widget.label, ?error].join(', ');
     final radius = BorderRadius.circular(
       widget.pill ? WarangRadius.pill : WarangRadius.control,
     );
@@ -320,14 +321,20 @@ class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
             WarangType.bodyL.copyWith(color: neutrals.inkFaint),
       ),
     );
+    final semanticField = Semantics(
+      label: semanticLabel.isEmpty ? null : semanticLabel,
+      child: field,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (widget.label != null) ...[
-          Text(
-            widget.label!,
-            style: WarangType.meta.copyWith(color: neutrals.inkSoft),
+          ExcludeSemantics(
+            child: Text(
+              widget.label!,
+              style: WarangType.meta.copyWith(color: neutrals.inkSoft),
+            ),
           ),
           const SizedBox(height: 8),
         ],
@@ -368,7 +375,7 @@ class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
                       widget.leading!,
                       const SizedBox(width: 10),
                     ],
-                    Expanded(child: field),
+                    Expanded(child: semanticField),
                     if (widget.trailing != null) ...[
                       const SizedBox(width: 10),
                       widget.trailing!,
@@ -381,10 +388,13 @@ class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
         ),
         if (error != null) ...[
           const SizedBox(height: 6),
-          Text(
-            error,
-            style: WarangType.meta.copyWith(
-              color: WarangKeepsake.gumamela.text(brightness),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: WarangType.meta.copyWith(
+                color: WarangKeepsake.gumamela.text(brightness),
+              ),
             ),
           ),
         ],

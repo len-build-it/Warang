@@ -37,6 +37,8 @@ class WarangMapSurface extends StatefulWidget {
     this.markedPlace,
     this.onClearMarkedPlace,
     this.onUserPan,
+    this.checkLocation,
+    this.readPosition,
   });
 
   final List<Moment> moments;
@@ -77,6 +79,13 @@ class WarangMapSurface extends StatefulWidget {
   /// Called when the user pans or zooms the map by gesture.
   final VoidCallback? onUserPan;
 
+  /// Optional location overrides for deterministic widget tests.
+  final Future<LocationPermission?> Function({
+    Future<bool> Function()? onRationale,
+  })?
+  checkLocation;
+  final Future<Position> Function()? readPosition;
+
   @override
   WarangMapSurfaceState createState() => WarangMapSurfaceState();
 }
@@ -96,6 +105,26 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
   LatLng? _pendingCameraCenter;
   double? _pendingCameraZoom;
   bool _markedPlaceUncached = false;
+  bool _locating = false;
+
+  Future<LocationPermission?> _checkLocation({
+    required Future<bool> Function() onRationale,
+  }) {
+    final override = widget.checkLocation;
+    if (override != null) return override(onRationale: onRationale);
+    return checkLocationAccess(onRationale: onRationale);
+  }
+
+  Future<Position> _readCurrentPosition() {
+    final override = widget.readPosition;
+    if (override != null) return override();
+    return Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.medium,
+        timeLimit: Duration(seconds: 8),
+      ),
+    );
+  }
 
   /// Photo lookups, kept so panning never restarts them and pins never
   /// flash empty between frames.
@@ -379,6 +408,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
 
   Marker _clusterMarker(_PinGroup group) {
     final point = _projection.offsetToLatLng(group.centre, _currentZoom);
+    final action = _currentZoom < _maxZoom ? 'zoom in' : 'open newest';
     return Marker(
       point: point,
       width: WarangClusterPin.size,
@@ -387,7 +417,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
       child: MergeSemantics(
         child: Semantics(
           button: true,
-          label: '${countLabel(group.moments.length, 'moment')}, zoom in',
+          label: '${countLabel(group.moments.length, 'moment')}, $action',
           child: GestureDetector(
             onTap: () => _openCluster(group, point),
             child: ExcludeSemantics(
@@ -431,7 +461,8 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     await _refreshLocation(moveToUser: saved == null);
   }
 
-  Future<void> recenter() => _refreshLocation(moveToUser: true);
+  Future<void> recenter() =>
+      _refreshLocation(moveToUser: true, userInitiated: true);
 
   /// The point under the centre of the map, used for manual pin placement.
   ({double latitude, double longitude}) get center {
@@ -589,18 +620,29 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     );
   }
 
-  Future<void> _refreshLocation({required bool moveToUser}) async {
+  Future<void> _refreshLocation({
+    required bool moveToUser,
+    bool userInitiated = false,
+  }) async {
+    if (userInitiated) {
+      if (_locating) return;
+      _locating = true;
+    }
     try {
-      final permission = await checkLocationAccess(
+      final permission = await _checkLocation(
         onRationale: () async {
           if (!mounted) return false;
+          final title = userInitiated
+              ? 'Find your location'
+              : 'Place moments on your map';
+          final content = userInitiated
+              ? 'Warang uses your location once to center the map. It never tracks you in the background.'
+              : 'Warang uses your location once to place a moment. It never tracks you in the background.';
           final explain = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('Place moments on your map'),
-              content: const Text(
-                'Warang uses your location once to place a moment. It never tracks you in the background.',
-              ),
+              title: Text(title),
+              content: Text(content),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
@@ -616,15 +658,43 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
           return explain == true && mounted;
         },
       );
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
+      if (permission == null) {
+        if (userInitiated && mounted) {
+          showWarangSnackBar(
+            context,
+            'Location is off on this phone.',
+            action: const SnackBarAction(
+              label: 'Settings',
+              onPressed: Geolocator.openLocationSettings,
+            ),
+          );
+        }
         return;
       }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-        ),
-      );
+      if (permission == LocationPermission.deniedForever) {
+        if (userInitiated && mounted) {
+          showWarangSnackBar(
+            context,
+            'Location permission is off for Warang.',
+            action: const SnackBarAction(
+              label: 'Settings',
+              onPressed: Geolocator.openAppSettings,
+            ),
+          );
+        }
+        return;
+      }
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        if (userInitiated && mounted) {
+          showWarangSnackBar(
+            context,
+            'Location permission needed to recenter.',
+          );
+        }
+        return;
+      }
+      final position = await _readCurrentPosition();
       final center = LatLng(position.latitude, position.longitude);
       await _tileStore.saveLocation(
         center: center,
@@ -634,8 +704,15 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
       setState(() => _position = position);
       if (moveToUser) _mapController.move(center, 14);
     } on Exception catch (_) {
-      // Location is an enhancement; a denial or unavailable fix never blocks
-      // the map or the rest of the offline-first app.
+      if (userInitiated && mounted) {
+        showWarangSnackBar(
+          context,
+          "Couldn't get your location right now.",
+          action: SnackBarAction(label: 'Retry', onPressed: recenter),
+        );
+      }
+    } finally {
+      if (userInitiated) _locating = false;
     }
   }
 

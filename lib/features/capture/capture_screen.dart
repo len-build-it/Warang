@@ -120,18 +120,30 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   Future<void> _shoot() async {
     if (_capturing || _cameraStatus != CaptureCameraStatus.ready) return;
     setState(() => _capturing = true);
-    final photo = await _camera.takePhoto();
+    XFile? photo;
+    try {
+      photo = await _camera.takePhoto();
+    } on Exception catch (_) {
+      photo = null;
+    }
     if (!mounted) return;
     if (photo == null) {
       setState(() => _capturing = false);
+      showWarangSnackBar(
+        context,
+        "Couldn't take photo. Try again.",
+        aboveNavigation: false,
+        duration: const Duration(seconds: 4),
+      );
       return;
     }
+    final captured = photo;
     final reduced = WarangMotion.reduced(context);
     _develop.value = reduced ? 1.0 : 0.0;
     setState(() {
       _capturing = false;
-      _photo = photo;
-      _ownedTempPath = photo.path;
+      _photo = captured;
+      _ownedTempPath = captured.path;
       _cameFromViewfinder = true;
       _stage = _CaptureStage.review;
     });

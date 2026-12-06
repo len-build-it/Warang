@@ -74,6 +74,7 @@ class FakeCaptureCamera implements CaptureCamera {
   int stopCalls = 0;
   int takePhotoCalls = 0;
   int openSettingsCalls = 0;
+  bool failNextPhoto = false;
   final List<double> zoomCalls = [];
   final List<Offset> focusCalls = [];
   final List<CaptureFlash> flashCalls = [];
@@ -169,6 +170,10 @@ class FakeCaptureCamera implements CaptureCamera {
   @override
   Future<XFile?> takePhoto() async {
     takePhotoCalls++;
+    if (failNextPhoto) {
+      failNextPhoto = false;
+      return null;
+    }
     await stop();
     _shotCount++;
     final dir =

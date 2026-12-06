@@ -966,6 +966,7 @@ class _MomentCardState extends State<MomentCard> {
         onTap: widget.onClose,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onTap: widget.onClose,
           onVerticalDragEnd: (details) {
             if ((details.primaryVelocity ?? 0) > 300) widget.onClose();
           },
@@ -974,11 +975,23 @@ class _MomentCardState extends State<MomentCard> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: 'Close',
+                  onPressed: widget.onClose,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  icon: const WarangIcon(WarangGlyphs.close, size: 18),
+                ),
+              ),
               GestureDetector(
                 onHorizontalDragEnd: _onSwipe,
                 child: AnimatedSwitcher(

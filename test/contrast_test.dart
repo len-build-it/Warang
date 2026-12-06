@@ -65,6 +65,16 @@ void main() {
             greaterThanOrEqualTo(3),
           );
         });
+
+        test('focusOutline on $background is at least 3:1', () {
+          expect(
+            contrast(
+              WarangColors.focusOutline(brightness),
+              backgrounds[background]!,
+            ),
+            greaterThanOrEqualTo(3),
+          );
+        });
       }
 
       test('the theme wires the neutrals into Material roles', () {
@@ -76,6 +86,8 @@ void main() {
         expect(theme.inputDecorationTheme.hintStyle?.color, neutrals.inkFaint);
         final enabled = theme.inputDecorationTheme.enabledBorder!;
         expect(enabled.borderSide.color, neutrals.boundary);
+        final focused = theme.inputDecorationTheme.focusedBorder!;
+        expect(focused.borderSide.color, WarangColors.focusOutline(brightness));
       });
 
       for (final category in PlaceCategories.all) {

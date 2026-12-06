@@ -133,7 +133,7 @@ void main() {
 
         focus.requestFocus();
         await tester.pumpAndSettle();
-        expect(well(0).outline?.color, WarangKeepsake.amber.fill);
+        expect(well(0).outline?.color, WarangColors.focusOutline(brightness));
         expect(well(0).outline?.width, 2);
         expect(well(0).press, closeTo(1, .01));
 
@@ -490,5 +490,34 @@ void main() {
     }
     await tester.pump();
     expect(first.debugDisposed, isTrue);
+  });
+
+  testWidgets('WarangField keeps accessible name and error after input', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _host(
+        WarangField(
+          label: 'Trip name',
+          hintText: 'Where to?',
+          controller: controller,
+          errorText: 'Trip name is required',
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'Aklan');
+    await tester.pump();
+
+    final semantics = tester.getSemantics(find.byType(TextField));
+    expect(semantics.label, contains('Trip name'));
+    expect(semantics.label, contains('Trip name is required'));
+    expect(semantics.value, 'Aklan');
+    expect(find.text('Trip name'), findsOneWidget);
+    expect(find.text('Trip name is required'), findsOneWidget);
+    handle.dispose();
   });
 }

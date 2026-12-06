@@ -11,6 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
 import 'package:warang/app/theme/tokens.dart';
+import 'package:warang/core/models.dart';
 import 'package:warang/data/db/database.dart';
 import 'package:warang/data/files/photo_store.dart';
 import 'package:warang/data/repository.dart';
@@ -30,6 +31,21 @@ class _TrackingMapTileStore extends MapTileStore {
   Future<void> clear() async {
     await super.clear();
     if (!cleared.isCompleted) cleared.complete();
+  }
+}
+
+class _SearchErrorRepository extends WarangRepository {
+  _SearchErrorRepository(super.database);
+
+  bool failNext = true;
+
+  @override
+  Future<List<Moment>> searchAsync(String query) async {
+    if (failNext) {
+      failNext = false;
+      throw StateError('search failed');
+    }
+    return const [];
   }
 }
 
@@ -286,7 +302,9 @@ void main() {
 
       expect(find.text('Saved map areas cleared.'), findsOneWidget);
 
-      final footer = find.text('Everything stays on this phone');
+      final footer = find.text(
+        'Your photos and profile stay on this phone. Maps download when needed.',
+      );
       await tester.scrollUntilVisible(footer, 200);
       expect(footer, findsOneWidget);
       await tester.pumpWidget(const SizedBox());
@@ -413,6 +431,41 @@ void main() {
     await tester.pump();
 
     expect(find.text('Version 1.0.0'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('MomentSearchResults shows error state and allows retry', (
+    tester,
+  ) async {
+    final failingRepo = _SearchErrorRepository(database);
+    addTearDown(failingRepo.dispose);
+
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: MomentSearchResults(
+            repository: failingRepo,
+            photoStore: photoStore,
+            query: 'boracay',
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await pumpUntilFound(tester, find.text("Search couldn't finish."));
+
+    expect(find.text("Search couldn't finish."), findsOneWidget);
+    expect(
+      find.text('Your moments are still safe. Try again.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Try again'));
+    await pumpUntilFound(
+      tester,
+      find.text('Nothing here yet, try another word'),
+    );
+    expect(find.text('Nothing here yet, try another word'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

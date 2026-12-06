@@ -265,6 +265,11 @@ void main() {
     await add(tester, latitude: 11.9687);
     await settle(tester);
     expect(find.bySemanticsLabel('2 moments, zoom in'), findsOneWidget);
+    tester
+        .state<WarangMapSurfaceState>(find.byType(WarangMapSurface))
+        .moveToCoordinate(11.9686, 121.918, 18.0);
+    await settle(tester);
+    expect(find.bySemanticsLabel('2 moments, open newest'), findsOneWidget);
     handle.dispose();
   });
 

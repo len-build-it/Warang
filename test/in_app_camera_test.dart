@@ -784,4 +784,29 @@ void main() {
       expect(landscapeRect.width / landscapeRect.height, closeTo(16 / 9, 0.01));
     },
   );
+
+  testWidgets('shutter failure resets busy state and shows retry toast', (
+    tester,
+  ) async {
+    phone(tester);
+    final camera = FakeCaptureCamera(tempDirectory: documents)
+      ..failNextPhoto = true;
+    await tester.pumpWidget(
+      host(const CaptureScreen(fetchLocation: false), camera: camera),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.bySemanticsLabel('Take photo'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text("Couldn't take photo. Try again."), findsOneWidget);
+    expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Take photo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Save'), findsOneWidget);
+  });
 }
