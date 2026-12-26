@@ -257,3 +257,32 @@ Len's approval: "these are approved what about the other findings" (project thre
 | Dependencies | `git diff bc93080 -- pubspec.yaml` | Passed | Only two asset folders added (about 1.5 MB). |
 
 Not checked: a real phone, the map with tiles, and a screen reader pass.
+
+## UI review 2: broken items (2026-12-26)
+
+Branch `fix/ui-review-2`, from `build/phone-check-3` at `3e4c62b`, because it touches the backup and directions screens.
+Len asked "Check other elements on the app and see what needs working on"; the project coordinator then gave the go-ahead to correct the broken items.
+Len has not reviewed or approved these changes.
+The design changes from the same review (camera button, empty photo box, directions card design) are not in this branch.
+
+| Problem | Correction |
+| --- | --- |
+| The map stayed bright in the dark theme | The night filter turns the tiles over: dark land, darker sea, light labels |
+| Days in a chosen date range could not be read | The range uses the amber tint with ink text |
+| "Map not saved here yet" stayed on a map that was visible | The notice shows only when the tile under the place failed to load at the zoom on screen |
+| The toast covered two map buttons | The toast rises above them |
+| The keyboard covered Save on the photo review | Save stays in a bar above the keyboard |
+| Delete, Replace, and Clear looked like Save | They use the C4 danger colours, and a restore offers "Back up first" |
+| Buttons, filters, and the place label were cut or covered at 200% text | Buttons grow to two lines, the placement buttons stack, and the filters and label clear the search pill |
+| Only the icon opened the calendar | The whole date field opens it |
+| The map buttons covered the directions card | The card stands above them |
+
+| Check | Where | Result | Notes |
+| --- | --- | --- | --- |
+| `flutter analyze` | Cloud host, Flutter 3.44.7 | Passed | No issues. |
+| `flutter test` | Cloud host | Passed (`+529: All tests passed!`) | The new and changed tests fail on the old code (7 failures). |
+| Screens, light, dark, and 200% text | Cloud host | Reviewed by eye | Selected screens: [ui-review-2](FEAT-001/ui-review-2/). |
+| Dependencies | `git diff 3e4c62b -- pubspec.yaml` | Passed | No change. |
+
+Not checked: a real phone and a screen reader pass.
+At 200% text with directions open, the place label still covers part of the route, because the card and the label leave little room.
