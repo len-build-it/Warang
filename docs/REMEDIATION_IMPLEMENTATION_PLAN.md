@@ -182,7 +182,7 @@ Choose and record the restore policy before writing code:
 - Restore policy: the recommended one.
   A restore replaces the library on the phone after an explicit confirmation that names what will be deleted.
   Nothing is merged.
-  Len's answer to the decision card for this policy is still open.
+  Len chose this policy on 2026-12-26 (project thread decision card: "Replace, after a clear warning").
 - Hard delete: a restore removes the replaced rows instead of marking them as deleted.
   It starts a new library, and the backup can hold rows with the same IDs.
 - Save, not share: the archive goes out through the Android system file picker (`ACTION_CREATE_DOCUMENT`) and comes in through `ACTION_OPEN_DOCUMENT`.
