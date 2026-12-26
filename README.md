@@ -52,7 +52,11 @@ Stamps always reflect your current moments, never count down, and never track st
 
 **Search.** Full-text search across your moments (captions, place names, and categories) alongside offline place search on the map.
 
-Backup, restore, sharing, and `.travelbook`
+**Backup.** Settings saves your whole library as one file to a place you choose, such as Google Drive, and restores it on a new phone.
+A restore replaces what is on the phone, and asks first.
+The file is not encrypted.
+
+Sharing and `.travelbook`
 import/export are tracked in
 [`docs/REMEDIATION_IMPLEMENTATION_PLAN.md`](docs/REMEDIATION_IMPLEMENTATION_PLAN.md)
 and are not exposed as finished features yet.
