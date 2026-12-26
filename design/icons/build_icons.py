@@ -218,8 +218,16 @@ ICONS = {
         [rrect(3.5, 5, 17, 15, 3)],
     ),
     "settings": (
-        [circle(12, 12, 8), line(12, 12, 15.3, 8.7), dot(12, 12, 2)],
-        [circle(12, 12, 8)],
+        # Two sliders. A dial with one hand read as a gauge.
+        [
+            line(3.5, 7.5, 11, 7.5),
+            circle(14.5, 7.5, 3),
+            line(18.5, 7.5, 20.5, 7.5),
+            line(3.5, 16.5, 5.5, 16.5),
+            circle(9.5, 16.5, 3),
+            line(13, 16.5, 20.5, 16.5),
+        ],
+        [circle(14.5, 7.5, 3), circle(9.5, 16.5, 3)],
     ),
     "theme": (
         [circle(12, 12, 8), half_disc(12, 12, 8, "left")],
@@ -273,42 +281,44 @@ ICONS = {
         [rrect(4, 8, 12, 10, 3)],
     ),
     "catFood": (
+        # A barbecue stick, as on the Food badge.
         [
-            line(7, 4, 7, 20),
-            line(4.8, 4, 4.8, 9),
-            line(9.2, 4, 9.2, 9),
-            line(4.8, 9, 9.2, 9),
-            line(16.5, 11, 16.5, 20),
-            rrect(13.8, 4, 5.4, 7, 2.7),
+            line(12, 2, 12, 5),
+            rrect(7.5, 5, 9, 5, 2),
+            rrect(7.5, 12.5, 9, 5, 2),
+            line(12, 17.5, 12, 22),
         ],
-        [rrect(13.8, 4, 5.4, 7, 2.7)],
+        [rrect(7.5, 5, 9, 5, 2), rrect(7.5, 12.5, 9, 5, 2)],
     ),
     "catSweets": (
+        # A halo-halo glass: ice on top, layers, and a spoon.
         [
-            poly((6, 12.5), (7.5, 19.5), (16.5, 19.5), (18, 12.5), closed=True),
-            arc(12, 12, 6, 180, 360),
-            dot(12, 4.5, 1.5),
+            poly((6, 10.5), (8, 21), (16, 21), (18, 10.5), closed=True),
+            arc(11, 10.5, 4, 180, 360),
+            line(15.5, 9.5, 18.5, 2.5),
+            line(7.2, 15.5, 16.8, 15.5),
         ],
-        [poly((6, 12.5), (7.5, 19.5), (16.5, 19.5), (18, 12.5), closed=True)],
+        [poly((6, 10.5), (8, 21), (16, 21), (18, 10.5), closed=True)],
     ),
     "catNightlife": (
+        # A videoke microphone.
         [
-            poly((5, 5), (19, 5), (12, 13), closed=True),
-            line(12, 13, 12, 20),
-            line(8, 20, 16, 20),
-            dot(14.5, 8, 1.2),
+            circle(15.25, 8.25, 5),
+            poly((10.6, 10.4), (3.8, 18.4), (5.8, 20.4), (13.6, 13), closed=True),
         ],
-        [poly((6.5, 6), (17.5, 6), (12, 12.2), closed=True)],
+        [circle(15.25, 8.25, 5)],
     ),
     "catBeach": (
+        # A paraw: two sails over a hull.
         [
-            arc(12, 11, 7.5, 180, 360),
-            line(4.5, 11, 19.5, 11),
-            line(12, 11, 12, 18),
-            quad((4, 19.5), (8, 17.5), (12, 19.5)),
-            quad((12, 19.5), (16, 21.5), (20, 19.5)),
+            poly((10.5, 3), (10.5, 14.5), (3.5, 14.5), closed=True),
+            poly((14.5, 6.5), (20, 14.5), (14.5, 14.5), closed=True),
+            poly((2.5, 18), (21.5, 18), (18.5, 21), (5.5, 21), closed=True),
         ],
-        [half_disc(12, 11, 7.5, "top")],
+        [
+            poly((10.5, 3), (10.5, 14.5), (3.5, 14.5), closed=True),
+            poly((14.5, 6.5), (20, 14.5), (14.5, 14.5), closed=True),
+        ],
     ),
     "catIsland": (
         [
@@ -330,12 +340,14 @@ ICONS = {
         [poly((3, 19), (9.5, 7), (15, 19), closed=True)],
     ),
     "catPark": (
+        # A kite with its tail.
         [
-            circle(12, 9.5, 5.2),
-            line(12, 14.5, 12, 20),
-            line(5, 20, 19, 20),
+            poly((14.5, 2.5), (20.5, 9), (13, 17), (8, 7.5), closed=True),
+            line(14.5, 2.5, 13, 17),
+            quad((13, 17), (12.5, 21.5), (9, 19.5)),
+            quad((9, 19.5), (5.5, 17.5), (3.5, 21)),
         ],
-        [circle(12, 9.5, 5.2)],
+        [poly((14.5, 2.5), (20.5, 9), (13, 17), (8, 7.5), closed=True)],
     ),
     "catChurch": (
         [
@@ -347,22 +359,24 @@ ICONS = {
         [poly((5, 11.5), (12, 6), (19, 11.5), (19, 20), (5, 20), closed=True)],
     ),
     "catHeritage": (
+        # A bahay na bato: a wide roof, capiz windows, and a stone floor.
         [
-            poly((4, 9), (12, 4.5), (20, 9), closed=True),
-            line(6.5, 9.5, 6.5, 18),
-            line(12, 9.5, 12, 18),
-            line(17.5, 9.5, 17.5, 18),
-            line(4, 19.5, 20, 19.5),
+            poly((2.5, 9.5), (6, 3.5), (18, 3.5), (21.5, 9.5), closed=True),
+            poly((5, 9.5), (5, 20.5), (19, 20.5), (19, 9.5)),
+            line(5, 14.5, 19, 14.5),
+            line(12, 9.5, 12, 14.5),
         ],
-        [poly((4, 9), (12, 4.5), (20, 9), closed=True)],
+        [poly((2.5, 9.5), (6, 3.5), (18, 3.5), (21.5, 9.5), closed=True)],
     ),
     "catMarket": (
+        # A bayong: a woven bag with a round handle.
         [
-            rrect(5, 8.5, 14, 11.5, 2.5),
-            arc(12, 8.5, 3.5, 180, 360),
-            line(5, 13, 19, 13),
+            poly((3.5, 10), (20.5, 10), (18.5, 20.5), (5.5, 20.5), closed=True),
+            arc(12, 10, 5, 180, 360),
+            line(9, 13.5, 9, 17),
+            line(15, 13.5, 15, 17),
         ],
-        [rrect(5, 8.5, 14, 11.5, 2.5)],
+        [poly((3.5, 10), (20.5, 10), (18.5, 20.5), (5.5, 20.5), closed=True)],
     ),
     "catStay": (
         [
@@ -625,7 +639,7 @@ def fill_outline(shape):
         return [_orient(_rrect_points(x, y, w, h, r))]
     if kind == "half":
         (cx, cy), r, side = shape[1:]
-        start = 90 if side == "left" else -90
+        start = {"left": 90, "right": -90, "top": 180}[side]
         points = []
         for i in range(25):
             a = math.radians(start + 180 * i / 24)
