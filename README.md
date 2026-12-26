@@ -137,7 +137,9 @@ test/             Widget and data-layer tests
 Warang makes no account, no sync, no telemetry, and no geocoding calls.
 Place search uses a bundled read-only Philippine place book (`assets/place_book/place_book.sqlite`, built from OpenStreetMap data under the ODbL), so search queries never leave the phone.
 Photos and locations live in the app's own storage and are never uploaded by Warang.
-OpenStreetMap tiles are the only network fetch, which means OpenStreetMap's servers see which map areas you view; tiles are cached for revisiting areas offline.
+Warang makes two kinds of network request.
+Map tiles come from OpenStreetMap, so its servers see which map areas you view; tiles are cached for revisiting areas offline.
+When you tap Directions, your current location and the chosen place are sent to the FOSSGIS routing service (`routing.openstreetmap.de`) to find the road route; without a connection, Warang shows a straight line instead.
 Android cloud backup and device transfer are disabled for the app's data.
 
 ## License
