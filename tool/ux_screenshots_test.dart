@@ -6,6 +6,7 @@
 //
 // Output: docs/evidence/FEAT-001/<UX_LABEL>/. Map tiles cannot load in the
 // test host, so the map renders as its ground colour.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
+import 'package:warang/app/backup_providers.dart';
 import 'package:warang/app/camera/capture_camera.dart';
 import 'package:warang/app/device_providers.dart';
 import 'package:warang/app/theme/components.dart';
@@ -38,6 +40,7 @@ import 'package:warang/features/map/map_tile_store.dart';
 import 'package:warang/features/map/warang_map.dart';
 import 'package:warang/features/places/place_picker_sheet.dart';
 import 'package:warang/features/search/search_tab_screen.dart';
+import 'package:warang/features/settings/settings_screen.dart';
 
 import '../test/support/fake_capture_camera.dart';
 import '../test/support/place_book_fixture.dart';
@@ -48,6 +51,26 @@ class _ReadyPlaceBookNotifier extends PlaceBookNotifier {
 
   @override
   PlaceBookState build() => PlaceBookState.ready(_book);
+}
+
+/// A file picker that stays open while a backup is saved, and picks that
+/// backup for a restore.
+class _HeldBackupFiles extends BackupFiles {
+  _HeldBackupFiles(this._saved);
+  final File _saved;
+  final saving = Completer<bool>();
+
+  @override
+  Future<bool> save(File archive, String name) async {
+    await archive.copy(_saved.path);
+    return saving.future;
+  }
+
+  @override
+  Future<bool> open(File destination) async {
+    await _saved.copy(destination.path);
+    return true;
+  }
 }
 
 const _label = String.fromEnvironment('UX_LABEL', defaultValue: 'latest');
@@ -249,6 +272,7 @@ void main() {
     Brightness brightness, {
     LocationReader? locate,
     FakeCaptureCamera? camera,
+    BackupFiles? backupFiles,
   }) => ProviderScope(
     overrides: [
       repositoryProvider.overrideWithValue(repository),
@@ -260,6 +284,8 @@ void main() {
                 const LocationFix(latitude: 11.9686, longitude: 121.918),
       ),
       if (camera != null) captureCameraProvider.overrideWithValue(camera),
+      if (backupFiles != null)
+        backupFilesProvider.overrideWithValue(backupFiles),
     ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -407,6 +433,31 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('About Warang'));
       await shot(tester, '19_about_$theme');
+    });
+
+    testWidgets('backup $theme', (tester) async {
+      phone(tester);
+      await seed(tester);
+      final files = _HeldBackupFiles(File(p.join(documents.path, 'saved.zip')));
+      await tester.pumpWidget(
+        host(const SettingsScreen(), brightness, backupFiles: files),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Back up'));
+      for (var turn = 0; turn < 20; turn++) {
+        await settle(tester);
+        if (find.text('Saving your backup').evaluate().isNotEmpty) break;
+      }
+      await shot(tester, '36_backup_running_$theme');
+      files.saving.complete(true);
+      await settle(tester);
+      await shot(tester, '37_backup_saved_$theme');
+      await tester.tap(find.text('Restore'));
+      for (var turn = 0; turn < 20; turn++) {
+        await settle(tester);
+        if (find.byType(FilledButton).evaluate().isNotEmpty) break;
+      }
+      await shot(tester, '38_restore_confirm_$theme');
     });
 
     testWidgets('photo pins $theme', (tester) async {

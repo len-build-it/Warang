@@ -265,6 +265,11 @@ void main() {
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('You'), findsOneWidget);
       expect(find.text('Storage'), findsOneWidget);
+      expect(find.text('Backup'), findsOneWidget);
+      final clearButton = find.widgetWithText(WarangButton, 'Clear');
+      await tester.scrollUntilVisible(clearButton, 100);
+      await tester.ensureVisible(clearButton);
+      await tester.pump();
       expect(find.text('Map'), findsOneWidget);
       expect(find.text('Follows your phone'), findsOneWidget);
       expect(find.text('Clean up'), findsNothing);
@@ -272,9 +277,6 @@ void main() {
       expect(find.text('Copy caption on share'), findsNothing);
       expect(find.text('Corner mark on images'), findsNothing);
       expect(find.textContaining('Nothing leaves it'), findsNothing);
-
-      final clearButton = find.widgetWithText(WarangButton, 'Clear');
-      expect(clearButton, findsOneWidget);
 
       // Clear asks first; Cancel keeps the cache.
       await tester.tap(clearButton);

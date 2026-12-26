@@ -261,6 +261,12 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(host(screen));
       await settle(tester);
+      final list = find.byType(ListView);
+      if (shown && screen is SettingsScreen) {
+        // It sits at the end of the list, which is taller than the screen.
+        await tester.drag(list, const Offset(0, -600));
+        await settle(tester);
+      }
       expect(
         find.byType(MayaCompanion),
         shown ? findsWidgets : findsNothing,

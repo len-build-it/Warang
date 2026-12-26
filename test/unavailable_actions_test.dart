@@ -36,12 +36,6 @@ void main() {
     await database.close();
   });
 
-  testWidgets('unavailable backup is absent from settings', (tester) async {
-    await tester.pumpWidget(_app(repository, const SettingsScreen()));
-
-    expect(find.text('Back up everything'), findsNothing);
-  });
-
   testWidgets('unavailable travelbook action is absent from the You sheet', (
     tester,
   ) async {

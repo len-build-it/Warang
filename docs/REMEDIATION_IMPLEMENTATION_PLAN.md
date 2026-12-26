@@ -177,20 +177,40 @@ Choose and record the restore policy before writing code:
 - If merge is required, define deterministic ID-collision and duplicate-photo
   rules first. Do not improvise them in the restore code.
 
+### Decisions (2026-12-26)
+
+- Restore policy: the recommended one.
+  A restore replaces the library on the phone after an explicit confirmation that names what will be deleted.
+  Nothing is merged.
+  Len's answer to the decision card for this policy is still open.
+- Hard delete: a restore removes the replaced rows instead of marking them as deleted.
+  It starts a new library, and the backup can hold rows with the same IDs.
+- Save, not share: the archive goes out through the Android system file picker (`ACTION_CREATE_DOCUMENT`) and comes in through `ACTION_OPEN_DOCUMENT`.
+  The picker reaches Google Drive, needs no storage permission or package, and reports whether the file was saved.
+  The share sheet does not report that, so the last-backup date could be false.
+- Archive: an ordinary ZIP file whose entries are stored without compression, because photos do not get smaller and a container without compression cannot hide a decompression bomb.
+  The archive code that this plan wanted to reuse was removed by FEAT-002.
+  `lib/data/backup/stored_zip.dart` replaces it without a new dependency.
+- Library data: a copy of the database, not JSON.
+  A backup from an older Warang goes through the same tested migrations as an older installation.
+- Deleted moments, places, and trips are removed from the copy before it leaves the app.
+- The file is not encrypted.
+  Settings tells the person to keep it private.
+
 ### Tasks
 
-- [ ] Define a versioned backup manifest containing the profile, trips,
+- [x] Define a versioned backup manifest containing the profile, trips,
   moments, photos, and app metadata needed for restoration. Reuse the existing
   archive and photo-store primitives; do not add a backup package.
-- [ ] Export database data and every live photo into one temporary archive,
-  then share that file through the system sheet.
-- [ ] Validate the entire archive before changing local data during restore.
-- [ ] Restore database records and photos transactionally where possible; on
+- [x] Export database data and every live photo into one temporary archive,
+  then save that file through the system file picker.
+- [x] Validate the entire archive before changing local data during restore.
+- [x] Restore database records and photos transactionally where possible; on
   failure, remove only files created by the failed restore and preserve the
   prior library.
-- [ ] Add a last-successful-backup timestamp only after a successful archive
+- [x] Add a last-successful-backup timestamp only after a successful archive
   has been created. Do not add reminder scheduling in this phase.
-- [ ] Re-enable the backup control only after export and restore tests pass.
+- [x] Re-enable the backup control only after export and restore tests pass.
 
 ### Required tests
 
@@ -210,6 +230,10 @@ Choose and record the restore policy before writing code:
    tests.
 4. `feat(settings): expose verified backup and restore actions` — widget
    tests.
+
+**Progress 2026-12-26:** implemented on `feat/backup-restore`.
+Evidence is in [REMEDIATION-phase-2-verification.md](evidence/REMEDIATION-phase-2-verification.md).
+The first acceptance item needs a physical phone and is still open.
 
 ### Acceptance
 

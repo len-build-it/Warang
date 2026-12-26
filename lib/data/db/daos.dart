@@ -312,6 +312,16 @@ class AppMetaDao extends DatabaseAccessor<WarangDatabase>
     return row?.value;
   }
 
+  static const _lastBackupKey = 'lastBackupAt';
+
+  Future<DateTime?> readLastBackup() async {
+    final value = await readValue(_lastBackupKey);
+    return value == null ? null : DateTime.tryParse(value)?.toLocal();
+  }
+
+  Future<void> writeLastBackup(DateTime at, DateTime now) =>
+      writeValue(_lastBackupKey, at.toUtc().toIso8601String(), now);
+
   Future<void> writeValue(String key, String value, DateTime now) async {
     await into(appMeta).insertOnConflictUpdate(
       AppMetaCompanion.insert(

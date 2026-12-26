@@ -46,6 +46,11 @@ class PhotoStore {
   PhotoStore({this.documentsDirectory});
   final Directory? documentsDirectory;
   Directory? _documentsDirectory;
+  Future<void> _lastExclusive = Future.value();
+
+  /// The folder a restore unpacks photos into before they join the library.
+  /// Nothing in it is ever part of the library.
+  static const restoreFolder = 'warang/restore';
   static const maxLongEdge = 2000;
   static const squareThumbnailEdge = 600;
   static const thumbnailLongEdge = squareThumbnailEdge;
@@ -246,7 +251,20 @@ class PhotoStore {
     return _storeDecoded(bytes, cropOffset: cropOffset, now: now);
   }
 
-  Future<PhotoSweepResult> sweepOrphans(WarangDatabase database) async {
+  /// Runs [action] after every earlier exclusive action has ended.
+  ///
+  /// The orphan sweep deletes files that no row names yet, which is what
+  /// restored photos are until the restore commits, so the two take turns.
+  Future<T> exclusive<T>(Future<T> Function() action) {
+    final result = _lastExclusive.then((_) => action());
+    _lastExclusive = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<PhotoSweepResult> sweepOrphans(WarangDatabase database) =>
+      exclusive(() => _sweepOrphans(database));
+
+  Future<PhotoSweepResult> _sweepOrphans(WarangDatabase database) async {
     final activeRows = await database.photosDao.getActive();
     final liveRows = await database.photosDao.getLive();
     final liveIds = liveRows.map((row) => row.id).toSet();
@@ -298,6 +316,8 @@ class PhotoStore {
     final sweepRoots = [
       Directory(p.join(root.path, 'warang', 'photos')),
       Directory(p.join(root.path, 'warang', 'profile')),
+      // Left behind when the app was closed in the middle of a restore.
+      Directory(p.joinAll([root.path, ...p.posix.split(restoreFolder)])),
     ];
     for (final sweepRoot in sweepRoots) {
       if (!await sweepRoot.exists()) continue;

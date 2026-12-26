@@ -1,13 +1,14 @@
 # Specification index
 
 Created: 2026-10-16T22:55:00+08:00
-Updated: 2026-12-26T15:50:00+08:00
+Updated: 2026-12-26T22:00:00+08:00
 
 | Category | ID | Current path | Revision | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
 | Product architecture and history | - | [docs/IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | `dc407c5` | Historical authority for architecture, stack, data model, and commit protocol | - |
 | Visual design | - | [docs/DESIGN_SPEC.md](DESIGN_SPEC.md) (pointer) | - | Replaced by FEAT-003 for appearance and motion; revision 1 archived at [docs/archive/DESIGN_SPEC-r1.md](archive/DESIGN_SPEC-r1.md) | - |
-| Remediation | - | [docs/REMEDIATION_IMPLEMENTATION_PLAN.md](REMEDIATION_IMPLEMENTATION_PLAN.md) | `dc407c5` | Active for backup, `.travelbook`, sharing, map caching, and release; FEAT-001 completes its 4A, 4B (edit and location), 4C, and the Phase 6 settings item | - |
+| Remediation | - | [docs/REMEDIATION_IMPLEMENTATION_PLAN.md](REMEDIATION_IMPLEMENTATION_PLAN.md) | `dc407c5` | Phase 2 (backup and restore) implemented on `feat/backup-restore`, phone check pending; active for `.travelbook`, sharing, map caching, and release; FEAT-001 completes its 4A, 4B (edit and location), 4C, and the Phase 6 settings item | - |
+| Evidence | Remediation Phase 2 | [docs/evidence/REMEDIATION-phase-2-verification.md](evidence/REMEDIATION-phase-2-verification.md) | - | Host tests recorded; phone check pending | - |
 | UI design update | - | [docs/archive/DESIGN_UPDATE_IMPLEMENTATION_PLAN.md](archive/DESIGN_UPDATE_IMPLEMENTATION_PLAN.md) | `dc407c5` | Complete (archived) | - |
 | Feature | FEAT-001 | [docs/features/FEAT-001-user-flow-quality.md](features/FEAT-001-user-flow-quality.md) | 1 | Implemented | - |
 | Plan | FEAT-001 | [docs/plans/FEAT-001-implementation.md](plans/FEAT-001-implementation.md) | 1 | Complete | - |

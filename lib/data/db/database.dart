@@ -32,8 +32,10 @@ class WarangDatabase extends _$WarangDatabase {
   factory WarangDatabase.open(File file) =>
       WarangDatabase(NativeDatabase.createInBackground(file));
 
+  static const currentSchemaVersion = 4;
+
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => currentSchemaVersion;
 
   static final _categoryNameCaseSql = _buildCategoryNameCaseSql();
 

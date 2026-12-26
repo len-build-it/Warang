@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app.dart';
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
+import '../backup/backup_flow.dart';
 import '../maya/maya_companion.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -182,6 +183,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const SizedBox(height: 12),
                     WarangButton.primary(label: 'Start', onPressed: start),
                   ],
+                ),
+                const SizedBox(height: 12),
+                WarangButton.quiet(
+                  label: 'Restore a backup',
+                  onPressed: () => restoreLibrary(context, ref, firstRun: true),
                 ),
                 const SizedBox(height: 26),
                 Text(
