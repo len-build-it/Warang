@@ -17,9 +17,19 @@ export 'motion.dart';
 export 'palette.dart';
 export 'warang_icons.dart';
 
+/// The button in a dialog that deletes something: C4 danger colours, so it
+/// never looks like Save.
+ButtonStyle dangerDialogButton(BuildContext context) {
+  final brightness = Theme.of(context).brightness;
+  return FilledButton.styleFrom(
+    backgroundColor: WarangKeepsake.gumamela.tint(brightness),
+    foregroundColor: WarangKeepsake.gumamela.text(brightness),
+  );
+}
+
 /// Shows a C12 toast above the navigation when [aboveNavigation] is true.
 ///
-/// It rises above the dock, leaves after [duration], and offers [action]
+/// It rises above the dock and the map's buttons, leaves after [duration], and offers [action]
 /// (for example "Undo") inside the pill.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showWarangSnackBar(
   BuildContext context,
@@ -30,8 +40,10 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showWarangSnackBar(
   Widget? leading,
   bool replace = true,
 }) {
+  // The scaffold already lifts a floating bar above the system inset.
   final bottom = aboveNavigation
-      ? WarangLayout.navigationHeight(context) + 8
+      ? WarangLayout.mapControlsClearance(context) -
+            MediaQuery.viewPaddingOf(context).bottom
       : 16.0;
   final messenger = ScaffoldMessenger.of(context);
   if (replace) messenger.hideCurrentSnackBar();
@@ -54,6 +66,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showWarangSnackBar(
       behavior: SnackBarBehavior.floating,
       backgroundColor: Colors.transparent,
       elevation: 0,
+      // The pill's shadow falls outside the bar.
+      clipBehavior: Clip.none,
       padding: EdgeInsets.zero,
       margin: EdgeInsets.fromLTRB(16, 0, 16, bottom),
     ),

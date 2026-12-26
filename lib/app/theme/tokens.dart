@@ -189,6 +189,11 @@ abstract final class WarangLayout {
     if (usesRail(context)) return 0.0;
     return navigationHeight(context) + captureOuterDiameter / 2;
   }
+
+  /// Content placed above this height also clears the map's round buttons,
+  /// which stand beside the capture button.
+  static double mapControlsClearance(BuildContext context) =>
+      navigationHeight(context) + 64;
 }
 
 @immutable
@@ -271,6 +276,9 @@ ThemeData buildWarangTheme(Brightness brightness) {
     onPrimary: WarangColors.accentInk,
     secondary: soft,
     onSecondary: surface,
+    // The stock date picker draws the chosen range with this pair.
+    secondaryContainer: WarangKeepsake.amber.tint(brightness),
+    onSecondaryContainer: ink,
     error: WarangColors.error(brightness),
     onError: WarangColors.onError(brightness),
     surface: surface,

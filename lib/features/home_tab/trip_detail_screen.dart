@@ -118,6 +118,7 @@ class _TripDetailView extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: dangerDialogButton(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete trip'),
           ),

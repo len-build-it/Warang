@@ -188,6 +188,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: dangerDialogButton(context),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Clear map areas'),
           ),
