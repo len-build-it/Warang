@@ -38,4 +38,7 @@ Updated: 2026-12-05T16:33:00+08:00
 | Feature | FEAT-009 | [docs/features/FEAT-009-warang-snap-and-share.md](features/FEAT-009-warang-snap-and-share.md) | 2 | Approved - in progress on `feat/warang-snap` | Amends FEAT-008 viewfinder/review and FEAT-003 sharing non-goal |
 | Plan | FEAT-009 | [docs/plans/FEAT-009-implementation.md](plans/FEAT-009-implementation.md) | 2 | Approved - Phase 0 in progress | - |
 | Evidence | FEAT-009 | [docs/evidence/FEAT-009-verification.md](evidence/FEAT-009-verification.md) | - | In progress | - |
+| Feature | FEAT-005 | [docs/features/FEAT-005-directions-to-a-place.md](features/FEAT-005-directions-to-a-place.md) | 1 | Approved - Phase 0 in progress | Narrows IMPLEMENTATION_PLAN section 2 for online routing |
+| Plan | FEAT-005 | [docs/plans/FEAT-005-implementation.md](plans/FEAT-005-implementation.md) | 1 | Approved - Phase 0 in progress | - |
+| Evidence | FEAT-005 | [docs/evidence/FEAT-005-verification.md](evidence/FEAT-005-verification.md) | - | Baseline recorded | - |
 | Handoff | - | [HANDOFF.md](../HANDOFF.md) | - | Current | - |

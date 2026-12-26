@@ -11,6 +11,7 @@ Feature: FEAT-009 Warang snap and share-out (spec and plan revision 2, approved)
 
 - [docs/features/FEAT-008-in-app-camera.md](docs/features/FEAT-008-in-app-camera.md), [docs/plans/FEAT-008-implementation.md](docs/plans/FEAT-008-implementation.md), and [docs/research/RES-004-in-app-camera-instants.md](docs/research/RES-004-in-app-camera-instants.md) (approved; merged on `master`)
 - [docs/features/FEAT-006-living-maya.md](docs/features/FEAT-006-living-maya.md) and [docs/plans/FEAT-006-implementation.md](docs/plans/FEAT-006-implementation.md) (approved; merged via PR #2)
+- [docs/features/FEAT-005-directions-to-a-place.md](docs/features/FEAT-005-directions-to-a-place.md) and [docs/plans/FEAT-005-implementation.md](docs/plans/FEAT-005-implementation.md) (approved; active on `feat/directions-to-a-place`)
 - [AGENTS.md](AGENTS.md), [GEMINI.md](GEMINI.md), and [CLAUDE.md](CLAUDE.md)
 - [docs/SPEC_INDEX.md](docs/SPEC_INDEX.md)
 - [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) (architecture; T17 keeps the tile cache in `sqflite`)
@@ -125,6 +126,8 @@ FEAT-009 Phase 3 complete in `feat(snap): FEAT-009 phase 3 - reframe review and 
 FEAT-008 viewfinder pill colour and contrast note (2026-12-01): `ViewfinderPill` uses theme-aware `WarangNeutrals.of(context)` (`surface` and `ink`) per FEAT-003 V1/REQ-024 and FEAT-008's `surface` pill spec, so Close, flash, and Flip already render as light `#FBFAF5` clay pills with `#1A1D18` dark ink in Light theme and as dark `#221F19` clay pills with `#EDEBE3` ink in Dark theme (which is why they appeared dark during Len's dark-mode phone test).
 Forcing light `#FBFAF5` pills in Dark theme was not done because a WCAG 2.2 contrast check over a bright `#FFFFFF` scene shows `lightSurface` (`#FBFAF5`) fails 3:1 non-text UI boundary contrast even under the scrims (`1.54:1` under the 20% black top scrim `#CCCCCC`, `2.01:1` under the 30% black bottom scrim `#B2B2B2`, `1.05:1` with no scrim; internal text `#1A1D18` on `#FBFAF5` is `16.30:1`), whereas `darkSurface` (`#221F19`) passes over bright scenes (`10.23:1` under 20% scrim, `7.84:1` under 30% scrim; internal text `#EDEBE3` on `#221F19` is `13.77:1`).
 If Len wants light `#FBFAF5` pills forced in Dark theme anyway (for example with a dark outline so they remain visible over bright skies), that needs an explicit spec amendment.
+FEAT-005 Phases 0-4 complete on `feat/directions-to-a-place` (waiting on Len's Planned stop visual review of directions screenshots in `docs/evidence/FEAT-001/feat-005-phase-4-v2/` and `feat-005-phase-4-v2-text-2x/` before Phase 5).
+Note (FEAT-005 Phase 4): the icon font has no `directions` glyph, so the place marker's Directions button reuses `WarangGlyphs.explore`.
 
 ## Checks and evidence
 
