@@ -30,7 +30,7 @@ class PlaceCategory {
     if (t != null) return t.tint(brightness);
     return brightness == Brightness.dark
         ? WarangColors.darkSurfaceRaised
-        : WarangColors.lightGround;
+        : WarangColors.lightLine;
   }
 
   Color discForeground(Brightness brightness) {

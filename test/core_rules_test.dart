@@ -144,6 +144,12 @@ void main() {
     });
   });
 
+  test('a trip counts its first and last day, across a clock change', () {
+    expect(calendarDays(DateTime(2026, 9, 6), DateTime(2026, 9, 14)), 9);
+    expect(calendarDays(DateTime(2026, 9, 6), DateTime(2026, 9, 6)), 1);
+    expect(calendarDays(DateTime(2026, 12, 30), DateTime(2027, 1, 2)), 4);
+  });
+
   group('formatCoordinates', () {
     test('uses hemispheres and three decimals', () {
       expect(formatCoordinates(11.96864, 121.91804), '11.969°N · 121.918°E');

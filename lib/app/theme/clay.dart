@@ -20,7 +20,10 @@ abstract final class WarangRadius {
 }
 
 /// FEAT-003 V5 clay depth levels.
-enum ClayDepth { clay1, clay2, clay3, pressed, inset, flat }
+///
+/// `paper` casts a shadow but has no highlight, shade, or rim: a photo print
+/// or a postcard is thin card, not clay.
+enum ClayDepth { clay1, clay2, clay3, pressed, inset, flat, paper }
 
 /// The numbers behind one depth level, for one theme.
 @immutable
@@ -127,6 +130,11 @@ class ClayDepthSpec {
       inset: true,
     ),
     ClayDepth.flat: ClayDepthSpec(),
+    ClayDepth.paper: ClayDepthSpec(
+      shadowY: 4,
+      shadowBlur: 12,
+      shadowAlpha: .22,
+    ),
   };
 
   static const _dark = {
@@ -156,6 +164,7 @@ class ClayDepthSpec {
     ),
     ClayDepth.inset: ClayDepthSpec(rimAlpha: .30, inset: true),
     ClayDepth.flat: ClayDepthSpec(),
+    ClayDepth.paper: ClayDepthSpec(shadowY: 4, shadowBlur: 14, shadowAlpha: .5),
   };
 
   static ClayDepthSpec lerp(ClayDepthSpec a, ClayDepthSpec b, double t) {

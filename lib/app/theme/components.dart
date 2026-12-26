@@ -12,6 +12,7 @@ import 'warang_icons.dart';
 
 export 'clay.dart';
 export 'clay_components.dart';
+export 'keepsakes.dart';
 export 'motion.dart';
 export 'palette.dart';
 export 'warang_icons.dart';
@@ -496,27 +497,6 @@ class WarangClusterPin extends StatelessWidget {
   }
 }
 
-/// An S11 settings group's card: `surface` clay at `clay1` with `rCard`
-/// corners.
-class WarangSettingsCard extends StatelessWidget {
-  const WarangSettingsCard({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => ClaySurface(
-    depth: ClayDepth.clay1,
-    borderRadius: BorderRadius.circular(WarangRadius.card),
-    clipBehavior: Clip.antiAlias,
-    child: Material(
-      type: MaterialType.transparency,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    ),
-  );
-}
-
 /// An S11 row: 56 tall, its label in `body` and its value in `meta`.
 class WarangSettingsRow extends StatelessWidget {
   const WarangSettingsRow({
@@ -538,17 +518,19 @@ class WarangSettingsRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Row(
           children: [
+            // The value ends at the row's right edge. Each has a fixed
+            // share of the row, so at large text sizes both wrap instead of
+            // one crushing the other.
             Expanded(
+              flex: trailing == null ? 1 : 2,
               child: Text(
                 label,
                 style: WarangType.body.copyWith(color: neutrals.ink),
               ),
             ),
-            // Label and value share the row, so at large text sizes both
-            // wrap instead of one crushing the other.
             if (value != null) ...[
               const SizedBox(width: 12),
-              Flexible(
+              Expanded(
                 child: Text(
                   value!,
                   textAlign: TextAlign.end,

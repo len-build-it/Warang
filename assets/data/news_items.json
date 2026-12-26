@@ -1,23 +1,38 @@
 [
   {
-    "title": "Leave a little room for the unexpected",
-    "body": "The best travel memories are often the places that were not on the plan. Keep your map open and let the day change shape.",
-    "category": "Travel note",
-    "icon": "explore",
-    "date": "2026-08-23"
+    "title": "Seven pools, one waterfall",
+    "body": "Jawili Falls steps down through seven basins. Start at the lowest one and climb until you find your own pool.",
+    "place": "Jawili Falls",
+    "area": "Tangalan, Aklan",
+    "picture": "jawili",
+    "badge": "nature",
+    "date": "2026-12-26"
   },
   {
-    "title": "Capture the ordinary, too",
-    "body": "A familiar street, a favorite table, or the light on the walk home can become the detail you most want to remember.",
-    "category": "Warang tip",
-    "icon": "camera_alt",
-    "date": "2026-08-23"
+    "title": "Walk through the mangroves",
+    "body": "A wooden path goes through a forest that the people of Kalibo planted by hand. Look down: small crabs live between the roots.",
+    "place": "Bakhawan Eco-Park",
+    "area": "Kalibo, Aklan",
+    "picture": "bakhawan",
+    "badge": "park",
+    "date": "2026-12-26"
+  },
+  {
+    "title": "The beach with the shells",
+    "body": "Puka Beach has its name from the small shells in its sand. It is at the north end of Boracay, away from the busy stations.",
+    "place": "Puka Beach",
+    "area": "Malay, Aklan",
+    "picture": "puka",
+    "badge": "beach",
+    "date": "2026-12-26"
   },
   {
     "title": "Your book stays with you",
     "body": "Warang keeps your moments, trips, and photographs on this phone, with no account required.",
-    "category": "About Warang",
-    "icon": "auto_stories",
+    "place": "From Warang",
+    "area": "To you",
+    "picture": "notes",
+    "badge": "cafe",
     "date": "2026-08-23"
   }
 ]

@@ -34,7 +34,7 @@ void main() {
   });
 
   setUp(() async {
-    WarangStamp.resetSession();
+    PopOnce.resetSession();
     database = WarangDatabase.memory();
     repository = WarangRepository(database);
     await repository.initialize();
@@ -196,13 +196,14 @@ void main() {
     );
   });
 
-  testWidgets('the top of the Add location stamp takes taps', (tester) async {
+  testWidgets('the top of the Add location button takes taps', (tester) async {
     final moment = await add(tester, latitude: null, longitude: null);
     final container = await open(tester);
     container.read(selectedMomentProvider.notifier).select(moment);
     await settle(tester);
-    final stamp = tester.getRect(find.byType(WarangStamp));
-    await tester.tapAt(stamp.center - const Offset(0, 22));
+    final stamp = tester.getRect(find.bySemanticsLabel('Add location'));
+    expect(stamp.height, greaterThanOrEqualTo(48));
+    await tester.tapAt(stamp.topCenter + const Offset(0, 3));
     await settle(tester);
     expect(find.text('Move the map to the spot'), findsOneWidget);
   });
@@ -418,20 +419,4 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets('three stamp lines get room inside the dashed ring', (
-    tester,
-  ) async {
-    await open(
-      tester,
-      home: const Center(
-        child: WarangStamp.place(
-          id: 'three',
-          lines: ['11.969°N', '121.918°E', '10:45 pm'],
-          tone: WarangKeepsake.dagat,
-        ),
-      ),
-    );
-    expect(tester.getSize(find.byType(WarangStamp)), const Size(120, 80));
-  });
 }

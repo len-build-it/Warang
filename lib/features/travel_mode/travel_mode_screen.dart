@@ -21,6 +21,7 @@ import '../../core/place_categories.dart';
 import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
 import '../../data/places/place_book.dart';
+import '../../data/places/place_book_installer.dart';
 import '../../data/repository.dart';
 import '../directions/directions_card.dart';
 import '../directions/directions_controller.dart';
@@ -620,6 +621,18 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                       onDelete: () => _delete(selected),
                       onPlaceOnMap: () => _startPlacement(selected),
                       onSwipe: (direction) => _swipe(selected, direction),
+                      town:
+                          selected.latitude == null ||
+                              selected.longitude == null
+                          ? null
+                          : ref
+                                .watch(
+                                  townProvider((
+                                    selected.latitude!,
+                                    selected.longitude!,
+                                  )),
+                                )
+                                .value,
                     ),
                   ),
                 ),
@@ -976,6 +989,7 @@ class MomentCard extends StatefulWidget {
     this.onDelete,
     this.onPlaceOnMap,
     this.onSwipe,
+    this.town,
   });
   final Moment moment;
   final WarangRepository repository;
@@ -990,6 +1004,9 @@ class MomentCard extends StatefulWidget {
 
   /// Asks for the previous (-1) or next (+1) moment.
   final ValueChanged<int>? onSwipe;
+
+  /// The town for the photo's postmark, when it is known.
+  final String? town;
 
   @override
   State<MomentCard> createState() => _MomentCardState();
@@ -1124,20 +1141,20 @@ class _MomentCardState extends State<MomentCard> {
                     moment: moment,
                     photoStore: widget.photoStore,
                     onPlaceOnMap: widget.onPlaceOnMap,
+                    town: widget.town,
                   ),
                 ),
               ),
               const SizedBox(height: 14),
               if (moment.placeLabel != null &&
-                  moment.placeLabel!.trim().isNotEmpty &&
-                  PlaceCategories.byKey(moment.placeCategory) != null) ...[
+                  moment.placeLabel!.trim().isNotEmpty) ...[
                 Row(
                   children: [
-                    CategoryDisc(
-                      category: PlaceCategories.byKey(moment.placeCategory)!,
-                      size: 32,
-                    ),
-                    const SizedBox(width: 10),
+                    if (PlaceCategories.byKey(moment.placeCategory)
+                        case final category?) ...[
+                      CategoryDisc(category: category, size: 32),
+                      const SizedBox(width: 10),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

@@ -29,7 +29,7 @@ void main() {
   });
 
   setUp(() async {
-    WarangStamp.resetSession();
+    PopOnce.resetSession();
     database = WarangDatabase.memory();
     repository = WarangRepository(database);
     await repository.initialize();
@@ -149,7 +149,7 @@ void main() {
     expect(long.maxLines, 3);
   });
 
-  testWidgets('the stamps count up the first time only', (tester) async {
+  testWidgets('the counters count up the first time only', (tester) async {
     await tester.runAsync(() async {
       for (var index = 0; index < 5; index++) {
         await repository.addMoment(caption: 'Moment $index');
@@ -166,7 +166,7 @@ void main() {
     expect(find.text('5'), findsWidgets);
   });
 
-  testWidgets('under reduced motion the stamps show their totals at once', (
+  testWidgets('under reduced motion the counters show their totals at once', (
     tester,
   ) async {
     await tester.runAsync(() => repository.addMoment(caption: 'One'));

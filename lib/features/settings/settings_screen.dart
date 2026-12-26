@@ -105,27 +105,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  MayaCompanion(
-                    size: 40,
-                    place: MayaPlace.settings,
-                    pose: contextPose(
-                      now: DateTime.now(),
-                      trips: repository.trips,
-                      moments: repository.moments,
-                      fallback: MayaPose.sitting,
+              Padding(
+                // Starts where the cards start.
+                padding: const EdgeInsets.only(left: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    MayaCompanion(
+                      size: 40,
+                      place: MayaPlace.settings,
+                      pose: contextPose(
+                        now: DateTime.now(),
+                        trips: repository.trips,
+                        moments: repository.moments,
+                        fallback: MayaPose.sitting,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      'Your photos and profile stay on this phone. Maps download when needed.',
-                      style: WarangType.meta.copyWith(color: neutrals.inkFaint),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        'Your photos and profile stay on this phone. Maps download when needed.',
+                        style: WarangType.meta.copyWith(
+                          color: neutrals.inkFaint,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -192,7 +198,7 @@ class _Group extends StatelessWidget {
               style: WarangType.meta.copyWith(color: neutrals.inkSoft),
             ),
           ),
-          WarangSettingsCard(
+          WarangFlatCard(
             children: [
               for (final (index, child) in children.indexed) ...[
                 if (index > 0) const WarangDivider(),

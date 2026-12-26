@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/shell/you_sheet.dart';
+import 'package:warang/app/theme/components.dart';
 import 'package:warang/app/theme/tokens.dart';
 import 'package:warang/core/models.dart';
 import 'package:warang/data/db/database.dart';
@@ -139,8 +140,8 @@ void main() {
     expect(find.text('Share'), findsNothing);
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Swipe for nearby moments'), findsNothing);
-    expect(find.text('11.550°N'), findsOneWidget);
-    expect(find.text('122.000°E'), findsOneWidget);
+    expect(find.byType(WarangPostmark), findsOneWidget);
+    expect(find.textContaining('°'), findsNothing);
   });
 }
 

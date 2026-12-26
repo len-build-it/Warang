@@ -5,23 +5,26 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
-import '../../core/formatting.dart';
 import '../../core/models.dart';
 import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
 
-/// The moment's photo as a C8 polaroid with its caption and place stamp.
+/// The moment's photo as a C8 polaroid with its caption and postmark.
 class MomentPolaroid extends StatefulWidget {
   const MomentPolaroid({
     super.key,
     required this.moment,
     required this.photoStore,
     required this.onPlaceOnMap,
+    this.town,
   });
 
   final Moment moment;
   final PhotoStore photoStore;
   final VoidCallback? onPlaceOnMap;
+
+  /// The town on the postmark, when it is known.
+  final String? town;
 
   @override
   State<MomentPolaroid> createState() => _MomentPolaroidState();
@@ -55,36 +58,19 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
   @override
   Widget build(BuildContext context) {
     final moment = widget.moment;
-    final label = moment.placeLabel?.trim();
     final hasCoordinates = moment.latitude != null && moment.longitude != null;
-    final canAddLocation = !hasCoordinates && widget.onPlaceOnMap != null;
-    final placeLines = label != null && label.isNotEmpty
-        ? [label]
-        : hasCoordinates
-        ? formatCoordinates(moment.latitude!, moment.longitude!).split(' · ')
-        : [canAddLocation ? 'Add location' : 'No location'];
     final placeholder = ColoredBox(
       color: Theme.of(context).extension<MapPalette>()!.landAlt,
       child: const Center(child: WarangIcon(WarangGlyphs.photo, size: 36)),
     );
-    Widget stamp = WarangStamp.place(
-      id: 'place-${moment.id}',
-      lines: placeLines,
-      tone: WarangKeepsake.dagat,
-    );
-    if (canAddLocation) {
-      stamp = Semantics(
-        container: true,
-        button: true,
-        label: 'Add location',
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onPlaceOnMap,
-          child: stamp,
-        ),
-      );
-    }
+    // A moment without a place has an action on its paper, not a postmark.
+    final postmark = !hasCoordinates && widget.onPlaceOnMap != null
+        ? _AddLocation(onPressed: widget.onPlaceOnMap!)
+        : WarangPostmark(
+            id: 'place-${moment.id}',
+            date: moment.capturedAt,
+            town: hasCoordinates ? widget.town : null,
+          );
     final alignment = snapAlignment(
       width: moment.width,
       height: moment.height,
@@ -93,7 +79,8 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
     return WarangPolaroid(
       caption: moment.caption,
       photoAspectRatio: 1,
-      stamp: stamp,
+      frame: const EdgeInsets.fromLTRB(12, 12, 10, 88),
+      postmark: postmark,
       photo: FutureBuilder<File?>(
         future: _file,
         builder: (context, snapshot) {
@@ -116,4 +103,43 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
       ),
     );
   }
+}
+
+/// "Add location" on the paper strip: raised, because it can be pressed.
+class _AddLocation extends StatelessWidget {
+  const _AddLocation({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => ClayPressable(
+    onPressed: onPressed,
+    semanticLabel: 'Add location',
+    builder: (context, press) => ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: ClaySurface(
+          depth: ClayDepth.clay1,
+          press: press,
+          tone: WarangKeepsake.amber,
+          borderRadius: BorderRadius.circular(WarangRadius.control),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const WarangIcon(
+                WarangGlyphs.pin,
+                size: 18,
+                color: WarangPaper.ink,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Add location',
+                style: WarangType.meta.copyWith(color: WarangPaper.ink),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

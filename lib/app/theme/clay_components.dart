@@ -1,15 +1,15 @@
-// FEAT-003 shared clay components: C4 buttons, C5 fields, C6 stamps,
-// C7 chips, C8 polaroids, C9 sheets, C12 toasts, and C13 speech bubbles.
+// FEAT-003 shared clay components: C4 buttons, C5 fields, C7 chips,
+// C8 polaroids, C9 sheets, C12 toasts, and C13 speech bubbles.
 // Every one honours reduced motion (V6 rule 2).
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 
 import '../../core/place_categories.dart';
 import 'clay.dart';
 import 'components.dart' show WarangIcon;
+import 'keepsakes.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'tokens.dart';
@@ -403,494 +403,10 @@ class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
   }
 }
 
-// ------------------------------------------------------------------ C6
-
-/// Stamp ids shown this session, so each pops in only the first time.
-final Set<String> _stampsShown = {};
-
-/// C6 stamp: a scalloped circle (84) or rounded rectangle (120 by 64, or 80
-/// tall for three lines) in a keepsake tint, with a dashed inner ring in the
-/// matching text colour.
-///
-/// It tilts between -8 and +8 degrees, fixed by [id] so it never changes
-/// between visits, and pops in the first time it is shown in a session.
-class WarangStamp extends StatefulWidget {
-  const WarangStamp.count({
-    super.key,
-    required this.id,
-    required int this.number,
-    required String this.word,
-    required this.tone,
-    this.countUp = false,
-  }) : lines = const [],
-       glyph = null,
-       place = false,
-       tier = null,
-       large = false;
-
-  const WarangStamp.place({
-    super.key,
-    required this.id,
-    required this.lines,
-    required this.tone,
-  }) : number = null,
-       word = null,
-       countUp = false,
-       glyph = null,
-       place = true,
-       tier = null,
-       large = false;
-
-  /// A small postage stamp, 52 by 60, with [glyph] at its centre, for the
-  /// corner of a postcard.
-  const WarangStamp.postage({
-    super.key,
-    required this.id,
-    required WarangGlyph this.glyph,
-    required this.tone,
-  }) : number = null,
-       word = null,
-       lines = const [],
-       countUp = false,
-       place = true,
-       tier = null,
-       large = false;
-
-  /// A FEAT-004 category stamp with a glyph, title, and one of the four tier
-  /// ring styles (no tier numbers or empty marks).
-  const WarangStamp.category({
-    super.key,
-    required this.id,
-    required WarangGlyph this.glyph,
-    required String this.word,
-    required this.tone,
-    required int this.tier,
-    this.large = false,
-  }) : number = null,
-       lines = const [],
-       countUp = false,
-       place = false;
-
-  final String id;
-  final int? number;
-  final String? word;
-  final List<String> lines;
-  final KeepsakeTone tone;
-  final bool place;
-
-  /// The postage or category stamp's picture.
-  final WarangGlyph? glyph;
-
-  /// Category stamp tier (1 to 4) controlling ring richness.
-  final int? tier;
-
-  /// Whether a category stamp uses the large stamp-page size.
-  final bool large;
-
-  /// The number counts up from zero (`count`) the first time the stamp is
-  /// shown in a session, as the Trips shelf's stamps do.
-  final bool countUp;
-
-  Size get size => tier != null
-      ? Size.square(large ? 124 : 96)
-      : glyph != null
-      ? const Size(52, 60)
-      : place
-      ? Size(120, lines.length > 2 ? 80 : 64)
-      : const Size.square(84);
-
-  /// The tilt in degrees, from -8 to +8, decided once from [id].
-  double get tiltDegrees {
-    var hash = 0;
-    for (final unit in id.codeUnits) {
-      hash = (hash * 31 + unit) & 0x7fffffff;
-    }
-    return (hash % 17) - 8.0;
-  }
-
-  @visibleForTesting
-  static void resetSession() => _stampsShown.clear();
-
-  @override
-  State<WarangStamp> createState() => _WarangStampState();
-}
-
-class _WarangStampState extends State<WarangStamp>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pop = AnimationController.unbounded(
-    vsync: this,
-    value: 1,
-  );
-  bool _counting = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_stampsShown.add(widget.id) && !WarangMotion.reduced(context)) {
-      _pop.value = 0;
-      _pop.animateWith(WarangMotion.pop.simulate(0, 1));
-      _counting = widget.countUp;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final ink = widget.tone.text(brightness);
-    final glyph = widget.glyph;
-    final tier = widget.tier;
-    final content = tier != null && glyph != null
-        ? Padding(
-            padding: EdgeInsets.all(widget.large ? 22 : 17),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                WarangIcon(
-                  glyph,
-                  size: widget.large ? 30 : 22,
-                  color: ink,
-                  fillColor: ink,
-                ),
-                SizedBox(height: widget.large ? 4 : 2),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: widget.large ? 104 : 84,
-                      ),
-                      child: Text(
-                        widget.word!,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        style:
-                            (widget.large
-                                    ? WarangType.meta
-                                    : WarangType.caption)
-                                .copyWith(color: ink, height: 1.1),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        : glyph != null
-        ? Center(
-            child: WarangIcon(glyph, size: 24, color: ink, fillColor: ink),
-          )
-        : widget.place
-        ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            // Up to three short lines; longer ones scale down to stay
-            // inside the dashed ring.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final line in widget.lines)
-                    Text(
-                      line,
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
-                      style: WarangType.meta.copyWith(color: ink, height: 1.15),
-                    ),
-                ],
-              ),
-            ),
-          )
-        : Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TweenAnimationBuilder<int>(
-                tween: IntTween(
-                  begin: _counting ? 0 : widget.number,
-                  end: widget.number,
-                ),
-                duration: WarangMotion.count,
-                curve: WarangMotion.countCurve,
-                builder: (context, value, _) => Text(
-                  '$value',
-                  style: WarangType.stampNumber.copyWith(color: ink),
-                ),
-              ),
-              const SizedBox(height: 2),
-              SizedBox(
-                width: 48,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    widget.word!,
-                    maxLines: 1,
-                    style: WarangType.caption.copyWith(color: ink),
-                  ),
-                ),
-              ),
-            ],
-          );
-    return Semantics(
-      container: true,
-      label: widget.tier != null
-          ? widget.word
-          : widget.glyph != null
-          ? null
-          : widget.place
-          ? widget.lines.join(', ')
-          : '${widget.number} ${widget.word}',
-      excludeSemantics: true,
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: _pop,
-          builder: (context, child) =>
-              Transform.scale(scale: _pop.value.clamp(0.0, 1.2), child: child),
-          child: Transform.rotate(
-            angle: widget.tiltDegrees * math.pi / 180,
-            child: CustomPaint(
-              size: widget.size,
-              painter: _StampPainter(
-                fill: widget.tone.tint(brightness),
-                ring: ink,
-                place: widget.place,
-                tier: widget.tier,
-              ),
-              child: SizedBox.fromSize(
-                size: widget.size,
-                child: MediaQuery.withNoTextScaling(child: content),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StampPainter extends CustomPainter {
-  _StampPainter({
-    required this.fill,
-    required this.ring,
-    required this.place,
-    this.tier,
-  });
-
-  final Color fill;
-  final Color ring;
-  final bool place;
-  final int? tier;
-
-  /// How far each bump stands out from the base outline.
-  static const _bump = 2.8;
-
-  /// From the base outline in to the dashed ring.
-  static const _ringGap = 5.0;
-
-  /// A stamp's inner panel is `rChip`; the outline runs concentric with it.
-  static const _radius = WarangRadius.chip + _ringGap;
-
-  /// The base outline, clockwise. A rectangle starts at the middle of its
-  /// top-left corner, so bumps can be centred on each corner.
-  Path _base(Rect rect, double radius) {
-    if (!place) return Path()..addOval(rect);
-    final r = Radius.circular(radius);
-    final inset = radius * (1 - math.sqrt1_2);
-    final start = rect.topLeft + Offset(inset, inset);
-    return Path()
-      ..moveTo(start.dx, start.dy)
-      ..arcToPoint(Offset(rect.left + radius, rect.top), radius: r)
-      ..lineTo(rect.right - radius, rect.top)
-      ..arcToPoint(Offset(rect.right, rect.top + radius), radius: r)
-      ..lineTo(rect.right, rect.bottom - radius)
-      ..arcToPoint(Offset(rect.right - radius, rect.bottom), radius: r)
-      ..lineTo(rect.left + radius, rect.bottom)
-      ..arcToPoint(Offset(rect.left, rect.bottom - radius), radius: r)
-      ..lineTo(rect.left, rect.top + radius)
-      ..arcToPoint(start, radius: r)
-      ..close();
-  }
-
-  /// Where bumps are centred, as fractions of the outline: evenly along
-  /// each run between corners, with one on every corner, 18 to 24 in all
-  /// (V4).
-  List<double> _bumpCentres(Rect rect) {
-    if (!place) return [for (var i = 0; i < 20; i++) i / 20];
-    const corner = math.pi * _radius / 2;
-    final across = rect.width - 2 * _radius + corner;
-    final down = rect.height - 2 * _radius + corner;
-    final spacing = 2 * (across + down) / 23;
-    final centres = <double>[];
-    var from = 0.0;
-    for (final run in [across, down, across, down]) {
-      final count = math.max(1, (run / spacing).round());
-      for (var i = 0; i < count; i++) {
-        centres.add((from + run * i / count) / (2 * (across + down)));
-      }
-      from += run;
-    }
-    return centres;
-  }
-
-  /// Round bumps, each an arc between two valleys on the base outline.
-  Path _scalloped(Rect rect) {
-    final metric = _base(rect, _radius).computeMetrics().first;
-    final centres = _bumpCentres(rect);
-    Offset at(double fraction) =>
-        metric.getTangentForOffset(metric.length * (fraction % 1))!.position;
-
-    var valley = (centres.last + 1) / 2;
-    final path = Path()..moveTo(at(valley).dx, at(valley).dy);
-    var from = at(valley);
-    for (var index = 0; index < centres.length; index++) {
-      final following = index + 1 < centres.length ? centres[index + 1] : 1.0;
-      valley = (centres[index] + following) / 2;
-      final to = at(valley);
-      final half = (to - from).distance / 2;
-      // Measured from the chord, so corner bumps stand out as far as the rest.
-      final rise = _bump + (at(centres[index]) - (from + to) / 2).distance;
-      path.arcToPoint(
-        to,
-        radius: Radius.circular((half * half + rise * rise) / (2 * rise)),
-      );
-      from = to;
-    }
-    return path..close();
-  }
-
-  void _drawDashed(Canvas canvas, Path path, Paint paint) {
-    for (final PathMetric metric in path.computeMetrics()) {
-      // A whole number of dashes, so none doubles up where the ring closes.
-      final count = (metric.length / 7).round();
-      final step = metric.length / count;
-      for (var index = 0; index < count; index++) {
-        canvas.drawPath(
-          metric.extractPath(index * step, (index + .5) * step),
-          paint,
-        );
-      }
-    }
-  }
-
-  /// A small five-point star centred at [center] for tier 4 stamps.
-  Path _star(Offset center, double outerRadius) {
-    final innerRadius = outerRadius * 0.44;
-    final path = Path();
-    for (var i = 0; i < 10; i++) {
-      final radius = i.isEven ? outerRadius : innerRadius;
-      final angle = -math.pi / 2 + i * math.pi / 5;
-      final point = Offset(
-        center.dx + math.cos(angle) * radius,
-        center.dy + math.sin(angle) * radius,
-      );
-      if (i == 0) {
-        path.moveTo(point.dx, point.dy);
-      } else {
-        path.lineTo(point.dx, point.dy);
-      }
-    }
-    return path..close();
-  }
-
-  /// An inner wavy/scalloped circle for tier 3 and tier 4 rings.
-  Path _innerScallopedCircle(Rect rect) {
-    const waves = 20;
-    const amp = 1.6;
-    final cx = rect.center.dx;
-    final cy = rect.center.dy;
-    final baseR = rect.width / 2;
-    final path = Path();
-    const steps = waves * 6;
-    for (var i = 0; i <= steps; i++) {
-      final angle = (i / steps) * 2 * math.pi;
-      final r = baseR + math.sin(angle * waves) * amp;
-      final x = cx + math.cos(angle) * r;
-      final y = cy + math.sin(angle) * r;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    return path..close();
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final edge = (Offset.zero & size).deflate(_bump);
-    canvas.drawPath(_scalloped(edge), Paint()..color = fill);
-    final dash = Paint()
-      ..color = ring
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    final fine = Paint()
-      ..color = ring
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round;
-
-    final stampTier = tier;
-    if (stampTier == null || stampTier <= 1) {
-      final inner = _base(edge.deflate(_ringGap), WarangRadius.chip);
-      _drawDashed(canvas, inner, dash);
-      return;
-    }
-    if (stampTier == 2) {
-      // Tier 2: double ring (outer fine solid + inner dashed).
-      canvas.drawPath(
-        _base(edge.deflate(_ringGap - 1.2), WarangRadius.chip),
-        fine,
-      );
-      _drawDashed(
-        canvas,
-        _base(edge.deflate(_ringGap + 3.0), WarangRadius.chip),
-        dash..strokeWidth = 1.7,
-      );
-      return;
-    }
-    if (stampTier == 3) {
-      // Tier 3: scalloped double ring.
-      _drawDashed(
-        canvas,
-        _base(edge.deflate(_ringGap - 1.2), WarangRadius.chip),
-        dash..strokeWidth = 1.7,
-      );
-      canvas.drawPath(
-        _innerScallopedCircle(edge.deflate(_ringGap + 3.5)),
-        fine,
-      );
-      return;
-    }
-    // Tier 4: scalloped ring with a small star at the crown.
-    final outerRect = edge.deflate(_ringGap - 1.0);
-    canvas.drawPath(_innerScallopedCircle(outerRect), fine..strokeWidth = 1.6);
-    _drawDashed(
-      canvas,
-      _base(edge.deflate(_ringGap + 3.5), WarangRadius.chip),
-      dash..strokeWidth = 1.5,
-    );
-    final starCenter = Offset(outerRect.center.dx, outerRect.top + 1.5);
-    canvas.drawCircle(starCenter, 6.0, Paint()..color = fill);
-    canvas.drawPath(_star(starCenter, 5.2), Paint()..color = ring);
-  }
-
-  @override
-  bool shouldRepaint(covariant _StampPainter old) =>
-      old.fill != fill ||
-      old.ring != ring ||
-      old.place != place ||
-      old.tier != tier;
-}
-
 // ------------------------------------------------------------------ C7
 
-/// C7 chip: a keepsake tint at `clay1`; selected turns the solid colour
-/// with an `ink` label and a check mark. A null [tone] is the neutral chip
+/// C7 chip: a flat paper tab in a keepsake tint; selected turns the solid
+/// colour, rises to `clay1`, and shows an `ink` label and a check mark. A null [tone] is the neutral chip
 /// used for Everyday: it has no solid colour, so selected adds a 2 px
 /// `boundary` outline instead.
 class WarangChip extends StatelessWidget {
@@ -921,13 +437,15 @@ class WarangChip extends StatelessWidget {
         ? (selected ? neutrals.ink : neutrals.inkSoft)
         : (selected ? WarangColors.lightInk : tone.text(brightness));
     Widget surface(double press) => ClaySurface(
-      depth: ClayDepth.clay1,
+      depth: selected ? ClayDepth.clay1 : ClayDepth.flat,
       press: press,
       color: fill,
       tone: selected ? tone : null,
-      outline: selected && tone == null
-          ? BorderSide(color: neutrals.boundary, width: 2)
-          : null,
+      outline: tone == null
+          ? BorderSide(color: neutrals.boundary, width: selected ? 2 : 1)
+          : selected
+          ? null
+          : BorderSide(color: tone.text(brightness).withValues(alpha: .28)),
       borderRadius: BorderRadius.circular(WarangRadius.chip),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 36),
@@ -979,47 +497,52 @@ class WarangChip extends StatelessWidget {
 
 // ------------------------------------------------------------------ C8
 
-/// C8 polaroid: a `surfaceRaised` clay frame with the photo flat inside it
-/// and the caption written on the bottom strip. Nothing is drawn over the
-/// photo.
+/// C8 polaroid: a paper frame with the photo flat inside it and the caption
+/// written on the bottom strip. The paper stays light in dark theme, as a
+/// real print does, so words on it use [WarangPaper.ink]. Nothing is drawn
+/// over the photo.
 class WarangPolaroid extends StatelessWidget {
   const WarangPolaroid({
     super.key,
     required this.photo,
     this.caption,
-    this.stamp,
+    this.postmark,
     this.frame = const EdgeInsets.fromLTRB(12, 12, 12, 60),
     this.photoAspectRatio = 1,
     this.captionStyle,
-    this.depth = ClayDepth.clay2,
     this.rotationDegrees = 0,
   });
 
   final Widget photo;
   final String? caption;
 
-  /// Overlaps the top-right corner, as a place stamp does. The room it
-  /// rises into is part of this widget, so all of it takes taps.
-  final Widget? stamp;
+  /// Sits at the end of the bottom strip, on the paper.
+  final Widget? postmark;
   final EdgeInsets frame;
   final double photoAspectRatio;
   final TextStyle? captionStyle;
-  final ClayDepth depth;
 
-  /// Cards may tilt between -2 and +2 degrees (V4).
+  /// Cards may tilt between -2 and +2 degrees, and prints in a fan between
+  /// -8 and +8 (V4).
   final double rotationDegrees;
-
-  static const _stampRise = 18.0;
-  static const _stampOverhang = 14.0;
 
   @override
   Widget build(BuildContext context) {
-    final neutrals = WarangNeutrals.of(context);
     final caption = this.caption?.trim();
+    final written = caption == null || caption.isEmpty
+        ? null
+        : Text(
+            caption,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style:
+                captionStyle ??
+                WarangType.handL.copyWith(color: WarangPaper.ink),
+          );
     Widget result = ClaySurface(
-      depth: depth,
-      color: neutrals.surfaceRaised,
-      borderRadius: BorderRadius.circular(8),
+      depth: ClayDepth.paper,
+      color: WarangPaper.of(context),
+      borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: EdgeInsets.fromLTRB(frame.left, frame.top, frame.right, 0),
         child: Column(
@@ -1029,46 +552,32 @@ class WarangPolaroid extends StatelessWidget {
             AspectRatio(
               aspectRatio: photoAspectRatio,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(WarangRadius.photo),
+                borderRadius: BorderRadius.circular(3),
                 child: photo,
               ),
             ),
             // The strip grows with large text, so a caption is never cut.
             ConstrainedBox(
               constraints: BoxConstraints(minHeight: frame.bottom),
-              child: caption == null || caption.isEmpty
-                  ? null
-                  : Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text(
-                          caption,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              captionStyle ??
-                              WarangType.handL.copyWith(color: neutrals.ink),
-                        ),
-                      ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: written ?? const SizedBox.shrink(),
                     ),
+                  ),
+                  if (postmark != null) ...[
+                    const SizedBox(width: 8),
+                    postmark!,
+                  ],
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
-    if (stamp != null) {
-      result = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: _stampRise),
-            child: result,
-          ),
-          Positioned(top: 0, right: -_stampOverhang, child: stamp!),
-        ],
-      );
-    }
     if (rotationDegrees != 0) {
       result = Transform.rotate(
         angle: rotationDegrees * math.pi / 180,
@@ -1385,7 +894,7 @@ class CategoryDisc extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: ClaySurface(
-          depth: ClayDepth.clay1,
+          depth: ClayDepth.flat,
           circle: true,
           color: bg,
           child: Center(

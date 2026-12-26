@@ -317,7 +317,6 @@ class _ResultRow extends StatelessWidget {
               SizedBox(
                 width: 56,
                 child: WarangPolaroid(
-                  depth: ClayDepth.clay1,
                   frame: const EdgeInsets.fromLTRB(4, 4, 4, 12),
                   photo: MomentPhoto(
                     moment: moment,

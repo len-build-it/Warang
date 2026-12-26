@@ -16,7 +16,7 @@ import 'trip_detail_screen.dart';
 import 'trip_form_screen.dart';
 import 'trip_photo.dart';
 
-/// The Trips shelf (S6): three stamps, Everyday, then each trip as a card in
+/// The Trips shelf (S6): three counters, Everyday, then each trip as a card in
 /// its own colour, and New trip at the end. It replaced the dashboard and
 /// its charts (D-4).
 class HomeTabScreen extends ConsumerStatefulWidget {
@@ -98,7 +98,7 @@ class _HomeTabScreenState extends ConsumerState<HomeTabScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _Stamps(stats: stats),
+                  _Counts(stats: stats),
                   const SizedBox(height: 24),
                   _EverydayCard(
                     trip: everyday,
@@ -167,41 +167,37 @@ class _HomeTabScreenState extends ConsumerState<HomeTabScreen> {
   }
 }
 
-class _Stamps extends StatelessWidget {
-  const _Stamps({required this.stats});
+class _Counts extends StatelessWidget {
+  const _Counts({required this.stats});
   final MemoryStats stats;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+  Widget build(BuildContext context) => WarangCounts(
     children: [
-      WarangStamp.count(
+      WarangCount(
         id: 'shelf-moments',
         number: stats.moments,
-        word: stats.moments == 1 ? 'moment' : 'moments',
-        tone: WarangKeepsake.amber,
+        word: 'moment',
         countUp: true,
       ),
-      WarangStamp.count(
+      WarangCount(
         id: 'shelf-places',
         number: stats.places,
-        word: stats.places == 1 ? 'place' : 'places',
-        tone: WarangKeepsake.dagat,
+        word: 'place',
         countUp: true,
       ),
-      WarangStamp.count(
+      WarangCount(
         id: 'shelf-days',
         number: stats.days,
-        word: stats.days == 1 ? 'day' : 'days',
-        tone: WarangKeepsake.ube,
+        word: 'day',
         countUp: true,
       ),
     ],
   );
 }
 
-/// Everyday: a wide `surface` clay card with a fan of its three newest
-/// photos.
+/// Everyday: an open notebook page. Its three newest photos lie in a fan,
+/// and the newest caption is written on the lines.
 class _EverydayCard extends StatelessWidget {
   const _EverydayCard({
     required this.trip,
@@ -217,13 +213,15 @@ class _EverydayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final neutrals = WarangNeutrals.of(context);
     final withPhotos = moments
         .where(
           (moment) => moment.relPath != null || moment.thumbRelPath != null,
         )
         .take(3)
         .toList();
+    final caption = moments
+        .map((moment) => moment.caption?.trim() ?? '')
+        .firstWhere((caption) => caption.isNotEmpty, orElse: () => '');
     return ClayPressable(
       onPressed: onTap,
       semanticLabel:
@@ -231,69 +229,132 @@ class _EverydayCard extends StatelessWidget {
       builder: (context, press) => ClaySurface(
         depth: ClayDepth.clay2,
         press: press,
-        borderRadius: BorderRadius.circular(WarangRadius.card),
-        padding: const EdgeInsets.fromLTRB(16, 16, 20, 16),
-        child: Row(
-          children: [
-            _Fan(moments: withPhotos, photoStore: photoStore),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Everyday',
-                    style: WarangType.titleS.copyWith(color: neutrals.ink),
+        color: WarangPaper.of(context),
+        borderRadius: BorderRadius.circular(WarangRadius.chip),
+        clipBehavior: Clip.antiAlias,
+        child: CustomPaint(
+          painter: const _NotebookPainter(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(34, 14, 14, 14),
+            child: Row(
+              children: [
+                _Fan(moments: withPhotos, photoStore: photoStore),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // One word: it shrinks before it would break.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Everyday',
+                          style: WarangType.displayM.copyWith(
+                            color: WarangPaper.ink,
+                          ),
+                        ),
+                      ),
+                      if (caption.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          caption,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: WarangType.hand.copyWith(
+                            color: WarangPaper.ink,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
+                      Text(
+                        countLabel(moments.length, 'moment'),
+                        style: WarangType.meta.copyWith(
+                          color: WarangPaper.inkSoft,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    countLabel(moments.length, 'moment'),
-                    style: WarangType.meta.copyWith(color: neutrals.inkFaint),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const WarangIcon(WarangGlyphs.chevron, size: 22),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Up to three small polaroids, fanned out; one empty frame when there are
-/// none yet.
+/// Ruled lines, a margin line, and the punched holes of a notebook page.
+class _NotebookPainter extends CustomPainter {
+  const _NotebookPainter();
+
+  static const _rule = 24.0;
+  static const _margin = 25.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = WarangPaper.line.withValues(alpha: .6)
+      ..strokeWidth = 1;
+    for (var y = _rule; y < size.height - 4; y += _rule) {
+      canvas.drawLine(Offset(_margin, y), Offset(size.width, y), line);
+    }
+    canvas.drawLine(
+      const Offset(_margin, 0),
+      Offset(_margin, size.height),
+      Paint()
+        ..color = WarangKeepsake.gumamela.fill.withValues(alpha: .55)
+        ..strokeWidth = 1.5,
+    );
+    final holes = (size.height / 36).floor();
+    for (var index = 0; index < holes; index++) {
+      canvas.drawCircle(
+        Offset(_margin / 2, size.height * (index + .5) / holes),
+        4,
+        Paint()..color = const Color(0xFF8E8468),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotebookPainter old) => false;
+}
+
+/// Up to three small prints, fanned out like photos on a table; one empty
+/// frame when there are none yet.
 class _Fan extends StatelessWidget {
   const _Fan({required this.moments, required this.photoStore});
   final List<Moment> moments;
   final PhotoStore photoStore;
 
-  static const _print = 54.0;
+  static const _print = 78.0;
+
+  /// Lean in degrees and shift for one, two, or three prints, oldest first.
+  /// The newest photo is drawn last, on top.
+  static const _places = [
+    [(-3.0, Offset.zero)],
+    [(-7.0, Offset(-14, 2)), (5.0, Offset(13, -1))],
+    [(-8.0, Offset(-20, 3)), (7.0, Offset(20, 1)), (-1.5, Offset(0, -1))],
+  ];
 
   @override
   Widget build(BuildContext context) {
     final shown = moments.isEmpty ? <Moment?>[null] : moments.reversed.toList();
-    // The newest photo is drawn last, on top, in the middle.
-    const leans = [-2.0, 2.0, 0.0];
-    const shifts = [-14.0, 14.0, 0.0];
-    final offset = 3 - shown.length;
+    final places = _places[shown.length - 1];
     return SizedBox(
-      width: _print + 30,
-      height: _print + 30,
+      width: _print + 48,
+      height: _print + 32,
       child: Stack(
         alignment: Alignment.center,
         children: [
           for (final (index, moment) in shown.indexed)
             Transform.translate(
-              offset: Offset(shown.length == 1 ? 0 : shifts[index + offset], 0),
+              offset: places[index].$2,
               child: SizedBox(
                 width: _print,
                 child: WarangPolaroid(
-                  depth: ClayDepth.clay1,
-                  frame: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-                  rotationDegrees: shown.length == 1
-                      ? 0
-                      : leans[index + offset],
+                  frame: const EdgeInsets.fromLTRB(5, 5, 5, 16),
+                  rotationDegrees: places[index].$1,
                   photo: MomentPhoto(
                     moment: moment,
                     photoStore: photoStore,
@@ -358,7 +419,6 @@ class TripShelfCard extends StatelessWidget {
               SizedBox(
                 width: 112,
                 child: WarangPolaroid(
-                  depth: ClayDepth.clay1,
                   frame: const EdgeInsets.fromLTRB(6, 6, 6, 18),
                   photo: MomentPhoto(
                     moment: coverMoment(trip, moments),

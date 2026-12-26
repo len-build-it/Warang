@@ -343,6 +343,26 @@ class PlaceBook {
     return withDistance.take(limit).map((e) => e.$1).toList();
   }
 
+  /// The town that most of the nearest places are in, within 3 km of
+  /// [point]. Asking a few places keeps one wrong address, or a point near a
+  /// border, from naming the wrong town.
+  Future<String?> townNear(LatLng point) async {
+    final places = await nearby(point, 3000, limit: 25);
+    final votes = <String, int>{};
+    for (final place in places) {
+      final town = place.town.trim();
+      // Some source addresses hold a house number or a list of villages.
+      if (town.isEmpty || town.contains(RegExp('[0-9,/]'))) continue;
+      votes[town] = (votes[town] ?? 0) + 1;
+      if (votes.values.fold(0, (sum, count) => sum + count) == 5) break;
+    }
+    String? best;
+    for (final MapEntry(key: town, value: count) in votes.entries) {
+      if (best == null || count > votes[best]!) best = town;
+    }
+    return best;
+  }
+
   Future<void> close() => _db.close();
 
   static BookPlace _placeFromRow(QueryRow row) => BookPlace(

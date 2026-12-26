@@ -190,11 +190,11 @@ void main() {
     expect(find.text('Aklanon. To go out and explore.'), findsOneWidget);
   });
 
-  testWidgets('the You sheet shows the counts as stamps', (tester) async {
+  testWidgets('the You sheet shows plain counters', (tester) async {
     await pumpShell(tester);
     await tester.tap(find.byTooltip('You'));
     await settle(tester);
-    expect(find.byType(WarangStamp), findsNWidgets(3));
+    expect(find.byType(WarangCount), findsNWidgets(3));
     expect(find.text('moment'), findsOneWidget);
     expect(find.text('Len'), findsOneWidget);
   });

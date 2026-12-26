@@ -42,6 +42,8 @@ flutter:
     - assets/data/maya_lines.json
     - assets/data/stamps.json
     - assets/maya/body.png
+    - assets/badges/
+    - assets/postcards/
     - assets/place_book/place_book.sqlite
     - assets/fonts/BagelFatOne-OFL.txt
     - assets/fonts/AtkinsonHyperlegibleNext-OFL.txt

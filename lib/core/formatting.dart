@@ -42,6 +42,15 @@ String formatTripRange(DateTime start, DateTime end) {
   return '${start.day}-${day.format(end)}';
 }
 
+/// How many calendar days a trip covers, with its first and last day.
+int calendarDays(DateTime start, DateTime end) =>
+    DateTime.utc(
+      end.year,
+      end.month,
+      end.day,
+    ).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
+    1;
+
 /// A count with its noun, e.g. `1 moment` or `2 moments`.
 String countLabel(int count, String noun) =>
     '$count $noun${count == 1 ? '' : 's'}';

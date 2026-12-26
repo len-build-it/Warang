@@ -137,6 +137,8 @@ void main() {
   });
 
   setUp(() async {
+    // A string cached by an earlier test never completes in the next one.
+    rootBundle.clear();
     documents = Directory.systemTemp.createTempSync('warang_ux_');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -351,6 +353,11 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Trips').first);
       await shot(tester, '07_home_$theme');
       // At large text sizes the button is further down the shelf.
+      await tester.scrollUntilVisible(
+        find.text('New trip'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(find.text('New trip'));
       await settle(tester);
       await tester.tap(find.text('New trip'));
@@ -371,9 +378,22 @@ void main() {
       await shot(tester, '09_trip_detail_$theme');
       await tester.pageBack();
       await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('Boracay long weekend'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Boracay long weekend'));
+      await settle(tester);
+      await tester.tap(find.text('Boracay long weekend'));
+      await shot(tester, '34_trip_ticket_$theme');
+      await tester.pageBack();
+      await settle(tester);
 
       await tester.tap(find.bySemanticsLabel('News').first);
       await shot(tester, '10_news_$theme');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+      await shot(tester, '35_news_scrolled_$theme');
 
       await tester.tap(find.bySemanticsLabel('Map').first);
       await settle(tester);
@@ -619,6 +639,11 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Trips').first);
       await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('New trip'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(find.text('New trip'));
       await settle(tester);
       await tester.tap(find.text('New trip'));

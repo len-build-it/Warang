@@ -75,12 +75,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // The photo is a polaroid with the place stamp on its corner.
+      // The photo is a polaroid with the postmark on its paper.
       expect(find.byType(WarangPolaroid), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(WarangPolaroid),
-          matching: find.byType(WarangStamp),
+          matching: find.byType(WarangPostmark),
         ),
         findsOneWidget,
       );
@@ -141,11 +141,10 @@ void main() {
       expect(find.text('Basco'), findsOneWidget);
       expect(find.text('Lighthouse on the hill'), findsOneWidget);
 
-      // Verify date range uses plain dash '-' and NOT en dash
-      expect(
-        find.textContaining('1 Mar 2026 - 5 Mar 2026', findRichText: true),
-        findsOneWidget,
-      );
+      // The dates are on a ticket, with a plain dash '-' and NOT en dash.
+      expect(find.text('1-5 Mar 2026'), findsOneWidget);
+      expect(find.text('1 moment'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
       expect(find.textContaining('\u2013', findRichText: true), findsNothing);
 
       // Verify cover image attempted to render via Image widget
