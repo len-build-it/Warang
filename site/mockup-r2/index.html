@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warang - Trip mo, pin mo.</title>
+<meta name="description" content="Warang is a private photo map, made in Aklan. Take a photo and it lands on your map as a pin.">
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;family=Bagel+Fat+One&amp;family=Shantell+Sans:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#F1EFE7}
+html.dark,html.dark body{background:#15130F}
+[hidden]{display:none!important}
+.w{container-type:inline-size;--g:#F1EFE7;--s:#FBFAF5;--r:#FFFFFF;--ink:#1A1D18;--soft:#4F544A;--faint:#646A5E;--line:#E2DFD4;--sh:rgba(91,74,46,.18);--amberT:#FBE7BE;--dagatT:#C9EAE6;--kalT:#DDEDC4;--gumT:#F9D3CB;--amberD:#7F5C0F;--dagatD:#1A6E69;--kalD:#4D6E1C;--gumD:#A63A26}
+.w.dark{--g:#15130F;--s:#221F19;--r:#2B2720;--ink:#EDEBE3;--soft:#A9AE9F;--faint:#8F9585;--line:#34302A;--sh:rgba(0,0,0,.5);--amberT:#3A2E15;--dagatT:#16312F;--kalT:#25301A;--gumT:#3D211C;--amberD:#F2B84B;--dagatD:#5CC7BF;--kalD:#A6D163;--gumD:#F28A76}
+.w a{color:var(--ink)}.w a:hover{color:var(--amberD)}
+.clay{box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.16),0 8px 18px var(--sh)}
+.btn{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}.btn:hover{transform:translateY(-2px) scale(1.03)}.btn:active{transform:scale(.97)}
+.stk{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}.stk:hover{transform:rotate(-6deg) scale(1.12)}
+.fan>*{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}.fan:hover>:nth-child(1){transform:translate(-70px,10px) rotate(-14deg)!important}.fan:hover>:nth-child(3){transform:translate(70px,14px) rotate(12deg)!important}
+.w summary{cursor:pointer;list-style:none}.w summary::-webkit-details-marker{display:none}
+@container (max-width: 860px){.g2{grid-template-columns:minmax(0,1fr)!important}.pad{padding-left:20px!important;padding-right:20px!important}.h1{font-size:60px!important}.h2{font-size:38px!important}.navl{display:none!important}.sec{padding-top:56px!important;padding-bottom:56px!important}.steps{gap:40px!important}.steps>.g2{gap:24px!important}.fan{height:320px!important}.fan figure{width:190px!important}.first{order:-1}.sg{grid-template-columns:repeat(3,minmax(0,1fr))!important}.big{font-size:44px!important}.snapc{width:118px!important}.navcta{padding:10px 14px!important;font-size:15px!important}.ctab{padding:40px 24px 0!important;border-radius:32px!important}.ctab img{max-width:210px!important}}
+@media (prefers-reduced-motion: no-preference){.snap{animation:snapfly 12s cubic-bezier(.45,.05,.3,1) infinite both}.pin{animation:pinpop 12s infinite both}.trail{animation:draw 12s ease-in-out infinite both}.newst{animation:newst 12s infinite both}.bob{animation:bob 3.4s ease-in-out infinite}.pop0{animation:popA .55s cubic-bezier(.34,1.56,.64,1)}.pop1{animation:popB .55s cubic-bezier(.34,1.56,.64,1)}.shine{animation:sweep 2.6s ease-in-out infinite}.lvl{animation:lvl 6s infinite both}}
+@keyframes snapfly{0%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-100% - 150px + var(--dy))) rotate(-10deg) scale(1)}5%{opacity:1;transform:translate(calc(-50% + var(--dx)),calc(-100% - 36px + var(--dy))) rotate(-3deg) scale(1)}15%{opacity:1;transform:translate(calc(-50% + var(--dx)),calc(-100% - 30px + var(--dy))) rotate(2deg) scale(1)}21%{opacity:1;transform:translate(-50%,-50%) rotate(0) scale(.3)}23%,100%{opacity:0;transform:translate(-50%,-50%) scale(.26)}}
+@keyframes pinpop{0%,20%{opacity:0;transform:translate(-50%,-100%) scale(0)}24%{opacity:1;transform:translate(-50%,-100%) scale(1.18)}27%,90%{opacity:1;transform:translate(-50%,-100%) scale(1)}96%,100%{opacity:0;transform:translate(-50%,-100%) scale(.6)}}
+@keyframes draw{0%,22%{stroke-dashoffset:100}66%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:100}}
+@keyframes newst{0%,68%{opacity:0;transform:scale(0) rotate(-30deg)}72%{opacity:1;transform:scale(1.2) rotate(-4deg)}75%,92%{opacity:1;transform:scale(1) rotate(-8deg)}97%,100%{opacity:0;transform:scale(.7) rotate(-8deg)}}
+@keyframes lvl{0%,4%{opacity:0;transform:scale(.6)}8%,25%{opacity:1;transform:scale(1)}29%,100%{opacity:0;transform:scale(1)}}
+@keyframes bob{50%{transform:translateY(-7px)}}
+@keyframes popA{from{transform:scale(.6) rotate(-12deg)}}@keyframes popB{from{transform:scale(.6) rotate(12deg)}}
+@keyframes sweep{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
+@supports (animation-timeline: view()){@media (prefers-reduced-motion: no-preference){.rise{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 28%}}}
+@keyframes rise{from{opacity:0;transform:translateY(48px) scale(.97)}}
+.m-beach{-webkit-mask:url(assets/st-beach-level-4.webp) center/contain no-repeat;mask:url(assets/st-beach-level-4.webp) center/contain no-repeat}
+.m-cafe{-webkit-mask:url(assets/st-cafe-level-4.webp) center/contain no-repeat;mask:url(assets/st-cafe-level-4.webp) center/contain no-repeat}
+.m-church{-webkit-mask:url(assets/st-church-level-4.webp) center/contain no-repeat;mask:url(assets/st-church-level-4.webp) center/contain no-repeat}
+.m-food{-webkit-mask:url(assets/st-food-level-4.webp) center/contain no-repeat;mask:url(assets/st-food-level-4.webp) center/contain no-repeat}
+.m-heritage{-webkit-mask:url(assets/st-heritage-level-4.webp) center/contain no-repeat;mask:url(assets/st-heritage-level-4.webp) center/contain no-repeat}
+.m-island{-webkit-mask:url(assets/st-island-level-4.webp) center/contain no-repeat;mask:url(assets/st-island-level-4.webp) center/contain no-repeat}
+.m-market{-webkit-mask:url(assets/st-market-level-4.webp) center/contain no-repeat;mask:url(assets/st-market-level-4.webp) center/contain no-repeat}
+.m-nature{-webkit-mask:url(assets/st-nature-level-4.webp) center/contain no-repeat;mask:url(assets/st-nature-level-4.webp) center/contain no-repeat}
+.m-nightlife{-webkit-mask:url(assets/st-nightlife-level-4.webp) center/contain no-repeat;mask:url(assets/st-nightlife-level-4.webp) center/contain no-repeat}
+.m-park{-webkit-mask:url(assets/st-park-level-4.webp) center/contain no-repeat;mask:url(assets/st-park-level-4.webp) center/contain no-repeat}
+.m-stay{-webkit-mask:url(assets/st-stay-level-4.webp) center/contain no-repeat;mask:url(assets/st-stay-level-4.webp) center/contain no-repeat}
+.m-sweets{-webkit-mask:url(assets/st-sweets-level-4.webp) center/contain no-repeat;mask:url(assets/st-sweets-level-4.webp) center/contain no-repeat}
+</style>
+</head>
+<body>
+<div id="page" class="w" style="background: var(--g); color: var(--ink); font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size: 18px; line-height: 1.55; width: 100%; min-height: 100%; overflow: hidden">
+
+<header class="pad" style="max-width: 1240px; margin: 0 auto; padding: 20px 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#top" aria-label="Warang home" style="display: flex; align-items: center"><img src="assets/lockup-horizontal-ink.webp" data-light="assets/lockup-horizontal-ink.webp" data-dark="assets/lockup-horizontal-cream.webp" alt="Warang" style="height: 46px; width: auto; display: block"></a>
+<nav class="navl" aria-label="Main" style="display: flex; gap: 30px; font-weight: 600; font-size: 17px">
+<a href="#how" style="text-decoration: none">How it works</a>
+<a href="#stamps" style="text-decoration: none">Stamps</a>
+<a href="#privacy" style="text-decoration: none">Privacy</a>
+<a href="#faq" style="text-decoration: none">FAQ</a>
+</nav>
+<a href="#join" class="clay btn navcta" style="background: #E8A020; color: #1A1D18; text-decoration: none; font-weight: 700; font-size: 16px; padding: 12px 20px; border-radius: 999px; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center">Join the group</a>
+</header>
+
+<section id="top" class="pad g2" style="max-width: 1240px; margin: 0 auto; padding: 32px 40px 72px; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<span style="align-self: flex-start; background: var(--dagatT); color: var(--dagatD); font-weight: 700; font-size: 15px; padding: 7px 14px; border-radius: 999px">A private photo map, made in Aklan</span>
+<h1 class="h1" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 88px; line-height: 0.98; letter-spacing: -1px">Trip mo,<br><span class="clay" style="background: #E8A020; color: #1A1D18; padding: 0 18px 4px; border-radius: 24px; display: inline-block; margin-top: 8px">pin mo.</span></h1>
+<p style="margin: 0; font-size: 21px; color: var(--soft); max-width: 480px">Take a photo and it lands on your map as a pin, right where you stood. Go back to a place and earn its stamp.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px">
+<a href="#join" class="clay btn" style="background: #E8A020; color: #1A1D18; text-decoration: none; font-weight: 700; font-size: 19px; padding: 16px 28px; border-radius: 999px; min-height: 56px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px">Join the Warang group<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+<a href="#how" style="font-weight: 600; text-underline-offset: 4px">See how it works</a>
+</div>
+<p style="margin: 0; font-size: 15px; color: var(--faint)">We share Warang with a small early group first. Android only for now.</p>
+</div>
+
+<div class="first" id="stage" style="position: relative; width: 100%; aspect-ratio: 5 / 4; margin: 24px 0 12px">
+<div id="layerMap" style="position: absolute; inset: 0; transform: translate(0px,0px); transition: transform .4s ease-out">
+<div style="position: absolute; inset: 0; border: 3px solid #1A1D18; border-radius: 30px; overflow: hidden; box-shadow: 0 0 0 8px var(--s), 0 24px 50px var(--sh)">
+<img src="assets/map-light.webp" data-light="assets/map-light.webp" data-dark="assets/map-dark.webp" alt="Map of Aklan and Boracay" style="width: 101%; height: 101%; margin: -0.5%; object-fit: cover; display: block">
+<span style="position: absolute; left: 19%; top: 21%; background: var(--s); color: var(--ink); font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px">Boracay</span>
+<span style="position: absolute; left: 52%; top: 59%; background: var(--s); color: var(--ink); font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px">Tangalan</span>
+<span style="position: absolute; left: 76%; top: 74%; background: var(--s); color: var(--ink); font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px">Kalibo</span>
+<span style="position: absolute; right: 14px; bottom: 10px; color: var(--soft); font-size: 11px">© OpenStreetMap contributors</span>
+</div>
+<svg viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+<defs><mask id="trailmask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="100"><path class="trail" d="M13.1 16.4 C 26 44, 46 26, 62.9 45.9 S 76 58, 82.8 53.7" pathLength="100" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="100" stroke-dashoffset="0"></path></mask></defs>
+<path d="M13.1 16.4 C 26 44, 46 26, 62.9 45.9 S 76 58, 82.8 53.7" fill="none" stroke="#1A1D18" stroke-width="3" stroke-dasharray="9 8" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#trailmask)"></path>
+</svg>
+
+<div class="pin" style="position: absolute; left: 13.1%; top: 20.5%; transform: translate(-50%, -100%); transform-origin: 50% 100%; animation-delay: 0s; display: flex; flex-direction: column; align-items: center">
+<div style="width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid #1A1D18; box-shadow: 0 0 0 4px #FFFFFF, 0 6px 14px rgba(0,0,0,.25); overflow: hidden; background: #FBFAF5"><img src="assets/snap-puka.webp" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
+<div style="width: 14px; height: 14px; background: #E8A020; border: 2.5px solid #1A1D18; transform: rotate(45deg); margin-top: -4px; border-radius: 0 0 4px 0"></div>
+</div>
+
+<div class="pin" style="position: absolute; left: 62.9%; top: 57.4%; transform: translate(-50%, -100%); transform-origin: 50% 100%; animation-delay: 2.6s; display: flex; flex-direction: column; align-items: center">
+<div style="width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid #1A1D18; box-shadow: 0 0 0 4px #FFFFFF, 0 6px 14px rgba(0,0,0,.25); overflow: hidden; background: #FBFAF5"><img src="assets/snap-jawili.webp" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
+<div style="width: 14px; height: 14px; background: #E8A020; border: 2.5px solid #1A1D18; transform: rotate(45deg); margin-top: -4px; border-radius: 0 0 4px 0"></div>
+</div>
+
+<div class="pin" style="position: absolute; left: 82.8%; top: 67.1%; transform: translate(-50%, -100%); transform-origin: 50% 100%; animation-delay: 5.2s; display: flex; flex-direction: column; align-items: center">
+<div style="width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid #1A1D18; box-shadow: 0 0 0 4px #FFFFFF, 0 6px 14px rgba(0,0,0,.25); overflow: hidden; background: #FBFAF5"><img src="assets/snap-bakhawan.webp" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
+<div style="width: 14px; height: 14px; background: #E8A020; border: 2.5px solid #1A1D18; transform: rotate(45deg); margin-top: -4px; border-radius: 0 0 4px 0"></div>
+</div>
+
+</div>
+<div id="layerFront" style="position: absolute; inset: 0; transform: translate(0px,0px); transition: transform .4s ease-out; pointer-events: none">
+
+<figure class="snap snapc" style="position: absolute; left: 13.1%; top: 20.5%; width: 168px; margin: 0; --dx: 120px; --dy: 210px; transform: translate(calc(-50% + var(--dx)), calc(-100% - 30px + var(--dy))) rotate(2deg); opacity: 0; animation-delay: 0s; background: #FBFAF5; padding: 9px 9px 0; border-radius: 6px; box-shadow: 0 14px 30px rgba(0,0,0,.28); box-sizing: border-box">
+<img src="assets/snap-puka.webp" alt="" style="width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 2px">
+<figcaption style="font-family: 'Shantell Sans', cursive; font-weight: 500; font-size: 15px; color: #1A1D18; padding: 8px 2px 12px; line-height: 1.2">Puka Beach</figcaption>
+</figure>
+
+<figure class="snap snapc" style="position: absolute; left: 62.9%; top: 57.4%; width: 168px; margin: 0; --dx: 0px; --dy: 0px; transform: translate(calc(-50% + var(--dx)), calc(-100% - 30px + var(--dy))) rotate(2deg); opacity: 0; animation-delay: 2.6s; background: #FBFAF5; padding: 9px 9px 0; border-radius: 6px; box-shadow: 0 14px 30px rgba(0,0,0,.28); box-sizing: border-box">
+<img src="assets/snap-jawili.webp" alt="" style="width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 2px">
+<figcaption style="font-family: 'Shantell Sans', cursive; font-weight: 500; font-size: 15px; color: #1A1D18; padding: 8px 2px 12px; line-height: 1.2">Jawili Falls</figcaption>
+</figure>
+
+<figure class="snap snapc" style="position: absolute; left: 82.8%; top: 67.1%; width: 168px; margin: 0; --dx: -40px; --dy: 0px; transform: translate(calc(-50% + var(--dx)), calc(-100% - 30px + var(--dy))) rotate(2deg); opacity: 0; animation-delay: 5.2s; background: #FBFAF5; padding: 9px 9px 0; border-radius: 6px; box-shadow: 0 14px 30px rgba(0,0,0,.28); box-sizing: border-box">
+<img src="assets/snap-bakhawan.webp" alt="" style="width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 2px">
+<figcaption style="font-family: 'Shantell Sans', cursive; font-weight: 500; font-size: 15px; color: #1A1D18; padding: 8px 2px 12px; line-height: 1.2">Bakhawan, Kalibo</figcaption>
+</figure>
+
+<div class="newst" style="position: absolute; left: 70%; top: 18%; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: rotate(-8deg)">
+<img src="assets/st-nature-level-2.webp" alt="" style="width: 118px; height: 118px; filter: drop-shadow(0 10px 16px rgba(0,0,0,.25))">
+<span class="clay" style="background: #E8A020; color: #1A1D18; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 999px; white-space: nowrap">New stamp: Nature</span>
+</div>
+<img class="bob" src="assets/gala-camera.webp" alt="" style="position: absolute; left: -5%; bottom: -9%; width: 27%; height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,.2))">
+</div>
+</div>
+</section>
+
+<section id="how" class="pad sec" style="max-width: 1240px; margin: 0 auto; padding: 96px 40px; position: relative">
+<div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 56px">
+<p style="margin: 0; font-weight: 700; font-size: 15px; letter-spacing: 1.2px; color: var(--faint)">HOW IT WORKS</p>
+<h2 class="h2" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 56px; line-height: 1.05">Snap. Pin. Stamp.</h2>
+</div>
+<div class="steps" style="display: flex; flex-direction: column; gap: 72px; position: relative">
+<div class="g2 rise" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center">
+<div style="display: flex; justify-content: center; position: relative"><div style="position: absolute; width: 74%; aspect-ratio: 1; border-radius: 50%; background: var(--amberT); top: 10%"></div><img src="assets/phone-capture.webp" alt="Warang camera screen with one big button" style="width: 52%; max-width: 280px; position: relative; filter: drop-shadow(0 24px 30px rgba(0,0,0,.18))"></div>
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 460px">
+<span class="clay" style="width: 52px; height: 52px; border-radius: 50%; background: #E8A020; color: #1A1D18; font-family: 'Bagel Fat One', sans-serif; font-size: 26px; display: flex; align-items: center; justify-content: center">1</span>
+<h3 style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 40px; line-height: 1.1">One tap. Done.</h3>
+<p style="margin: 0; font-size: 20px; color: var(--soft)">Open Warang and press the big button. Add a caption later, or never.</p>
+</div>
+</div>
+<div class="g2 rise" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 460px; justify-self: end">
+<span class="clay" style="width: 52px; height: 52px; border-radius: 50%; background: #2FA7A0; color: #1A1D18; font-family: 'Bagel Fat One', sans-serif; font-size: 26px; display: flex; align-items: center; justify-content: center">2</span>
+<h3 style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 40px; line-height: 1.1">It lands where you stood.</h3>
+<p style="margin: 0; font-size: 20px; color: var(--soft)">Every photo becomes a pin on a map that is only yours. Place search works even with no signal.</p>
+</div>
+<div class="first" style="display: flex; justify-content: center; position: relative"><div style="position: absolute; width: 74%; aspect-ratio: 1; border-radius: 50%; background: var(--dagatT); top: 10%"></div><img src="assets/phone-map.webp" alt="Warang map with photo pins" style="width: 52%; max-width: 280px; position: relative; filter: drop-shadow(0 24px 30px rgba(0,0,0,.18))"></div>
+</div>
+<div class="g2 rise" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center">
+<div style="display: flex; justify-content: center; position: relative; min-height: 340px; align-items: center">
+<div style="position: absolute; width: 74%; aspect-ratio: 1; border-radius: 50%; background: var(--gumT)"></div>
+<div style="position: relative; width: 260px; height: 260px">
+
+<img class="lvl" src="assets/st-cafe.webp" alt="Cafe stamp, level 1" style="position: absolute; inset: 0; width: 100%; height: 100%; animation-delay: 0s; opacity: 0; filter: drop-shadow(0 16px 22px rgba(0,0,0,.2))">
+
+<img class="lvl" src="assets/st-cafe-level-2.webp" alt="Cafe stamp, level 2" style="position: absolute; inset: 0; width: 100%; height: 100%; animation-delay: 1.5s; opacity: 0; filter: drop-shadow(0 16px 22px rgba(0,0,0,.2))">
+
+<img class="lvl" src="assets/st-cafe-level-3.webp" alt="Cafe stamp, level 3" style="position: absolute; inset: 0; width: 100%; height: 100%; animation-delay: 3s; opacity: 0; filter: drop-shadow(0 16px 22px rgba(0,0,0,.2))">
+
+<img class="lvl" src="assets/st-cafe-level-4.webp" alt="Cafe stamp, level 4" style="position: absolute; inset: 0; width: 100%; height: 100%; animation-delay: 4.5s; opacity: 1; filter: drop-shadow(0 16px 22px rgba(0,0,0,.2))">
+
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 460px">
+<span class="clay" style="width: 52px; height: 52px; border-radius: 50%; background: #F2909F; color: #1A1D18; font-family: 'Bagel Fat One', sans-serif; font-size: 26px; display: flex; align-items: center; justify-content: center">3</span>
+<h3 style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 40px; line-height: 1.1">Go back. Level up.</h3>
+<p style="margin: 0; font-size: 20px; color: var(--soft)">Visit more cafes, beaches or churches and that stamp grows. Level 4 gets a gold edge.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="stamps" class="sec" style="background: #1A1D18; color: #EDEBE3; padding: 104px 0">
+<div class="pad" style="max-width: 1240px; margin: 0 auto; padding: 0 40px; display: flex; flex-direction: column; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 720px">
+<p style="margin: 0; font-weight: 700; font-size: 15px; letter-spacing: 1.2px; color: #A9AE9F">STAMPS</p>
+<h2 class="h2" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 56px; line-height: 1.05">12 kinds of places. 4 levels each.</h2>
+<p style="margin: 0; font-size: 20px; color: #A9AE9F">Every stamp is earned, never bought. No streaks and no pressure. Collect at your own pace.</p>
+</div>
+<div class="g2" style="display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: center">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 22px">
+<div style="position: relative; width: 100%; max-width: 380px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center">
+<div style="position: absolute; inset: 6%; border-radius: 50%; background: #3A2E15"></div>
+<div id="featPop" class="pop0" style="position: relative; width: 82%; aspect-ratio: 1">
+<img id="featImg" src="assets/st-cafe-level-3.webp" alt="Cafe stamp, level 3" style="width: 100%; height: 100%; display: block; filter: drop-shadow(0 20px 28px rgba(0,0,0,.45))">
+<div id="shine" class="shine m-cafe" hidden aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(110deg, transparent 38%, rgba(255,246,214,.85) 50%, transparent 62%); background-size: 250% 100%; background-position: -60% 0; mix-blend-mode: soft-light"></div>
+</div>
+</div>
+<p style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-size: 30px" id="featName">Cafe · Level 3</p>
+<div role="group" aria-label="Stamp level" style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+<span id="levels" style="display: contents"></span>
+</div>
+</div>
+<div class="sg" role="group" aria-label="Kinds of stamps" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+<span id="kinds" style="display: contents"></span>
+</div>
+</div>
+</div>
+</section>
+
+<section id="privacy" class="pad sec g2" style="max-width: 1240px; margin: 0 auto; padding: 104px 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<p style="margin: 0; font-weight: 700; font-size: 15px; letter-spacing: 1.2px; color: var(--faint)">PRIVACY</p>
+<h2 class="h2" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 56px; line-height: 1.05">Your photos stay on your phone.</h2>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p class="big" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-size: 52px; line-height: 1.1; color: var(--kalD)">No account.</p>
+<p class="big" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-size: 52px; line-height: 1.1; color: var(--dagatD)">No feed.</p>
+<p class="big" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-size: 52px; line-height: 1.1; color: var(--gumD)">No likes.</p>
+</div>
+<p style="margin: 0; font-size: 18px; color: var(--soft); max-width: 500px; background: var(--s); border-radius: 18px; padding: 16px 20px"><strong style="color: var(--ink)">What uses the internet?</strong> The map and directions. Your saved moments and place search work with no signal.</p>
+<a href="#privacy-policy" style="font-weight: 700; text-underline-offset: 4px; align-self: flex-start">Read the privacy policy</a>
+</div>
+<div class="fan" style="position: relative; height: 440px; display: flex; align-items: center; justify-content: center">
+<figure style="position: absolute; width: 230px; margin: 0; background: #FBFAF5; padding: 11px 11px 0; border-radius: 6px; box-shadow: 0 16px 34px rgba(0,0,0,.22); transform: translate(-40px, 6px) rotate(-9deg)"><img src="assets/snap-jawili.webp" alt="Illustrated snap of Jawili Falls" style="width: 100%; aspect-ratio: 1; object-fit: cover; display: block"><figcaption style="font-family: 'Shantell Sans', cursive; font-size: 17px; color: #1A1D18; padding: 10px 2px 16px">Jawili Falls</figcaption></figure>
+<figure style="position: absolute; width: 230px; margin: 0; background: #FBFAF5; padding: 11px 11px 0; border-radius: 6px; box-shadow: 0 16px 34px rgba(0,0,0,.22); transform: rotate(2deg); z-index: 2"><img src="assets/snap-bakhawan.webp" alt="Illustrated snap of Bakhawan Eco-Park" style="width: 100%; aspect-ratio: 1; object-fit: cover; display: block"><figcaption style="font-family: 'Shantell Sans', cursive; font-size: 17px; color: #1A1D18; padding: 10px 2px 16px">Bakhawan, Kalibo</figcaption></figure>
+<figure style="position: absolute; width: 230px; margin: 0; background: #FBFAF5; padding: 11px 11px 0; border-radius: 6px; box-shadow: 0 16px 34px rgba(0,0,0,.22); transform: translate(44px, 14px) rotate(8deg); z-index: 1"><img src="assets/snap-puka.webp" alt="Illustrated snap of Puka Beach" style="width: 100%; aspect-ratio: 1; object-fit: cover; display: block"><figcaption style="font-family: 'Shantell Sans', cursive; font-size: 17px; color: #1A1D18; padding: 10px 2px 16px">Puka Beach</figcaption></figure>
+<span class="clay" style="position: absolute; bottom: 4px; z-index: 3; background: var(--s); color: var(--ink); font-weight: 700; font-size: 15px; padding: 8px 16px; border-radius: 999px; display: flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Only on this phone</span>
+</div>
+</section>
+
+<section class="sec" style="background: var(--s); padding: 96px 0">
+<div class="pad g2" style="max-width: 1240px; margin: 0 auto; padding: 0 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
+<div style="position: relative; width: 100%; max-width: 400px; display: flex; justify-content: center">
+<span class="clay" style="position: absolute; top: -6px; right: 0; z-index: 2; background: var(--r); color: var(--ink); font-family: 'Shantell Sans', cursive; font-weight: 700; font-size: 20px; padding: 10px 18px; border-radius: 20px 20px 4px 20px; white-space: nowrap" id="galaLine" aria-live="polite">Hi! Tara, gala!</span>
+<button type="button" id="galaBtn" aria-label="Tap Gala to change the pose" class="btn" style="background: none; border: 0; padding: 30px 0 0; cursor: pointer; width: 82%"><img id="galaImg" class="pop0" src="assets/gala-hello.webp" alt="Gala waving hello" style="width: 100%; height: auto; display: block"></button>
+</div>
+<div aria-hidden="true" style="display: flex; gap: 8px"><span id="dots" style="display: contents"></span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<p style="margin: 0; font-weight: 700; font-size: 15px; letter-spacing: 1.2px; color: var(--faint)">MEET GALA</p>
+<h2 class="h2" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 56px; line-height: 1.05">Gala goes everywhere with you.</h2>
+<p style="margin: 0; font-size: 20px; color: var(--soft)">Gala is the Warang maya. Gala shows you around, cheers when you earn a stamp, and naps when you do. Tap Gala to say hi.</p>
+</div>
+</div>
+</section>
+
+<section id="faq" class="sec" style="padding: 96px 0">
+<div class="pad" style="max-width: 820px; margin: 0 auto; padding: 0 40px; display: flex; flex-direction: column; gap: 28px">
+<h2 class="h2" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 56px; line-height: 1.05">Questions</h2>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<details open="open" style="background: var(--s); border-radius: 20px; padding: 20px 24px"><summary style="font-weight: 700; font-size: 20px">How do I get Warang?</summary><p style="margin: 10px 0 0; color: var(--soft)">Join the Warang group on Facebook. We share the app with a small early group first.</p></details>
+<details style="background: var(--s); border-radius: 20px; padding: 20px 24px"><summary style="font-weight: 700; font-size: 20px">Where do my photos go?</summary><p style="margin: 10px 0 0; color: var(--soft)">They stay on your phone. Warang has no account and no feed.</p></details>
+<details style="background: var(--s); border-radius: 20px; padding: 20px 24px"><summary style="font-weight: 700; font-size: 20px">Does it work with no signal?</summary><p style="margin: 10px 0 0; color: var(--soft)">Taking photos, your saved moments and place search work with no signal. The map and directions use the internet.</p></details>
+<details style="background: var(--s); border-radius: 20px; padding: 20px 24px"><summary style="font-weight: 700; font-size: 20px">Is it free?</summary><p style="margin: 10px 0 0; color: var(--soft)">[Len to confirm.]</p></details>
+<details style="background: var(--s); border-radius: 20px; padding: 20px 24px"><summary style="font-weight: 700; font-size: 20px">Is there an iPhone version?</summary><p style="margin: 10px 0 0; color: var(--soft)">Not yet. Warang is on Android first.</p></details>
+</div>
+</div>
+</section>
+
+<section id="join" class="pad" style="max-width: 1240px; margin: 0 auto; padding: 24px 40px 96px">
+<div class="clay g2 ctab" style="background: #E8A020; color: #1A1D18; border-radius: 40px; padding: 56px 64px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 32px; align-items: center; position: relative; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 16px; position: relative">
+<h2 class="h2" style="margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: 72px; line-height: 1">Tara, gala!</h2>
+<p style="margin: 0; font-size: 21px; max-width: 460px">Join the Warang group on Facebook. Be one of the first to try the app, and help us make it better.</p>
+<a href="#join" class="btn" style="align-self: flex-start; margin-top: 6px; background: #1A1D18; color: #FBFAF5; text-decoration: none; font-weight: 700; font-size: 19px; padding: 16px 28px; border-radius: 999px; min-height: 56px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px">Join the group<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+<div style="display: flex; justify-content: center; position: relative"><img class="bob" src="assets/gala-party.webp" alt="Gala in a party hat" style="width: 100%; max-width: 300px; height: auto"></div>
+</div>
+</section>
+
+<footer class="pad" style="max-width: 1240px; margin: 0 auto; padding: 32px 40px 48px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; font-size: 15px; color: var(--soft)">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<img src="assets/lockup-horizontal-ink.webp" data-light="assets/lockup-horizontal-ink.webp" data-dark="assets/lockup-horizontal-cream.webp" alt="Warang" style="height: 34px; width: auto; align-self: flex-start">
+<span>Mapa ng lakad mo. Made in Aklan.</span>
+<span>Map © OpenStreetMap contributors</span>
+</div>
+<nav aria-label="Footer" style="display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start">
+<a href="#privacy-policy">Privacy policy</a>
+<a href="#join">Facebook group</a>
+<a href="#contact">[CONTACT EMAIL]</a>
+</nav>
+</footer>
+</div>
+<script>
+// Warang home page, round 2: plain JavaScript port of the mockup logic.
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var page = $('page');
+  var reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var KINDS = ['beach', 'cafe', 'church', 'food', 'heritage', 'island', 'market', 'nature', 'nightlife', 'park', 'stay', 'sweets'];
+  var POSES = [
+    { k: 'hello', line: 'Hi! Tara, gala!', alt: 'Gala waving hello' },
+    { k: 'camera', line: 'Say cheese!', alt: 'Gala holding a camera' },
+    { k: 'party', line: 'New stamp!', alt: 'Gala in a party hat' },
+    { k: 'nightcap', line: 'Zzz... see you tomorrow.', alt: 'Gala asleep in a nightcap' }
+  ];
+  var state = { kind: 'cafe', level: 3, auto: true, pose: 0, flip: 0 };
+  var timer = 0;
+  var cap = function (k) { return k.charAt(0).toUpperCase() + k.slice(1); };
+  var stampSrc = function (k, l) { return 'assets/st-' + k + (l > 1 ? '-level-' + l : '') + '.webp'; };
+  var isDark = function () { return document.documentElement.classList.contains('dark'); };
+
+  // Theme: ?theme=dark|light wins, else the system setting.
+  function applyTheme() {
+    var dark = isDark();
+    page.classList.toggle('dark', dark);
+    document.querySelectorAll('img[data-light]').forEach(function (img) {
+      img.src = dark ? img.dataset.dark : img.dataset.light;
+    });
+    renderDots();
+  }
+
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    Object.keys(attrs).forEach(function (a) { n.setAttribute(a, attrs[a]); });
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function pop(node) {
+    state.flip = 1 - state.flip;
+    node.classList.remove('pop0', 'pop1');
+    node.classList.add('pop' + state.flip);
+  }
+
+  // Stamps section.
+  function renderStamps(animate) {
+    var k = state.kind, l = state.level;
+    $('featImg').src = stampSrc(k, l);
+    $('featImg').alt = cap(k) + ' stamp, level ' + l;
+    $('featName').textContent = cap(k) + ' · Level ' + l;
+    var shine = $('shine');
+    shine.hidden = l !== 4;
+    shine.className = 'shine m-' + k;
+    if (animate) pop($('featPop'));
+    var levels = $('levels');
+    levels.textContent = '';
+    [1, 2, 3, 4].forEach(function (n) {
+      var on = n === l;
+      var b = el('button', {
+        type: 'button', class: 'btn', 'aria-pressed': String(on),
+        style: 'font: inherit; font-weight: 700; font-size: 15px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid ' +
+          (on ? '#E8A020' : '#6A7062') + '; background: ' + (on ? '#E8A020' : 'transparent') + '; color: ' + (on ? '#1A1D18' : '#EDEBE3') + '; cursor: pointer'
+      }, 'Level ' + n);
+      b.addEventListener('click', function () { pick({ level: n }); });
+      levels.appendChild(b);
+    });
+    var kinds = $('kinds');
+    kinds.textContent = '';
+    KINDS.forEach(function (kind) {
+      var on = kind === k;
+      var b = el('button', {
+        type: 'button', 'aria-pressed': String(on),
+        style: 'font: inherit; color: #EDEBE3; background: ' + (on ? '#3A2E15' : '#221F19') + '; border: 2px solid ' + (on ? '#F2B84B' : '#34302A') +
+          '; border-radius: 22px; padding: 14px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; min-height: 44px'
+      });
+      b.appendChild(el('img', { class: 'stk', src: stampSrc(kind, 1), alt: '', style: 'width: 78%; max-width: 104px; aspect-ratio: 1' }));
+      b.appendChild(el('span', { style: 'font-weight: 700; font-size: 15px' }, cap(kind)));
+      b.addEventListener('click', function () { pick({ kind: kind }); });
+      kinds.appendChild(b);
+    });
+  }
+
+  function pick(change) {
+    if (change.kind) state.kind = change.kind;
+    if (change.level) state.level = change.level;
+    state.auto = false;
+    syncTimer();
+    renderStamps(true);
+  }
+
+  // Level 1 to 4 cycles by itself until the visitor picks something.
+  function syncTimer() {
+    clearInterval(timer);
+    if (state.auto && !reduceMq.matches) {
+      timer = setInterval(function () {
+        state.level = state.level % 4 + 1;
+        renderStamps(true);
+      }, 2200);
+    }
+  }
+
+  // Gala section.
+  function renderDots() {
+    var dots = $('dots');
+    dots.textContent = '';
+    POSES.forEach(function (p, i) {
+      dots.appendChild(el('span', {
+        style: 'width: 10px; height: 10px; border-radius: 50%; background: ' + (i === state.pose ? '#E8A020' : (isDark() ? '#34302A' : '#D8D4C8'))
+      }));
+    });
+  }
+
+  $('galaBtn').addEventListener('click', function () {
+    state.pose = (state.pose + 1) % POSES.length;
+    var p = POSES[state.pose];
+    var img = $('galaImg');
+    img.src = 'assets/gala-' + p.k + '.webp';
+    img.alt = p.alt;
+    $('galaLine').textContent = p.line;
+    pop(img);
+    renderDots();
+  });
+
+  // Hero map parallax.
+  var stage = $('stage'), raf = 0;
+  function tilt(mx, my) {
+    $('layerMap').style.transform = 'translate(' + (mx * -10).toFixed(1) + 'px,' + (my * -10).toFixed(1) + 'px)';
+    $('layerFront').style.transform = 'translate(' + (mx * 14).toFixed(1) + 'px,' + (my * 14).toFixed(1) + 'px)';
+  }
+  stage.addEventListener('pointermove', function (e) {
+    if (reduceMq.matches) return;
+    var r = stage.getBoundingClientRect();
+    var mx = (e.clientX - r.left) / r.width - 0.5, my = (e.clientY - r.top) / r.height - 0.5;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(function () { tilt(mx, my); });
+  });
+  stage.addEventListener('pointerleave', function () { cancelAnimationFrame(raf); tilt(0, 0); });
+
+  var schemeMq = window.matchMedia('(prefers-color-scheme: dark)');
+  if (!new URLSearchParams(location.search).get('theme') && schemeMq.addEventListener) {
+    schemeMq.addEventListener('change', function (e) {
+      document.documentElement.classList.toggle('dark', e.matches);
+      applyTheme();
+    });
+  }
+  if (reduceMq.addEventListener) reduceMq.addEventListener('change', syncTimer);
+
+  applyTheme();
+  renderStamps(false);
+  syncTimer();
+})();
+</script>
+</body>
+</html>
