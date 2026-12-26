@@ -1,8 +1,8 @@
 # FEAT-004: Places, place search, and category stamps
 
 Created: 2026-11-23T20:15:00+08:00
-Updated: 2026-11-23T19:40:00+08:00
-Revision: 1
+Updated: 2026-12-26T17:20:00+08:00
+Revision: 2
 Status: Approved - plan approved, not started
 
 ## Purpose and success
@@ -125,7 +125,7 @@ States:
 ### F4. Accept a nearby place when saving a capture
 
 1. On the capture save screen, once a GPS fix exists, Warang looks for place book places within a radius equal to the fix accuracy, at least 25 m and at most 75 m (50 m when accuracy is unknown).
-2. If there is at least one, a chip appears under the coordinate stamp row: the category glyph and "At <name>?".
+2. If there is at least one, a chip appears under the postmark row: the category glyph and "At <name>?".
 3. Tapping the chip marks it accepted (a check and a `selectionClick` haptic); tapping again unmarks it.
    A small "Other place" text button beside it opens the nearby list from F3 to pick another.
 4. Save saves the moment with the accepted place.
@@ -141,10 +141,12 @@ States:
 
 ### F6. See category stamps
 
-1. The You sheet gains a "Your stamps" row under the three count stamps when at least one stamp is earned.
-   It is a horizontally scrolling row of earned stamps, highest tier first, then most visits.
-2. Each stamp is a `WarangStamp` in the category's colour with its glyph and current title.
-   Higher tiers look richer (tier 1 single dashed ring, tier 2 double ring, tier 3 scalloped double ring, tier 4 scalloped ring with a small star), never with a count of tiers or empty marks.
+1. The You sheet gains "Your stamps" under the three counters when at least one stamp is earned.
+   It is a grid of earned stamps, three to a row (two with large text), highest tier first, then most visits.
+2. Each stamp is a `WarangBadge` (FEAT-003 C6): a sticker of an object that belongs to the category, with its current title written below it.
+   The objects are an enamel mug, barbecue, halo-halo, a videoke microphone, a paraw, a rock island, a waterfall, a kite, a church bell, a bahay na bato, a bayong, and a room key.
+   Higher tiers look richer (tier 1 the object, tier 2 a companion, tier 3 the full scene, tier 4 the scene with a gold edge), never with a count of tiers or empty marks.
+   Len approved this in revision 2: "these are approved what about the other findings" (project thread, 2026-12-26 16:09 Asia/Manila).
 3. Tapping a stamp opens the stamp page sheet: the stamp large, the title in `displayM`, "<n> visits to <m> places" in `body`, "Since <date>, <first place>" in `meta`, and the list of places with their visit counts.
    Tapping a place closes the sheets and shows its moments on the map with the F5 filter for that category.
 4. With no stamps earned, the row is absent; nothing hints that stamps exist.
