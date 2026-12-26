@@ -137,28 +137,6 @@ class MapTileStore {
     }
   }
 
-  Future<bool> hasTile(
-    int z,
-    int x,
-    int y, {
-    String layerId = 'osm-standard',
-  }) async {
-    if (_closed) return false;
-    try {
-      final rows = await (await _db).query(
-        'tiles',
-        columns: const ['z'],
-        where: 'z = ? AND x = ? AND y = ? AND layerId = ?',
-        whereArgs: [z, x, y, layerId],
-        limit: 1,
-      );
-      return rows.isNotEmpty;
-    } on Exception catch (e) {
-      if (!_closed && kDebugMode) debugPrint('MapTileStore.hasTile failed: $e');
-      return false;
-    }
-  }
-
   Future<MapTileRecord?> get({
     required int z,
     required int x,
@@ -446,6 +424,7 @@ class CachedTileProvider extends TileProvider {
     required this.layerId,
     this.client,
     this.onStaleTile,
+    this.onTile,
     this.requestTimeout = _tileRequestTimeout,
     super.headers,
   });
@@ -454,6 +433,10 @@ class CachedTileProvider extends TileProvider {
   final String layerId;
   final HttpClient? client;
   final ValueChanged<DateTime>? onStaleTile;
+
+  /// Called after each lookup, with false when neither the store nor the
+  /// network had the tile.
+  final void Function(int z, int x, int y, {required bool available})? onTile;
   final Duration requestTimeout;
 
   HttpClient? _httpClient;
@@ -490,6 +473,7 @@ class CachedTileProvider extends TileProvider {
   }) async {
     final cached = await store.get(z: z, x: x, y: y, layerId: layerId);
     if (cached != null) {
+      onTile?.call(z, x, y, available: true);
       if (DateTime.now().difference(cached.fetchedAt) >= mapTileMaxAge) {
         onStaleTile?.call(cached.fetchedAt);
         unawaited(_revalidate(z: z, x: x, y: y, url: url, cached: cached));
@@ -497,8 +481,17 @@ class CachedTileProvider extends TileProvider {
       return cached.bytes;
     }
     try {
-      return await _fetchAndStore(z: z, x: x, y: y, url: url, cached: null);
+      final bytes = await _fetchAndStore(
+        z: z,
+        x: x,
+        y: y,
+        url: url,
+        cached: null,
+      );
+      onTile?.call(z, x, y, available: true);
+      return bytes;
     } on Exception catch (_) {
+      onTile?.call(z, x, y, available: false);
       return _placeholderBytes;
     }
   }

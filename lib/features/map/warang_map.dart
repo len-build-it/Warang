@@ -114,7 +114,9 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
   Timer? _cameraDebounce;
   LatLng? _pendingCameraCenter;
   double? _pendingCameraZoom;
-  bool _markedPlaceUncached = false;
+
+  /// Tiles that could not be loaded, which the map draws as blank land.
+  final _missingTiles = <(int, int, int)>{};
   bool _locating = false;
 
   Future<LocationPermission?> _checkLocation({
@@ -153,6 +155,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     onStaleTile: (fetchedAt) {
       if (mounted) setState(() => _staleSince = fetchedAt);
     },
+    onTile: _onTile,
   );
 
   void _scheduleSaveCamera(LatLng center, double zoom) {
@@ -184,6 +187,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
         unawaited(_tileStore.close());
       }
       _tileStore = widget.tileStore ?? MapTileStore();
+      _missingTiles.clear();
       _cachedTileProvider = _createTileProvider();
     }
     final now = {for (final moment in widget.moments) moment.id};
@@ -221,23 +225,21 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
           path,
     };
     _photos.removeWhere((path, _) => !activePaths.contains(path));
-    if (widget.markedPlace != oldWidget.markedPlace) {
-      unawaited(_checkMarkedPlaceTile());
-    }
   }
 
-  Future<void> _checkMarkedPlaceTile() async {
-    final place = widget.markedPlace;
-    if (place == null) {
-      if (_markedPlaceUncached && mounted) {
-        setState(() => _markedPlaceUncached = false);
-      }
-      return;
-    }
-    final coords = tileCoordsForLatLng(place.latLng, 16);
-    final cached = await _tileStore.hasTile(16, coords.x, coords.y);
-    if (!mounted || widget.markedPlace != place) return;
-    setState(() => _markedPlaceUncached = !cached);
+  /// Notes whether a tile could be drawn, for the marked place's notice.
+  void _onTile(int z, int x, int y, {required bool available}) {
+    final changed = available
+        ? _missingTiles.remove((z, x, y))
+        : _missingTiles.add((z, x, y));
+    if (changed && mounted && widget.markedPlace != null) setState(() {});
+  }
+
+  /// Whether the map under [place] is blank at the zoom on screen now.
+  bool _isBlankUnder(BookPlace place, MapCamera camera) {
+    final z = camera.zoom.round();
+    final tile = tileCoordsForLatLng(place.latLng, z);
+    return _missingTiles.contains((z, tile.x, tile.y));
   }
 
   @override
@@ -247,9 +249,6 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     final landingId = widget.landingId;
     if (landingId != null && _landed.add(landingId)) {
       _landing.add(landingId);
-    }
-    if (widget.markedPlace != null) {
-      unawaited(_checkMarkedPlaceTile());
     }
   }
 
@@ -568,8 +567,11 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
       MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.5);
 
   /// The room a marked place's label takes above its point.
-  double get placeLabelHeight =>
-      (_markedPlaceUncached ? 108.0 : 82.0) * _placeLabelScale;
+  double get placeLabelHeight {
+    final place = widget.markedPlace;
+    final notice = place != null && _isBlankUnder(place, _mapController.camera);
+    return (notice ? 108.0 : 82.0) * _placeLabelScale;
+  }
 
   /// The marked place's label, centred above its point.
   ///
@@ -599,8 +601,9 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
         (2 * (left - x) / width + 1).clamp(-1.0, 1.0).toDouble(),
         -1,
       ),
+      // At the foot of its box, so it stays by its point at any text size.
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
           ClaySurface(
             depth: ClayDepth.clay2,
@@ -656,7 +659,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
               ],
             ),
           ),
-          if (_markedPlaceUncached) ...[
+          if (_isBlankUnder(place, camera)) ...[
             const SizedBox(height: 4),
             ClaySurface(
               depth: ClayDepth.clay1,
@@ -668,6 +671,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
               ),
             ),
           ],
+          const SizedBox(height: 10),
         ],
       ),
     );
@@ -1146,50 +1150,54 @@ List<_PinGroup> _groupByOverlap(Iterable<Moment> moments, double zoom) {
 Iterable<Moment> momentsWithMapCoordinates(Iterable<Moment> moments) => moments
     .where((moment) => moment.latitude != null && moment.longitude != null);
 
-ColorFilter _mapFilter(bool dark) => ColorFilter.matrix(
-  dark
-      ? const [
-          .26,
-          .58,
-          .16,
-          0,
-          0,
-          .24,
-          .54,
-          .14,
-          0,
-          0,
-          .18,
-          .42,
-          .12,
-          0,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-        ]
-      : const [
-          .62,
-          .34,
-          .04,
-          0,
-          8,
-          .56,
-          .38,
-          .06,
-          0,
-          8,
-          .48,
-          .34,
-          .08,
-          0,
-          4,
-          0,
-          0,
-          0,
-          1,
-          0,
-        ],
-);
+/// The warm paper map by day. At night the same tiles are turned over: light
+/// land becomes dark and dark labels become light. Weighing blue most keeps
+/// the sea darker than the land.
+ColorFilter _mapFilter(bool dark) => ColorFilter.matrix(mapColorMatrix(dark));
+
+@visibleForTesting
+List<double> mapColorMatrix(bool dark) => dark
+    ? const [
+        0.48,
+        -0.48,
+        -0.8,
+        0,
+        225,
+        0.47,
+        -0.47,
+        -0.78,
+        0,
+        218,
+        0.44,
+        -0.44,
+        -0.73,
+        0,
+        200,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ]
+    : const [
+        .62,
+        .34,
+        .04,
+        0,
+        8,
+        .56,
+        .38,
+        .06,
+        0,
+        8,
+        .48,
+        .34,
+        .08,
+        0,
+        4,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ];

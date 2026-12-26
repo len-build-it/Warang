@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:latlong2/latlong.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -127,6 +128,90 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
+
+  testWidgets('the offline notice stays away while the map is visible', (
+    tester,
+  ) async {
+    phone(tester);
+    final bytes = img.encodePng(img.Image(width: 256, height: 256));
+    const cafe = LatLng(11.7086, 122.3643);
+    // Every zoom but 16, which the notice used to ask for alone.
+    await tester.runAsync(() async {
+      for (var z = 2; z <= 18; z++) {
+        if (z == 16) continue;
+        final at = tileCoordsForLatLng(cafe, z);
+        await tileStore.put(
+          MapTileRecord(
+            z: z,
+            x: at.x,
+            y: at.y,
+            layerId: 'osm-standard',
+            bytes: bytes,
+            fetchedAt: DateTime.now(),
+          ),
+        );
+      }
+    });
+    await tester.pumpWidget(host());
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Find a place'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Kape');
+    await settle(tester);
+    await tester.tap(find.text('Kape ni Juan'));
+    await settle(tester);
+
+    final map = tester.state<WarangMapSurfaceState>(
+      find.byType(WarangMapSurface),
+    );
+    // On a zoom whose tile is missing, the notice shows.
+    map.moveToCoordinate(cafe.latitude, cafe.longitude, 16);
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('Map not saved here yet'), findsOneWidget);
+    // On one that is there, it goes.
+    map.moveToCoordinate(cafe.latitude, cafe.longitude, 15);
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('Map not saved here yet'), findsNothing);
+  });
+
+  testWidgets('the directions card and toasts clear the map buttons', (
+    tester,
+  ) async {
+    phone(tester);
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+    await tester.pumpWidget(host(userLocation: const LatLng(11.6, 122.3)));
+    await settle(tester);
+    final buttons = tester.getRect(find.byTooltip('Recenter'));
+
+    showWarangSnackBar(
+      tester.element(find.byType(WarangMapSurface)),
+      'Moment deleted',
+    );
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    final toast = tester.getRect(find.byType(WarangToast));
+    expect(toast.bottom, lessThanOrEqualTo(buttons.top));
+    // Close above them, so it still reads as part of the map's controls.
+    expect(buttons.top - toast.bottom, lessThan(16));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+
+    await tester.tap(find.bySemanticsLabel('Find a place'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Kape');
+    await settle(tester);
+    await tester.tap(find.text('Kape ni Juan'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Directions'));
+    await settle(tester);
+    expect(
+      tester.getRect(find.byType(DirectionsCard)).bottom,
+      lessThanOrEqualTo(buttons.top),
+    );
+  });
 
   testWidgets(
     'Find a place pill opens search, moves map, and shows offline notice (REQ-007, REQ-008)',
