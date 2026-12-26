@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -142,6 +143,14 @@ final placeBookInstallerProvider = Provider<PlaceBookInstaller>(
 final placeBookProvider = NotifierProvider<PlaceBookNotifier, PlaceBookState>(
   PlaceBookNotifier.new,
 );
+
+/// The town at a point (latitude, longitude), or null while the place book
+/// is not ready or when it has no town near the point.
+final townProvider = FutureProvider.autoDispose
+    .family<String?, (double, double)>((ref, point) async {
+      final book = ref.watch(placeBookProvider).book;
+      return book?.townNear(LatLng(point.$1, point.$2));
+    });
 
 class PlaceBookNotifier extends Notifier<PlaceBookState> {
   bool _started = false;

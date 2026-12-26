@@ -1,8 +1,8 @@
 # FEAT-003: Clay keepsake redesign
 
 Created: 2026-11-21T20:40:00+08:00
-Updated: 2026-11-27T09:00:00+08:00
-Revision: 2
+Updated: 2026-12-26T17:20:00+08:00
+Revision: 3
 Status: Approved - plan approved, not started
 
 ## Purpose and success
@@ -138,15 +138,17 @@ Rules:
 
 | Token | Radius | Used for |
 | --- | --- | --- |
-| `rChip` | 14 | Chips, stamps' inner panel, small buttons |
+| `rChip` | 14 | Chips, the Everyday notebook page, small buttons |
 | `rControl` | 20 | Buttons, fields, toggles' track, list groups |
-| `rCard` | 28 | Trip cards, settings groups, the You sheet's cards |
+| `rCard` | 28 | Trip cards, flat cards (settings groups, the You sheet, place lists) |
 | `rSheet` | 32 | Top corners of every bottom sheet |
 | `rPill` | full | Dock, capture button, avatar bubble, pins, speech bubbles |
 | `rPhoto` | 6 | Photos inside a polaroid, so the photo reads as a print |
 
-Stamps use a scalloped edge (a circle or rounded rectangle with 18 to 24 small bumps), drawn with a path.
-Trip and moment cards may rotate between -2 and +2 degrees, and nothing else rotates.
+Each keepsake has its own shape (C6); the scalloped edge was removed in revision 3.
+Trip and moment cards may rotate between -2 and +2 degrees.
+Prints in the Everyday fan may lean between -8 and +8 degrees, a postmark between -6 and +6, and postage between -4 and +4.
+Nothing else rotates.
 
 ### V5. Clay depth
 
@@ -165,6 +167,11 @@ Flutter's `BoxShadow` cannot draw inner shadows, so every clay surface is drawn 
 | `clay3` | y 14, blur 30, `shadowTint` 24% | white 85%, 10 px deep | `shadowTint` 16%, 12 px deep | y 14, blur 32, black 60% | white 8% |
 | `pressed` | y 2, blur 4, `shadowTint` 12% | white 40%, 4 px deep | `shadowTint` 20%, 12 px deep | y 2, blur 6, black 40% | white 4% |
 | `inset` (fields) | none | `shadowTint` 10% from the top, 6 px deep | white 60% from the bottom, 4 px deep | none | black 30% inner top edge |
+| `flat` (information, revision 3) | none | none | none | none | none |
+| `paper` (prints and postcards, revision 3) | y 4, blur 12, `shadowTint` 22% | none | none | y 4, blur 14, black 50% | none |
+
+Raised clay is for things that a person can press.
+Cards that only hold information or a list of rows are flat with a 1 px `hairline`.
 
 Coloured clay replaces white and `shadowTint` with tones of its own fill.
 For amber: highlight `#FFD27A` 60%, shade `#B5770F` 45%, outer shadow `#8A5A10` 30%.
@@ -288,7 +295,7 @@ Every component is built once under `lib/app/theme/` and reused.
 - The avatar bubble is 48 diameter at `clay2`, 16 from the left and 8 below the status bar inset on the map.
 - It shows the profile photo, or the maya's head on the user's own colour (the first trip colour, or amber when there are no trips).
 - Tap opens the You sheet. Semantic label: "You, profile and settings".
-- The You sheet is a C9 sheet with: the avatar at 72 diameter (tap to change photo, as today), the name in `displayM` (tap to edit, as today), "Only on this phone" in `meta`, three stamps (C6) for moments, places, and trips, then two rows: Settings and About Warang.
+- The You sheet is a C9 sheet with: the avatar at 72 diameter (tap to change photo, as today), the name in `displayM` (tap to edit, as today), "Only on this phone" in `meta`, three plain counters (C6) for moments, places, and trips, the earned badges in a grid of three, then two rows: Settings and About Warang.
 - This replaces every function of the current drawer. Search moves to the dock.
 
 ### C4. Buttons
@@ -311,24 +318,36 @@ There is at most one primary button per screen or sheet.
 - Error: 2 px `gumamela` outline plus an error line in the gumamela text colour, so colour is not the only cue.
 - Dropdowns (the trip picker) are replaced by a row of trip chips (C7) that scrolls sideways.
 
-### C6. Stamp
+### C6. Keepsakes (revision 3; was "Stamp")
 
-- A scalloped circle 84 diameter, or a scalloped rounded rectangle 120 by 64, filled with a keepsake tint, with a 2 px dashed inner ring in the matching text colour.
-- Contents: a number in `stampNumber` above a word in `caption`, or a place and date in `meta` for place stamps.
-- Rotated between -8 and +8 degrees, decided once per item from its id so it does not change between visits.
-- Appears with `pop` the first time it is shown in a session.
+One scalloped shape did five jobs, so an earned badge did not look special.
+Each job now has its own shape, in `lib/app/theme/keepsakes.dart`:
+
+| Job | Widget | Shape |
+| --- | --- | --- |
+| Earned badge (FEAT-004) | `WarangBadge` | A die-cut sticker of an object from a Philippine trip; 96 on the You sheet, 188 on its page; the title is written below it |
+| Counter | `WarangCount` | A plain number in `displayL` above its word in `meta`; counts up with `count` once per session on Trips |
+| Place and date of a photo | `WarangPostmark` | An ink ring with the town, the day, the year, and the time, and four cancel waves; no fill |
+| Trip dates | `WarangTicket` | A paper ticket with a stripe in the trip colour and a stub with the number of days |
+| News | `WarangPostage` | A perforated stamp with a small scene |
+
+- Badges and postmarks appear with `pop` the first time they are shown in a session.
+- A postmark goes on paper or on the plain page, never on a photo.
+- A postmark never shows GPS numbers. The town comes from the offline place book (`PlaceBook.townNear`), and it is left out when it is not known.
+- Badge and postcard art is drawn by `design/badges/` (run `export.py`) and stored as `assets/badges/<category>-<tier>.webp`.
 
 ### C7. Chip
 
-- Height 36, radius `rChip`, keepsake tint fill at `clay1`, `meta` label in the matching text colour, optional 18 icon.
-- Selected: the fill becomes the solid colour, the label becomes `ink`, and a check icon appears.
+- Height 36, radius `rChip`, a flat paper tab in a keepsake tint with a thin edge in the text colour, `meta` label in the matching text colour, optional 18 icon.
+- Selected: the fill becomes the solid colour and rises to `clay1`, the label becomes `ink`, and a check icon appears.
 
 ### C8. Polaroid
 
-- A `surfaceRaised` clay frame at `clay2`, with 12 on the top and sides and 60 on the bottom.
-- The photo sits inside with `rPhoto` corners and no depth effects.
-- The caption is written on the bottom strip in `handL` `ink`, two lines at most with an ellipsis.
-- An optional place stamp overlaps the top-right corner.
+- A `paper` frame with 12 on the top and sides and 60 on the bottom (88 with a postmark).
+- The paper is `#FFFDF6` in light theme and `#EDE6D6` in dark theme, because a real print stays light. Words on it always use light-theme ink.
+- The photo sits inside with 3 px corners and no depth effects.
+- The caption is written on the bottom strip in `handL` ink, two lines at most with an ellipsis.
+- An optional postmark sits at the end of the bottom strip. Nothing covers the photo.
 
 ### C9. Sheet
 
@@ -394,7 +413,7 @@ Both themes are required for every screen.
 
 - Photo region and form layout stay as today, with fields restyled (C5) and Save as C4 primary.
 - The retake chip and close button become `surface` clay pills with icons and labels.
-- The meta line becomes a place stamp (C6 rectangle) showing coordinates or place and time, and "Saving to Everyday" or the trip name becomes a chip (C7) in that trip's colour.
+- The meta line becomes a postmark (C6) with the location state or the town in words beside it, and "Saving to Everyday" or the trip name becomes a chip (C7) in that trip's colour.
 - The caption field placeholder is in `hand` so the user sees they are writing on the polaroid.
 - Save: `mediumImpact`, the moment is written, then the photo shrinks into a circle and the app returns to the map, where the new pin lands (C10 new pin). Under reduced motion the screen closes and the pin fades in.
 - Failure states (no location yet, retry) keep today's behaviour and wording.
@@ -402,10 +421,10 @@ Both themes are required for every screen.
 ### S4. Moment card
 
 - A C9 sheet over the dimmed map, with the selected pin grown above the dimmer, as today.
-- Content: a polaroid (C8) of the photo with its caption, a place stamp overlapping its top-right corner, the date and time in `meta` below, then Edit (C4 secondary) and Delete (C4 danger) side by side.
+- Content: a polaroid (C8) of the photo with its caption, a postmark on its paper strip, the place name when there is one, the date and time in `meta` below, then Edit (C4 secondary) and Delete (C4 danger) side by side.
 - Swiping sideways moves between nearby moments: the outgoing polaroid tilts 4 degrees and slides off with `slide`, and the selected pin on the map changes in step.
 - Delete: the pin pops away, the sheet closes, and the toast (C12) offers Undo. Undo springs the pin back.
-- No coordinates: the place stamp reads "Add location" and opens placement, as today.
+- No coordinates: an "Add location" button takes the postmark's place and opens placement, as today.
 
 ### S5. Edit sheet and pin placement
 
@@ -415,8 +434,8 @@ Both themes are required for every screen.
 ### S6. Trips (the shelf, replaces the Home tab)
 
 - Title "Trips" in `displayL`.
-- A row of three stamps (C6) for moments, places, and days, each in a different keepsake tint, counting up with `count` the first time per session.
-- Everyday as a wide `surface` clay card with a fan of its three latest photos as small polaroids, its name in `titleS`, and its count in `meta`.
+- A row of three plain counters (C6) for moments, places, and days, counting up with `count` the first time per session.
+- Everyday as a ruled notebook page with a fan of its three latest photos as prints, its name in `displayM`, its newest caption in `hand`, and its count in `meta`.
 - Trips as a vertical list of cards: each card is the trip's tint at `clay2` with `rCard` corners, a cover polaroid on the left at 112 wide, the name in `displayM`, dates and count in `meta`, and a rotation of -1.5 or +1.5 degrees alternating by position.
 - The maya perches on the top edge of the first trip card, or stands in the empty state when there are no trips with the line "Plan a trip and I'll pack my bag".
 - New trip as C4 primary at the end of the list, and a new trip springs onto the shelf with `pop`.
@@ -424,7 +443,7 @@ Both themes are required for every screen.
 
 ### S7. Trip detail
 
-- Header: the trip's tint as a full-width band with the cover polaroid, the name in `displayM`, and dates and count in `meta`.
+- Header: the trip's tint as a full-width band with the cover polaroid, the name in `displayM`, and a ticket (C6) with its dates, its count, and its number of days. A trip without dates and Everyday show their count in `meta`.
 - Moments as a two-column grid of small polaroids, replacing the list rows.
 - The options menu (edit, delete) is a `more` icon button that opens a C9 sheet with those two actions, keeping today's delete confirmation.
 
@@ -432,6 +451,7 @@ Both themes are required for every screen.
 
 - A C9-style full-screen sheet asking one thing at a time: "Where to?" (trip name, required), then "Where is it?" (place, optional), then "When?" (dates, optional), then "Pick a colour" (the six trip colours as C7 chips, preselected).
 - Back and Next sit at the bottom; Create is the C4 primary on the last step.
+- The trip's card (S6) is shown below each question and changes as the person answers. Screen readers skip it because it repeats the answers.
 - All fields remain optional except the name, as today.
 - This adds the colour choice only. The trip's other behaviour is unchanged.
 
@@ -444,14 +464,15 @@ Both themes are required for every screen.
 ### S10. News
 
 - A dock tab. Title "News" in `displayL`.
-- Each bundled note is a postcard: a `surfaceRaised` clay card at `clay1`, a stamp in the top-right corner, title in `titleS`, and body in `body`.
+- Each bundled note is a postcard on `paper`: a picture side, then the message (title in `titleS`, body in `body`, date) beside a line, the postage (C6), and an address with the place and its town.
+- The notes are about real places. Facts in them are checked before they are bundled.
 - Empty or still loading: a clear message and the maya holding a blank postcard, replacing the lone dot seen in the current screenshots.
 
 ### S11. Settings
 
 - Opened from the You sheet. Title "Settings" in `displayL` with a back button.
-- Groups are `surface` clay cards (`rCard`, `clay1`) with section labels in `meta` `inkSoft` sentence case.
-- Rows are 56 tall with `body` labels and `meta` values. Settings rows have no toggles.
+- Groups are flat cards (`rCard`, V5) with section labels in `meta` `inkSoft` sentence case.
+- Rows are 56 tall with `body` labels and `meta` values that end at the right edge. Settings rows have no toggles.
 - Theme stays a read-only row that says "Follows your phone", as today. Adding a manual theme choice is out of scope.
 - The footer line "Everything stays on this phone" sits beside a small sitting maya.
 
@@ -618,5 +639,8 @@ Assumptions:
 - Approved: Len approved revision 1 with the recommended answers to D-1 to D-6 on 2026-11-21 at 20:37 (Asia/Manila) by choosing "Approve as recommended" on the project-thread decision card "Approve FEAT-003 revision 1 with the recommended answers to D-1 to D-6?".
 - After approval, the next step is `docs/plans/FEAT-003-implementation.md` with phases, for example: 1 contrast and tokens; 2 fonts and icons; 3 `ClaySurface`, motion, and haptics; 4 dock, avatar bubble, and You sheet; 5 map, pins, capture, and moment card; 6 trips, trip detail, and trip form with trip colours; 7 search, news, settings, and About; 8 the maya; 9 dark-mode and text-scale pass with golden evidence.
 
+- Revision 3 (2026-12-26): object-shaped badges, a shape for each keepsake job, flat information cards and chips, light paper in dark theme, the notebook page, the trip card preview, and picture postcards.
+  Len approved the badge page and asked for the other findings of the UI grade review in one message: "these are approved what about the other findings" (project thread, 2026-12-26 16:09 Asia/Manila).
+  The map style and a new camera button shape are not part of revision 3.
 
 External names: `rPill`, `rPhoto`, `BoxShadow`, `map_outlined`, `home_outlined`, `article_outlined`, `auto_stories_outlined`, `search_off_outlined`, `photo_camera_outlined`, `camera_alt_outlined`, `gps_fixed`, `near_me_outlined`, `arrow_back`, `edit_outlined`, `photo_outlined`, `image_outlined`, `landscape_outlined`, `date_range_outlined`, `wb_sunny_outlined`, `info_outline`, `chevron_right`, `explore_outlined`, `warang_drawer`

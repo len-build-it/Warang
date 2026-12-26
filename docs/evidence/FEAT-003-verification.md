@@ -241,3 +241,19 @@ Record the phone model, Android version, pin count, worst UI and raster frame ti
 - D-2: the layered maya artwork; the app uses the placeholder until it arrives.
 - Spec differences Len approved at P-1 are listed earlier in this log; the trip form's four steps cost three more taps than the old single form.
 - Q-5 named `docs/evidence/FEAT-003/` for screenshots; they live under `docs/evidence/FEAT-001/feat-003-*` with the earlier harness, as in every phase.
+
+## Revision 3: keepsake shapes (2026-12-26)
+
+Branch `feat/keepsake-stickers`, from `master` `bc93080`.
+Len's approval: "these are approved what about the other findings" (project thread, 2026-12-26 16:09 Asia/Manila).
+
+| Check | Where | Result | Notes |
+| --- | --- | --- | --- |
+| `flutter analyze` | Cloud host, Flutter 3.44.7 | Passed | No issues. |
+| `flutter test` | Cloud host | Passed (`+471: All tests passed!`) | New tests: badge art for every category and tier, postmark and ticket labels, `townNear`, `calendarDays`, and the capture review at 200% text. |
+| Screens, light and dark: `UX_LABEL=keepsakes` | Cloud host | Passed (24 tests, 96 PNGs) | Reviewed by eye. The News screen now loads in the harness; before, it always showed its loading state. |
+| Screens at 200% text: `UX_LABEL=keepsakes-text-2x` | Cloud host | Passed | Found and fixed: the ticket and "Everyday" broke inside a word, and the trip chip on the capture review was cut. |
+| Gala rest goldens | Cloud host | Updated | Only the round avatar changed; the figure beside it is identical, pixel for pixel. |
+| Dependencies | `git diff bc93080 -- pubspec.yaml` | Passed | Only two asset folders added (about 1.5 MB). |
+
+Not checked: a real phone, the map with tiles, and a screen reader pass.

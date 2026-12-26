@@ -209,7 +209,7 @@ void main() {
     await settle(tester);
     expect(find.byType(TripDetailScreen), findsOneWidget);
     expect(
-      find.textContaining(DateFormat('d MMM yyyy').format(today)),
+      find.textContaining(DateFormat('d MMM').format(today)),
       findsWidgets,
     );
     await tester.tap(find.text('Sunset at White Beach'));

@@ -43,7 +43,6 @@ class StampPageSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final neutrals = WarangNeutrals.of(context);
-    final tone = category.tone ?? WarangKeepsake.amber;
     final summary =
         '${countLabel(stamp.visits, 'visit')} to ${countLabel(stamp.places, 'place')}';
     final since =
@@ -58,13 +57,11 @@ class StampPageSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Center(
-              child: WarangStamp.category(
+              child: WarangBadge(
                 id: 'stamp-page-${stamp.categoryKey}-${stamp.tier}',
-                glyph: category.glyph,
-                word: stamp.title,
-                tone: tone,
+                categoryKey: stamp.categoryKey,
                 tier: stamp.tier,
-                large: true,
+                size: 188,
               ),
             ),
             const SizedBox(height: 16),
@@ -86,32 +83,23 @@ class StampPageSheet extends StatelessWidget {
               style: WarangType.meta.copyWith(color: neutrals.inkFaint),
             ),
             const SizedBox(height: 20),
-            ClaySurface(
-              depth: ClayDepth.clay1,
-              borderRadius: BorderRadius.circular(WarangRadius.card),
-              clipBehavior: Clip.antiAlias,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < stamp.placeVisits.length; i++) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          indent: 60,
-                          endIndent: 16,
-                          color: neutrals.hairline,
-                        ),
-                      _PlaceVisitRow(
-                        category: category,
-                        visit: stamp.placeVisits[i],
-                        onTap: () =>
-                            onSelectPlace(stamp.placeVisits[i].placeId),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            WarangFlatCard(
+              children: [
+                for (var i = 0; i < stamp.placeVisits.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      indent: 60,
+                      endIndent: 16,
+                      color: neutrals.hairline,
+                    ),
+                  _PlaceVisitRow(
+                    category: category,
+                    visit: stamp.placeVisits[i],
+                    onTap: () => onSelectPlace(stamp.placeVisits[i].placeId),
+                  ),
+                ],
+              ],
             ),
           ],
         ),

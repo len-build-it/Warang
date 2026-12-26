@@ -3,9 +3,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:warang/app/theme/components.dart';
 import 'package:warang/app/theme/tokens.dart';
+import 'package:warang/core/place_categories.dart';
 
 Widget _host(
   Widget child, {
@@ -35,7 +37,7 @@ Iterable<double> _scales(WidgetTester tester, Finder finder) => tester
     });
 
 void main() {
-  setUp(WarangStamp.resetSession);
+  setUp(PopOnce.resetSession);
 
   for (final brightness in Brightness.values) {
     for (final reduced in [false, true]) {
@@ -142,60 +144,43 @@ void main() {
         expect(find.text('Trip name is required'), findsOneWidget);
       });
 
-      testWidgets('stamps tilt by id and pop once per session ($variant)', (
+      testWidgets('badges and postmarks pop once per session ($variant)', (
         tester,
       ) async {
-        const stamp = WarangStamp.count(
-          id: 'moments',
-          number: 12,
-          word: 'moments',
-          tone: WarangKeepsake.dagat,
-        );
-        expect(stamp.tiltDegrees, inInclusiveRange(-8, 8));
-        expect(
-          stamp.tiltDegrees,
-          const WarangStamp.count(
-            id: 'moments',
-            number: 3,
-            word: 'x',
-            tone: WarangKeepsake.ube,
-          ).tiltDegrees,
+        const badge = WarangBadge(id: 'cafe', categoryKey: 'cafe', tier: 2);
+        final keepsakes = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            badge,
+            WarangPostmark(
+              id: 'place',
+              date: DateTime(2026, 3, 14, 16, 42),
+              town: 'Malay',
+            ),
+          ],
         );
         await tester.pumpWidget(
-          _host(
-            const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                stamp,
-                WarangStamp.place(
-                  id: 'place',
-                  lines: ['Malay, Aklan', 'Sat 14 Mar'],
-                  tone: WarangKeepsake.langit,
-                ),
-              ],
-            ),
-            brightness: brightness,
-            reduced: reduced,
-          ),
+          _host(keepsakes, brightness: brightness, reduced: reduced),
         );
-        final first = _scales(tester, find.byType(WarangStamp).first).first;
+        final first = _scales(tester, find.byType(WarangBadge)).first;
         if (reduced) {
           expect(first, closeTo(1, .001));
         } else {
           expect(first, lessThan(.2), reason: 'it starts small and pops');
         }
         await tester.pumpAndSettle();
-        expect(find.text('12'), findsOneWidget);
-        expect(find.text('Malay, Aklan'), findsOneWidget);
-        expect(tester.getSize(find.byType(WarangStamp).first).width, 84);
+        expect(tester.getSize(find.byType(WarangBadge)), const Size(96, 96));
+        expect(
+          find.bySemanticsLabel('Postmark, Malay, 14 Mar 2026'),
+          findsOneWidget,
+        );
 
-        // The same stamp shown again this session does not pop again.
-        await tester.pumpWidget(_host(stamp, brightness: brightness));
+        // The same badge shown again this session does not pop again.
         await tester.pumpWidget(
           _host(const SizedBox(), brightness: brightness),
         );
-        await tester.pumpWidget(_host(stamp, brightness: brightness));
-        final again = _scales(tester, find.byType(WarangStamp)).first;
+        await tester.pumpWidget(_host(badge, brightness: brightness));
+        final again = _scales(tester, find.byType(WarangBadge)).first;
         expect(again, closeTo(1, .001));
       });
 
@@ -414,12 +399,8 @@ void main() {
         const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            WarangStamp.count(
-              id: 'still',
-              number: 1,
-              word: 'trip',
-              tone: WarangKeepsake.kalamansi,
-            ),
+            WarangCount(id: 'still', number: 1, word: 'trip', countUp: true),
+            WarangBadge(id: 'still-badge', categoryKey: 'church', tier: 4),
             WarangSpeechBubble(text: 'Hi', persistent: true),
             WarangButton.primary(label: 'Start'),
           ],
@@ -432,6 +413,48 @@ void main() {
     for (final scale in _scales(tester, find.byType(Column))) {
       expect(scale, closeTo(1, .001));
     }
+  });
+
+  test('a tilt is fixed by its id and stays in its limit', () {
+    expect(keepsakeTilt('moments'), keepsakeTilt('moments'));
+    for (final id in ['a', 'place-7', 'news-Seven pools']) {
+      expect(keepsakeTilt(id), inInclusiveRange(-8, 8));
+      expect(keepsakeTilt(id, limit: 4), inInclusiveRange(-4, 4));
+    }
+  });
+
+  testWidgets('every category has a badge picture for every tier', (
+    tester,
+  ) async {
+    for (final category in PlaceCategories.stampCategories) {
+      for (var tier = 1; tier <= 4; tier++) {
+        final data = await rootBundle.load(
+          WarangBadge.asset(category.key, tier),
+        );
+        expect(data.lengthInBytes, greaterThan(0));
+      }
+    }
+  });
+
+  testWidgets('a trip ticket reads its dates and days', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const SizedBox(
+          width: 220,
+          child: WarangTicket(
+            tone: WarangKeepsake.dagat,
+            title: '6-14 Sep',
+            detail: '2026 · 1 moment',
+            days: 9,
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('6-14 Sep, 2026 · 1 moment, 9 days'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   test('every V2 text colour reads on its tint and on ground', () {

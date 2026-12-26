@@ -15,7 +15,6 @@ import '../../app/camera/capture_camera.dart';
 import '../../app/device_providers.dart';
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
-import '../../core/formatting.dart';
 import '../../core/place_categories.dart';
 import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
@@ -385,22 +384,21 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     }
   }
 
-  /// The place stamp: where (or the locating state), then the time.
-  List<String> get _placeLines {
-    final time = formatTime(_capturedAt);
+  /// The town at the photo's position, once the place book has it.
+  String? get _town {
     final position = _position;
-    return switch (_location) {
-      _LocationState.locating => ['Locating…', time],
-      _LocationState.located => [
-        ...formatCoordinates(
-          position!.latitude,
-          position.longitude,
-        ).split(' · '),
-        time,
-      ],
-      _LocationState.unavailable => ['No location yet', time],
-    };
+    return position == null
+        ? null
+        : ref
+              .watch(townProvider((position.latitude, position.longitude)))
+              .value;
   }
+
+  String _placeStatus(String? town) => switch (_location) {
+    _LocationState.locating => 'Locating…',
+    _LocationState.located => town ?? 'Location added',
+    _LocationState.unavailable => 'No location yet',
+  };
 
   @override
   void dispose() {
@@ -489,6 +487,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       height: photoHeight,
       cropOffset: _cropOffset,
     );
+
+    final town = _town;
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
 
     final photoArea = LayoutBuilder(
       builder: (context, constraints) {
@@ -676,32 +677,52 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Wraps at large text sizes, so the chip keeps its words.
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 16,
-                              runSpacing: 12,
+                            // Side by side, or stacked when large text needs
+                            // the full width for the chip's words.
+                            Flex(
+                              direction: largeText
+                                  ? Axis.vertical
+                                  : Axis.horizontal,
+                              crossAxisAlignment: largeText
+                                  ? CrossAxisAlignment.start
+                                  : CrossAxisAlignment.center,
                               children: [
-                                // Room for three lines from the start, so nothing
-                                // below moves when the location arrives.
-                                SizedBox(
-                                  width: 120,
-                                  height: 80,
-                                  child: Center(
-                                    child: Semantics(
-                                      liveRegion: true,
-                                      child: WarangStamp.place(
-                                        id: 'capture-${_capturedAt.microsecondsSinceEpoch}',
-                                        lines: _placeLines,
-                                        tone: WarangKeepsake.dagat,
-                                      ),
-                                    ),
+                                // Redrawn, not replaced, when the town
+                                // arrives, so nothing below moves.
+                                WarangPostmark(
+                                  id: 'capture-${_capturedAt.microsecondsSinceEpoch}',
+                                  date: _capturedAt,
+                                  town: town,
+                                  ink: WarangKeepsake.dagat.text(
+                                    theme.brightness,
                                   ),
                                 ),
-                                WarangChip(
-                                  label: 'Saving to ${trip.title}',
-                                  tone: WarangKeepsake.forTrip(trip),
-                                  icon: WarangGlyphs.trips,
+                                const SizedBox(width: 14, height: 8),
+                                Flexible(
+                                  // The scroll view has no height to share.
+                                  flex: largeText ? 0 : 1,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: Text(
+                                          _placeStatus(town),
+                                          style: WarangType.meta.copyWith(
+                                            color: neutrals.inkSoft,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      WarangChip(
+                                        label: 'Saving to ${trip.title}',
+                                        tone: WarangKeepsake.forTrip(trip),
+                                        icon: WarangGlyphs.trips,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),

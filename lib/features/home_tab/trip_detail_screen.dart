@@ -139,12 +139,19 @@ class _TripDetailView extends StatelessWidget {
     final detail = tone?.text(brightness) ?? neutrals.inkFaint;
     final start = trip.startDate;
     final count = countLabel(moments.length, 'moment');
-    // Everyday has no dates, so it shows only its count (V8).
-    final summary = trip.isEveryday
-        ? count
-        : start == null
-        ? 'No dates · $count'
-        : '${formatDate(start)}${trip.endDate == null ? '' : ' - ${formatDate(trip.endDate!)}'} · $count';
+    // Everyday has no dates, so it shows only its count (V8). A trip with
+    // dates shows its ticket instead.
+    final summary = trip.isEveryday ? count : 'No dates · $count';
+    final ticket = start == null || tone == null
+        ? null
+        : WarangTicket(
+            tone: tone,
+            title: _ticketDates(start, trip.endDate ?? start),
+            detail: count,
+            days: calendarDays(start, trip.endDate ?? start),
+          );
+    // Large text needs the ticket under the header, at full width.
+    final wideTicket = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final place = trip.place?.trim();
     final dark = brightness == Brightness.dark;
 
@@ -212,19 +219,31 @@ class _TripDetailView extends StatelessWidget {
                                         ),
                                       ),
                                     ],
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      summary,
-                                      style: WarangType.meta.copyWith(
-                                        color: detail,
+                                    if (ticket != null) ...[
+                                      if (!wideTicket) ...[
+                                        const SizedBox(height: 10),
+                                        ticket,
+                                      ],
+                                    ] else ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        summary,
+                                        style: WarangType.meta.copyWith(
+                                          color: detail,
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        if (ticket != null && wideTicket)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 18, 12, 0),
+                            child: ticket,
+                          ),
                       ],
                     ),
                   ),
@@ -296,6 +315,12 @@ class _TripDetailView extends StatelessWidget {
   }
 }
 
+/// The dates on a trip's ticket, always with their year.
+String _ticketDates(DateTime start, DateTime end) {
+  final range = formatTripRange(start, end);
+  return start.year == end.year ? '$range ${end.year}' : range;
+}
+
 /// A moment in the grid: a small polaroid with its caption, or its date
 /// when it has none.
 class _MomentPrint extends StatelessWidget {
@@ -311,7 +336,6 @@ class _MomentPrint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final neutrals = WarangNeutrals.of(context);
     final caption = moment.caption?.trim();
     final written = caption != null && caption.isNotEmpty;
     // Shantell Sans is only for words the user wrote (V3).
@@ -327,8 +351,8 @@ class _MomentPrint extends StatelessWidget {
           WarangPolaroid(
             frame: const EdgeInsets.fromLTRB(8, 8, 8, 52),
             captionStyle: written
-                ? WarangType.hand.copyWith(color: neutrals.ink)
-                : WarangType.meta.copyWith(color: neutrals.inkFaint),
+                ? WarangType.hand.copyWith(color: WarangPaper.ink)
+                : WarangType.meta.copyWith(color: WarangPaper.inkSoft),
             caption: label,
             photo: MomentPhoto(moment: moment, photoStore: photoStore),
           ),

@@ -53,7 +53,7 @@ void main() {
   });
 
   setUp(() async {
-    WarangStamp.resetSession();
+    PopOnce.resetSession();
     database = WarangDatabase.memory();
     repository = WarangRepository(database);
     await repository.initialize();

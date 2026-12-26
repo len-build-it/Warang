@@ -239,7 +239,7 @@ void main() {
 
     setUp(() async {
       StampTitles.reset();
-      WarangStamp.resetSession();
+      PopOnce.resetSession();
       tempDir = Directory.systemTemp.createTempSync('warang_stamps_');
       db = WarangDatabase.memory();
       repo = WarangRepository(

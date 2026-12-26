@@ -15,19 +15,22 @@ void main() {
   testWidgets('bundled news articles render without a network source', (
     tester,
   ) async {
+    // Tall enough to build every postcard in the lazy list.
+    tester.view.physicalSize = const Size(390, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(app(const NewsTabScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('News'), findsOneWidget);
-    expect(find.text('Leave a little room for the unexpected'), findsOneWidget);
+    expect(find.text('Seven pools, one waterfall'), findsOneWidget);
     expect(find.text('Your book stays with you'), findsOneWidget);
     expect(find.textContaining('no account required'), findsOneWidget);
     expect(find.textContaining('travelbook'), findsNothing);
-    // Each note is a postcard with a stamp in its corner, and its kind is
-    // written in sentence case.
-    expect(find.byType(WarangStamp), findsNWidgets(3));
-    expect(find.text('Travel note'), findsOneWidget);
-    expect(find.text('TRAVEL NOTE'), findsNothing);
+    // Each note is a postcard with postage and the address of a real place.
+    expect(find.byType(WarangPostage), findsNWidgets(4));
+    expect(find.text('Jawili Falls'), findsOneWidget);
+    expect(find.text('Tangalan, Aklan'), findsOneWidget);
   });
 
   testWidgets('while loading, a message instead of a lone spinner', (

@@ -12,21 +12,35 @@ final class NewsArticle {
   const NewsArticle({
     required this.title,
     required this.body,
-    required this.category,
-    required this.icon,
+    required this.place,
+    required this.area,
+    required this.picture,
+    required this.badge,
     required this.date,
   });
 
   final String title;
   final String body;
-  final String category;
-  final WarangGlyph icon;
+
+  /// The two address lines: a place, then its town and province.
+  final String place;
+  final String area;
+
+  /// The picture side, `assets/postcards/<picture>.webp`.
+  final String picture;
+
+  /// The badge category on the postage stamp.
+  final String badge;
   final DateTime date;
 
   factory NewsArticle.fromJson(Map<String, Object?> json) {
     if (json case {
       'title': final String title,
       'body': final String body,
+      'place': final String place,
+      'area': final String area,
+      'picture': final String picture,
+      'badge': final String badge,
       'date': final String dateText,
     }) {
       final parsedDate = DateTime.tryParse(dateText);
@@ -36,10 +50,10 @@ final class NewsArticle {
       return NewsArticle(
         title: title,
         body: body,
-        category: json['category'] is String
-            ? json['category']! as String
-            : 'News',
-        icon: _iconFor(json['icon'] is String ? json['icon']! as String : null),
+        place: place,
+        area: area,
+        picture: picture,
+        badge: badge,
         date: parsedDate,
       );
     }
@@ -120,7 +134,7 @@ class _NewsTabScreenState extends State<NewsTabScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Small notes for going out and exploring.',
+                    'Postcards for going out and exploring.',
                     style: WarangType.body.copyWith(color: neutrals.inkSoft),
                   ),
                   const SizedBox(height: 24),
@@ -135,10 +149,10 @@ class _NewsTabScreenState extends State<NewsTabScreen> {
                       line: 'New notes arrive with app updates.',
                     )
                   else
-                    for (final (index, article) in entries.indexed)
+                    for (final article in entries)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _Postcard(article: article, index: index),
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: _Postcard(article: article),
                       ),
                 ],
               ),
@@ -150,61 +164,103 @@ class _NewsTabScreenState extends State<NewsTabScreen> {
   }
 }
 
-/// A postcard: `surfaceRaised` clay with a stamp in the top-right corner.
+/// A postcard: its picture side on top, then the written side with the
+/// message on the left and the postage and address on the right.
 class _Postcard extends StatelessWidget {
-  const _Postcard({required this.article, required this.index});
+  const _Postcard({required this.article});
   final NewsArticle article;
-  final int index;
-
-  static const _tones = [
-    WarangKeepsake.dagat,
-    WarangKeepsake.gumamela,
-    WarangKeepsake.ube,
-  ];
 
   @override
   Widget build(BuildContext context) {
-    final neutrals = WarangNeutrals.of(context);
+    final soft = WarangType.meta.copyWith(color: WarangPaper.inkSoft);
+    final message = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          article.title,
+          style: WarangType.titleS.copyWith(color: WarangPaper.ink),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          article.body,
+          style: WarangType.body.copyWith(color: WarangPaper.inkSoft),
+        ),
+        const SizedBox(height: 10),
+        Text(formatDate(article.date), style: soft),
+      ],
+    );
+    final address = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: WarangPostage(
+            id: 'news-${article.title}',
+            badgeKey: article.badge,
+            // The province; a note from the app says so.
+            label: article.area.contains(',')
+                ? article.area.split(',').last.trim()
+                : 'Warang',
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final (index, line) in [article.place, article.area].indexed)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: WarangPaper.line)),
+            ),
+            child: Text(
+              line,
+              style: index == 0 ? soft.copyWith(color: WarangPaper.ink) : soft,
+            ),
+          ),
+      ],
+    );
+    // Large text needs the full width for the message.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.4;
     return MergeSemantics(
       child: ClaySurface(
-        depth: ClayDepth.clay1,
-        color: neutrals.surfaceRaised,
-        borderRadius: BorderRadius.circular(WarangRadius.card),
-        padding: const EdgeInsets.fromLTRB(18, 16, 14, 18),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        depth: ClayDepth.paper,
+        color: WarangPaper.of(context),
+        borderRadius: BorderRadius.circular(8),
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    article.category,
-                    style: WarangType.meta.copyWith(color: neutrals.inkSoft),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    article.title,
-                    style: WarangType.titleS.copyWith(color: neutrals.ink),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    article.body,
-                    style: WarangType.body.copyWith(color: neutrals.inkSoft),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    formatDate(article.date),
-                    style: WarangType.meta.copyWith(color: neutrals.inkFaint),
-                  ),
-                ],
+            AspectRatio(
+              aspectRatio: 860 / 400,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: Image.asset(
+                  'assets/postcards/${article.picture}.webp',
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
               ),
             ),
-            const SizedBox(width: 12),
-            WarangStamp.postage(
-              id: 'news-${article.title}',
-              glyph: article.icon,
-              tone: _tones[index % _tones.length],
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: stacked
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [message, const SizedBox(height: 14), address],
+                    )
+                  : IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 8, child: message),
+                          const VerticalDivider(
+                            width: 21,
+                            thickness: 1,
+                            color: WarangPaper.line,
+                          ),
+                          Expanded(flex: 5, child: address),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),
@@ -249,9 +305,3 @@ class _NewsMessage extends StatelessWidget {
     );
   }
 }
-
-WarangGlyph _iconFor(String? name) => switch (name) {
-  'camera_alt' => WarangGlyphs.capture,
-  'auto_stories' => WarangGlyphs.news,
-  _ => WarangGlyphs.explore,
-};

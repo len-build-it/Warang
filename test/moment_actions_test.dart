@@ -95,9 +95,9 @@ void main() {
       () => repository.addTrip('Antique', null, null, null),
     );
     await openMoment(tester, moment);
-    // The place stamp shows the coordinates, one per line.
-    expect(find.text('11.969°N'), findsOneWidget);
-    expect(find.text('121.918°E'), findsOneWidget);
+    // The print has a postmark, not GPS numbers.
+    expect(find.byType(WarangPostmark), findsOneWidget);
+    expect(find.textContaining('°'), findsNothing);
 
     await tester.tap(find.text('Edit'));
     await settle(tester);
@@ -144,7 +144,7 @@ void main() {
     expect(saved.longitude, isNotNull);
     expect(find.text('Move the map to the spot'), findsNothing);
     expect(container.read(selectedMomentProvider)?.momentId, moment.id);
-    expect(find.textContaining('°N'), findsOneWidget);
+    expect(find.byType(WarangPostmark), findsOneWidget);
   });
 
   testWidgets('back leaves placement without moving the moment', (

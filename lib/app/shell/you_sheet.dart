@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -173,27 +174,15 @@ class _YouSheetState extends State<YouSheet> {
               ],
             ),
             const SizedBox(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            WarangCounts(
               children: [
-                WarangStamp.count(
+                WarangCount(
                   id: 'you-moments',
                   number: repository.moments.length,
-                  word: repository.moments.length == 1 ? 'moment' : 'moments',
-                  tone: WarangKeepsake.amber,
+                  word: 'moment',
                 ),
-                WarangStamp.count(
-                  id: 'you-places',
-                  number: places,
-                  word: places == 1 ? 'place' : 'places',
-                  tone: WarangKeepsake.dagat,
-                ),
-                WarangStamp.count(
-                  id: 'you-trips',
-                  number: trips,
-                  word: trips == 1 ? 'trip' : 'trips',
-                  tone: WarangKeepsake.ube,
-                ),
+                WarangCount(id: 'you-places', number: places, word: 'place'),
+                WarangCount(id: 'you-trips', number: trips, word: 'trip'),
               ],
             ),
             FutureBuilder<Map<String, List<String>>>(
@@ -218,22 +207,11 @@ class _YouSheetState extends State<YouSheet> {
                         style: WarangType.titleS.copyWith(color: neutrals.ink),
                       ),
                       const SizedBox(height: 12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        clipBehavior: Clip.none,
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < stamps.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 14),
-                              _CategoryStampButton(
-                                stamp: stamps[i],
-                                onSelectPlace: (categoryKey, placeId) => widget
-                                    .onSelectStampPlace
-                                    ?.call(categoryKey, placeId),
-                              ),
-                            ],
-                          ],
-                        ),
+                      _BadgeGrid(
+                        stamps: stamps,
+                        onSelectPlace: (categoryKey, placeId) => widget
+                            .onSelectStampPlace
+                            ?.call(categoryKey, placeId),
                       ),
                     ],
                   ),
@@ -241,39 +219,65 @@ class _YouSheetState extends State<YouSheet> {
               },
             ),
             const SizedBox(height: 22),
-            ClaySurface(
-              depth: ClayDepth.clay1,
-              borderRadius: BorderRadius.circular(WarangRadius.card),
-              clipBehavior: Clip.antiAlias,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: [
-                    _YouRow(
-                      icon: WarangGlyphs.settings,
-                      label: 'Settings',
-                      onTap: widget.onSettings,
-                    ),
-                    Divider(
-                      height: 1,
-                      indent: 56,
-                      endIndent: 16,
-                      color: neutrals.hairline,
-                    ),
-                    _YouRow(
-                      icon: WarangGlyphs.info,
-                      label: 'About Warang',
-                      onTap: widget.onAbout,
-                    ),
-                  ],
+            WarangFlatCard(
+              children: [
+                _YouRow(
+                  icon: WarangGlyphs.settings,
+                  label: 'Settings',
+                  onTap: widget.onSettings,
                 ),
-              ),
+                Divider(
+                  height: 1,
+                  indent: 56,
+                  endIndent: 16,
+                  color: neutrals.hairline,
+                ),
+                _YouRow(
+                  icon: WarangGlyphs.info,
+                  label: 'About Warang',
+                  onTap: widget.onAbout,
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// The earned badges, three to a row, or two when the text is large.
+class _BadgeGrid extends StatelessWidget {
+  const _BadgeGrid({required this.stamps, required this.onSelectPlace});
+
+  final List<CategoryStamp> stamps;
+  final void Function(String categoryKey, String placeId) onSelectPlace;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = 8.0;
+      final columns = MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 2 : 3;
+      final width = math.min(
+        150.0,
+        (constraints.maxWidth - gap * (columns - 1)) / columns,
+      );
+      return Wrap(
+        spacing: gap,
+        runSpacing: 16,
+        children: [
+          for (final stamp in stamps)
+            SizedBox(
+              width: width,
+              child: _CategoryStampButton(
+                stamp: stamp,
+                onSelectPlace: onSelectPlace,
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _CategoryStampButton extends StatelessWidget {
@@ -289,7 +293,6 @@ class _CategoryStampButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final category = PlaceCategories.byKey(stamp.categoryKey);
     if (category == null) return const SizedBox.shrink();
-    final tone = category.tone ?? WarangKeepsake.amber;
     return ClayPressable(
       onPressed: () => showStampPageSheet(
         context,
@@ -299,12 +302,22 @@ class _CategoryStampButton extends StatelessWidget {
       ),
       semanticLabel: '${stamp.title}, ${category.name}',
       builder: (context, _) => ExcludeSemantics(
-        child: WarangStamp.category(
-          id: 'you-stamp-${stamp.categoryKey}-${stamp.tier}',
-          glyph: category.glyph,
-          word: stamp.title,
-          tone: tone,
-          tier: stamp.tier,
+        child: Column(
+          children: [
+            WarangBadge(
+              id: 'you-stamp-${stamp.categoryKey}-${stamp.tier}',
+              categoryKey: stamp.categoryKey,
+              tier: stamp.tier,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              stamp.title,
+              textAlign: TextAlign.center,
+              style: WarangType.meta.copyWith(
+                color: WarangNeutrals.of(context).ink,
+              ),
+            ),
+          ],
         ),
       ),
     );

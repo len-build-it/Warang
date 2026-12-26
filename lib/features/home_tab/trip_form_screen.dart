@@ -8,6 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/formatting.dart';
 import '../../core/models.dart';
 import '../../core/trip_rules.dart';
+import 'home_tab_screen.dart' show TripShelfCard;
 
 /// The trip colours' names, so a colour is never chosen by colour alone.
 const tripColorNames = {
@@ -85,6 +86,20 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     _title.dispose();
     _place.dispose();
     super.dispose();
+  }
+
+  /// The trip as it is answered so far, for the card preview.
+  Trip get _preview {
+    final title = _title.text.trim();
+    return Trip(
+      id: widget.trip?.id ?? 'preview',
+      title: title.isEmpty ? 'Your trip' : title,
+      place: _place.text.trim(),
+      startDate: _dates?.start,
+      endDate: _dates?.end,
+      colorKey: _color,
+      coverMomentId: widget.trip?.coverMomentId,
+    );
   }
 
   Future<void> _pickDates() async {
@@ -241,7 +256,34 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                       duration: reduced
                           ? WarangMotion.fade
                           : WarangMotion.slide.duration,
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.topLeft,
+                        children: [...previous, ?current],
+                      ),
                       child: _answer(context),
+                    ),
+                    const SizedBox(height: 32),
+                    // The card as it will look on the shelf. It repeats the
+                    // answers, so screen readers skip it.
+                    ExcludeSemantics(
+                      child: IgnorePointer(
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([_title, _place]),
+                          builder: (context, _) => TripShelfCard(
+                            trip: _preview,
+                            moments: [
+                              if (_editing)
+                                for (final moment
+                                    in ref.read(repositoryProvider).moments)
+                                  if (moment.tripId == widget.trip!.id) moment,
+                            ],
+                            photoStore: ref.read(photoStoreProvider),
+                            now: ref.read(clockProvider)(),
+                            tiltDegrees: -1.5,
+                            onTap: () {},
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

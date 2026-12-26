@@ -250,6 +250,13 @@ void main() {
       expect(nearNumancia.last.town, 'Kalibo');
     });
 
+    test('townNear names the town of most places near a point', () async {
+      expect(await book.townNear(const LatLng(11.7086, 122.3643)), 'Kalibo');
+      expect(await book.townNear(const LatLng(11.9612, 121.9255)), 'Malay');
+      // Out at sea there is nothing within 3 km.
+      expect(await book.townNear(const LatLng(12.5, 121)), isNull);
+    });
+
     test('nearby filters by radius and orders nearest first', () async {
       const origin = LatLng(11.7086, 122.3643); // Kape ni Juan
       final nearby = await book.nearby(origin, 200);

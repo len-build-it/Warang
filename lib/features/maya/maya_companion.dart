@@ -776,9 +776,8 @@ class MayaHead extends StatelessWidget {
   static final Set<MayaPartId> _parts = MayaFigure.partsFor(MayaPose.idle)
     ..remove(MayaPartId.camera);
 
-  /// A square on the face (head, cheeks, eyes, and beak) as tall as the
-  /// head, so a round avatar is filled by the face and the body shows under
-  /// the chin instead of a cut edge.
+  /// A square around the whole head, with room above it and the shoulders
+  /// below, so a round avatar is a portrait and never cuts the outline.
   static final Rect crop = () {
     final face = MayaPainter.boundsOf(const {
       MayaPartId.head,
@@ -787,9 +786,9 @@ class MayaHead extends StatelessWidget {
       MayaPartId.beakOpen,
     });
     return Rect.fromCenter(
-      center: face.center,
-      width: face.shortestSide,
-      height: face.shortestSide,
+      center: face.center + Offset(0, face.height * .10),
+      width: face.longestSide * 1.3,
+      height: face.longestSide * 1.3,
     );
   }();
 

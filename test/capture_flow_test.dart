@@ -95,9 +95,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('meta line reports locating, then the coordinates', (
-    tester,
-  ) async {
+  testWidgets('meta line reports locating, then the location', (tester) async {
     final fix = Completer<_Fix?>();
     await tester.pumpWidget(
       host(
@@ -118,8 +116,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('11.969°N'), findsOneWidget);
-    expect(find.text('121.918°E'), findsOneWidget);
+    // The place is written in words; the photo never shows GPS numbers.
+    expect(find.text('Location added'), findsOneWidget);
+    expect(find.textContaining('°'), findsNothing);
     expect(find.textContaining('Locating'), findsNothing);
 
     await tester.runAsync(() async {
@@ -130,6 +129,24 @@ void main() {
     });
     expect(repository.moments, hasLength(1));
     expect(repository.moments.single.accuracyM, closeTo(18.5, 0.01));
+  });
+
+  testWidgets('at 200% text the trip chip keeps its words', (tester) async {
+    phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      host(CaptureScreen(initialPhoto: XFile(photo.path))),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    // Below the postmark, so it has the full width of the screen.
+    expect(
+      tester.getTopLeft(find.text('No location yet')).dy,
+      greaterThan(tester.getBottomLeft(find.byType(WarangPostmark)).dy),
+    );
   });
 
   testWidgets('meta line says no location yet when no fix arrives', (
