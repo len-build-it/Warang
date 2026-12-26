@@ -102,10 +102,10 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
         if (!mounted) return;
         final topInset = MediaQuery.paddingOf(context).top;
         final topPad = math.max(topInset, 12.0) + 80.0;
-        final navHeight = WarangLayout.navigationHeight(context);
+        final below = WarangLayout.mapControlsClearance(context);
         final cardBox =
             _directionsCardKey.currentContext?.findRenderObject() as RenderBox?;
-        final bottomPad = (cardBox?.size.height ?? 180.0) + navHeight + 28.0;
+        final bottomPad = (cardBox?.size.height ?? 180.0) + below + 16.0;
         final map = _mapKey.currentState;
         if (map == null) return;
         // The place label sits above its point, below the search pill. Short
@@ -492,24 +492,33 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
             if (placingId == null && selected == null)
               Positioned(
                 top: topOffset,
-                left: widget.onOpenYou != null ? 76 : 16,
-                right: 16,
-                child: _FindPlacePill(onPressed: _openMapPlaceSearch),
-              ),
-            if (placingId == null &&
-                selected == null &&
-                filterCategories.length >= 2)
-              Positioned(
-                top: topOffset + 56,
                 left: 0,
                 right: 0,
-                child: _CategoryFilterRow(
-                  categories: filterCategories,
-                  selectedKey: effectiveFilter,
-                  onSelectAll: () =>
-                      ref.read(mapCategoryFilterProvider.notifier).clear(),
-                  onToggle: (key) =>
-                      ref.read(mapCategoryFilterProvider.notifier).toggle(key),
+                // One column, so the filters clear the pill at any text size.
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(
+                        left: widget.onOpenYou != null ? 76 : 16,
+                        right: 16,
+                      ),
+                      child: _FindPlacePill(onPressed: _openMapPlaceSearch),
+                    ),
+                    if (filterCategories.length >= 2) ...[
+                      const SizedBox(height: 8),
+                      _CategoryFilterRow(
+                        categories: filterCategories,
+                        selectedKey: effectiveFilter,
+                        onSelectAll: () => ref
+                            .read(mapCategoryFilterProvider.notifier)
+                            .clear(),
+                        onToggle: (key) => ref
+                            .read(mapCategoryFilterProvider.notifier)
+                            .toggle(key),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             if (placingId != null) ...[
@@ -571,7 +580,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                 Positioned(
                   left: 16,
                   right: 16,
-                  bottom: navHeight + 12,
+                  bottom: WarangLayout.mapControlsClearance(context),
                   child: KeyedSubtree(
                     key: _directionsCardKey,
                     child: DirectionsCard(
@@ -765,64 +774,75 @@ class _PlacementBar extends StatelessWidget {
   final VoidCallback onSearch;
 
   @override
-  Widget build(BuildContext context) => WarangSheetFrame(
-    child: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Move the map to the spot',
-              textAlign: TextAlign.center,
-              style: WarangType.body.copyWith(
-                color: WarangNeutrals.of(context).inkSoft,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                ClayPressable(
-                  onPressed: onSearch,
-                  semanticLabel: 'Search for a place',
-                  tooltip: 'Search for a place',
-                  builder: (context, press) => ClaySurface(
-                    depth: ClayDepth.clay1,
-                    press: press,
-                    borderRadius: BorderRadius.circular(WarangRadius.control),
-                    child: const SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: Center(
-                        child: WarangIcon(WarangGlyphs.search, size: 22),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: WarangButton.secondary(
-                    besidePrimary: true,
-                    label: 'Cancel',
-                    onPressed: onCancel,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: WarangButton.primary(
-                    label: 'Confirm',
-                    onPressed: onConfirm,
-                  ),
-                ),
-              ],
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final search = ClayPressable(
+      onPressed: onSearch,
+      semanticLabel: 'Search for a place',
+      tooltip: 'Search for a place',
+      builder: (context, press) => ClaySurface(
+        depth: ClayDepth.clay1,
+        press: press,
+        borderRadius: BorderRadius.circular(WarangRadius.control),
+        child: const SizedBox(
+          width: 56,
+          height: 56,
+          child: Center(child: WarangIcon(WarangGlyphs.search, size: 22)),
         ),
       ),
-    ),
-  );
+    );
+    final cancel = WarangButton.secondary(
+      besidePrimary: true,
+      label: 'Cancel',
+      onPressed: onCancel,
+    );
+    final confirm = WarangButton.primary(
+      label: 'Confirm',
+      onPressed: onConfirm,
+    );
+    return WarangSheetFrame(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Move the map to the spot',
+                textAlign: TextAlign.center,
+                style: WarangType.body.copyWith(
+                  color: WarangNeutrals.of(context).inkSoft,
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (MediaQuery.textScalerOf(context).scale(1) > 1.3) ...[
+                // One below the other, so large text keeps whole words.
+                Row(
+                  children: [
+                    search,
+                    const SizedBox(width: 10),
+                    Expanded(child: confirm),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                cancel,
+              ] else
+                Row(
+                  children: [
+                    search,
+                    const SizedBox(width: 10),
+                    Expanded(child: cancel),
+                    const SizedBox(width: 10),
+                    Expanded(child: confirm),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Top map search pill (FEAT-004 F1): C5-style clay pill, 48 dp tall.
