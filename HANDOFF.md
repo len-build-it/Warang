@@ -127,7 +127,7 @@ FEAT-008 viewfinder pill colour and contrast note (2026-12-01): `ViewfinderPill`
 Forcing light `#FBFAF5` pills in Dark theme was not done because a WCAG 2.2 contrast check over a bright `#FFFFFF` scene shows `lightSurface` (`#FBFAF5`) fails 3:1 non-text UI boundary contrast even under the scrims (`1.54:1` under the 20% black top scrim `#CCCCCC`, `2.01:1` under the 30% black bottom scrim `#B2B2B2`, `1.05:1` with no scrim; internal text `#1A1D18` on `#FBFAF5` is `16.30:1`), whereas `darkSurface` (`#221F19`) passes over bright scenes (`10.23:1` under 20% scrim, `7.84:1` under 30% scrim; internal text `#EDEBE3` on `#221F19` is `13.77:1`).
 If Len wants light `#FBFAF5` pills forced in Dark theme anyway (for example with a dark outline so they remain visible over bright skies), that needs an explicit spec amendment.
 FEAT-005 Phases 0-4 merged into `master` on 2026-12-26; Len accepted the directions screens with that merge, so Phase 5 is next.
-Note (FEAT-005 Phase 4): the icon font has no `directions` glyph, so the place marker's Directions button reuses `WarangGlyphs.explore`.
+FEAT-005 fix (2026-12-26, `fix/directions-marker`): the place label slides inwards at the map's sides and the route fit leaves room for it, and the Directions button has its own `WarangGlyphs.directions` glyph (470 tests pass).
 
 ## Checks and evidence
 

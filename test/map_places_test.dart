@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
+import 'package:warang/app/device_providers.dart';
 import 'package:warang/app/shell/app_shell.dart';
 import 'package:warang/app/theme/components.dart';
 import 'package:warang/app/theme/tokens.dart';
@@ -16,6 +17,8 @@ import 'package:warang/data/files/photo_store.dart';
 import 'package:warang/data/places/place_book.dart';
 import 'package:warang/data/places/place_book_installer.dart';
 import 'package:warang/data/repository.dart';
+import 'package:warang/features/directions/directions_card.dart';
+import 'package:warang/features/directions/route_source.dart';
 import 'package:warang/features/map/map_tile_store.dart';
 import 'package:warang/features/map/warang_map.dart';
 
@@ -27,6 +30,24 @@ class _ReadyBook extends PlaceBookNotifier {
 
   @override
   PlaceBookState build() => PlaceBookState.ready(_book);
+}
+
+/// Answers every request with a plain two-point road route.
+class _FakeRoutes implements RouteSource {
+  @override
+  Future<RouteResult> route({
+    required LatLng from,
+    required LatLng to,
+    required TravelMode mode,
+  }) async => RouteResult(
+    points: [from, to],
+    metres: 2400,
+    seconds: 1800,
+    isStraightLine: false,
+  );
+
+  @override
+  void dispose() {}
 }
 
 void main() {
@@ -70,23 +91,33 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  Widget host({bool disableAnimations = false}) => ProviderScope(
-    overrides: [
-      repositoryProvider.overrideWithValue(repo),
-      mapTileStoreProvider.overrideWithValue(tileStore),
-      placeBookProvider.overrideWith(() => _ReadyBook(book)),
-    ],
-    child: MaterialApp(
-      theme: buildWarangTheme(Brightness.light),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(disableAnimations: disableAnimations),
-        child: child!,
-      ),
-      home: const AppShell(),
-    ),
-  );
+  Widget host({bool disableAnimations = false, LatLng? userLocation}) =>
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+          mapTileStoreProvider.overrideWithValue(tileStore),
+          placeBookProvider.overrideWith(() => _ReadyBook(book)),
+          if (userLocation != null) ...[
+            locationReaderProvider.overrideWithValue(
+              () async => LocationFix(
+                latitude: userLocation.latitude,
+                longitude: userLocation.longitude,
+              ),
+            ),
+            routeSourceProvider.overrideWithValue(_FakeRoutes()),
+          ],
+        ],
+        child: MaterialApp(
+          theme: buildWarangTheme(Brightness.light),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: disableAnimations),
+            child: child!,
+          ),
+          home: const AppShell(),
+        ),
+      );
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
@@ -133,6 +164,63 @@ void main() {
       expect(find.text('Kape ni Juan'), findsNothing);
     },
   );
+
+  // Kape ni Juan is at 11.7086, 122.3643, so each start puts the place at a
+  // different edge of the fitted route.
+  for (final (edge, start) in const [
+    ('right', LatLng(11.7090, 122.3443)),
+    ('left', LatLng(11.7082, 122.3843)),
+    ('top', LatLng(11.6786, 122.3640)),
+    ('bottom', LatLng(11.7386, 122.3646)),
+  ]) {
+    testWidgets(
+      'place label stays on screen with a route ending at the $edge edge',
+      (tester) async {
+        phone(tester);
+        await tester.pumpWidget(
+          host(disableAnimations: true, userLocation: start),
+        );
+        await settle(tester);
+        await tester.tap(find.bySemanticsLabel('Find a place'));
+        await settle(tester);
+        await tester.enterText(find.byType(TextField).last, 'Kape');
+        await settle(tester);
+        await tester.tap(find.text('Kape ni Juan'));
+        await settle(tester);
+        await tester.tap(find.byTooltip('Directions'));
+        await settle(tester);
+        expect(find.byType(DirectionsCard), findsOneWidget);
+
+        final pill = tester.getRect(find.bySemanticsLabel('Find a place'));
+        final card = tester.getRect(find.byType(DirectionsCard));
+        void expectLabelInView() {
+          final close = tester.getRect(find.byTooltip('Close place marker'));
+          final name = tester.getRect(
+            find.descendant(
+              of: find.byType(WarangMapSurface),
+              matching: find.text('Kape ni Juan'),
+            ),
+          );
+          expect(name.left, greaterThanOrEqualTo(12));
+          expect(close.right, lessThanOrEqualTo(390 - 12));
+          expect(close.top, greaterThanOrEqualTo(pill.bottom));
+          expect(close.bottom, lessThanOrEqualTo(card.top));
+        }
+
+        expectLabelInView();
+
+        // Closing the card keeps the camera, so the label must still fit and
+        // its close button must still work.
+        await tester.tap(find.byTooltip('Close directions'));
+        await settle(tester);
+        expect(find.byType(DirectionsCard), findsNothing);
+        expectLabelInView();
+        await tester.tap(find.byTooltip('Close place marker'));
+        await settle(tester);
+        expect(find.text('Kape ni Juan'), findsNothing);
+      },
+    );
+  }
 
   testWidgets('reduced motion jumps to chosen place with no animation frames', (
     tester,

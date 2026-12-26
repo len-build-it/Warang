@@ -105,9 +105,16 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
         final cardBox =
             _directionsCardKey.currentContext?.findRenderObject() as RenderBox?;
         final bottomPad = (cardBox?.size.height ?? 180.0) + navHeight + 28.0;
-        _mapKey.currentState?.fitRouteBounds(
+        final map = _mapKey.currentState;
+        if (map == null) return;
+        // The place label sits above its point, below the search pill. Short
+        // screens and large text keep at least 120 for the route itself.
+        final free =
+            MediaQuery.sizeOf(context).height - topPad - bottomPad - 120.0;
+        final labelRoom = math.min(map.placeLabelHeight, math.max(0.0, free));
+        map.fitRouteBounds(
           route.points,
-          padding: EdgeInsets.fromLTRB(36, topPad, 36, bottomPad),
+          padding: EdgeInsets.fromLTRB(36, topPad + labelRoom, 36, bottomPad),
         );
       });
     }

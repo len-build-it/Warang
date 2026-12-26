@@ -445,6 +445,14 @@ ICONS = {
             ),
         ],
     ),
+    # FEAT-005 directions control: a road sign turn arrow.
+    "directions": (
+        [
+            poly((5.5, 20), (5.5, 13), (6.7, 10.2), (9.5, 9), (19, 9)),
+            poly((14.5, 4.2), (19.3, 9), (14.5, 13.8)),
+        ],
+        [],
+    ),
 }
 
 # Fixed code points so the font never reshuffles between builds.
