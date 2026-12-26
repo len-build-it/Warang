@@ -102,7 +102,8 @@ void main() {
       find.text('Photos you take between these dates go into this trip.'),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('Choose dates'));
+    // The whole well opens the calendar, not only its icon.
+    await tester.tap(find.text('No dates'));
     await settle(tester);
     // Pick the 12th and 19th inside the current month's grid.
     final month = find
@@ -198,7 +199,13 @@ void main() {
     await settle(tester);
     expect(find.text('Its 1 moment moves to Everyday.'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Delete trip'));
+    // Deleting never wears the amber of Save.
+    final delete = find.widgetWithText(FilledButton, 'Delete trip');
+    expect(
+      tester.widget<FilledButton>(delete).style?.backgroundColor?.resolve({}),
+      WarangKeepsake.gumamela.tint(Theme.of(tester.element(delete)).brightness),
+    );
+    await tester.tap(delete);
     await settle(tester);
 
     expect(find.byType(TripDetailScreen), findsNothing);
