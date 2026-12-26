@@ -8,6 +8,8 @@
 
 Aklanon: *warang*: going out and exploring.
 
+[Promo website (mockup)](https://warang.onrender.com)
+
 </div>
 
 ---
@@ -126,6 +128,8 @@ lib/
     travel_mode/  Capture, map, search, and moment cards
 tool/
   place_book/     Offline Philippine OpenStreetMap place book builder
+site/
+  mockup-r2/      Promotional website mockup (https://warang.onrender.com)
 docs/             Implementation plan and design spec
 design/           Brand assets and the design canvas export
 assets/           Fonts and logos
