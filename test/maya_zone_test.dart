@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:warang/app/theme/components.dart';
@@ -31,6 +32,11 @@ Future<void> _pumpFrames(
   for (var i = 0; i < count; i++) {
     await tester.pump(step);
   }
+}
+
+Offset globalOf(WidgetTester tester, MayaZone zone, double size) {
+  final topLeft = tester.getTopLeft(find.byType(MayaCompanion));
+  return topLeft + zone.localCenter(Size.square(size));
 }
 
 void main() {
@@ -120,11 +126,6 @@ void main() {
   });
 
   group('touch zone reactions (I3, REQ-004)', () {
-    Offset globalOf(WidgetTester tester, MayaZone zone, double size) {
-      final topLeft = tester.getTopLeft(find.byType(MayaCompanion));
-      return topLeft + zone.localCenter(Size.square(size));
-    }
-
     testWidgets('tapping the head plays happy squint, hop, and line', (
       tester,
     ) async {
@@ -429,6 +430,193 @@ void main() {
       // Lands back on its spot.
       await _pumpFrames(tester, 20, const Duration(milliseconds: 30));
       expect(state.touchReaction, MayaTouchReaction.none);
+    });
+
+    Future<String?> bubbleAfter(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      final bubble = find.byType(WarangSpeechBubble);
+      if (bubble.evaluate().isEmpty) return null;
+      return tester.widget<WarangSpeechBubble>(bubble).text;
+    }
+
+    const giggleLines = [
+      'Hehe, that tickles!',
+      'Not the belly!',
+      'Haha, stop it!',
+    ];
+    const waveLines = ['Hi there!', 'Hello, hello!', 'Wave back!'];
+    const dizzyLines = [
+      'Whoa, so dizzy!',
+      'The world is spinning!',
+      'Too many taps!',
+    ];
+    const flickLines = ['Wheee!', 'Up I go!', 'That was fun!'];
+
+    testWidgets('the belly giggle is big enough to see and says so', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const MayaCompanion(size: 160, place: MayaPlace.about)),
+      );
+      await tester.pump();
+      final state = tester.state<MayaCompanionState>(
+        find.byType(MayaCompanion),
+      );
+
+      await tester.tapAt(globalOf(tester, MayaZone.belly, 160));
+      var maxBody = 0.0;
+      var maxWing = 0.0;
+      var maxLift = 0.0;
+      for (var i = 0; i < 25; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+        final pose = state.stateMachine.rigPose;
+        maxBody = math.max(maxBody, pose[MayaPartId.body].angle.abs());
+        maxWing = math.max(maxWing, pose[MayaPartId.rightWing].angle.abs());
+        maxLift = math.max(maxLift, -pose[MayaPartId.body].offset.dy);
+      }
+      // About 9 degrees of rocking, a 15 degree wing beat, and a bounce.
+      expect(maxBody, greaterThan(0.16));
+      expect(maxWing, greaterThan(0.25));
+      expect(maxLift, greaterThan(2.0));
+      expect(giggleLines, contains(await bubbleAfter(tester)));
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('a wing wave swings the wing several times and says hi', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const MayaCompanion(size: 160, place: MayaPlace.about)),
+      );
+      await tester.pump();
+      final state = tester.state<MayaCompanionState>(
+        find.byType(MayaCompanion),
+      );
+
+      await tester.tapAt(globalOf(tester, MayaZone.rightWing, 160));
+      final angles = <double>[];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        angles.add(state.stateMachine.rigPose[MayaPartId.rightWing].angle);
+      }
+      final swing = angles.reduce(math.max) - angles.reduce(math.min);
+      var turns = 0;
+      for (var i = 2; i < angles.length; i++) {
+        final a = angles[i - 1] - angles[i - 2];
+        final b = angles[i] - angles[i - 1];
+        if (a * b < 0) turns++;
+      }
+      expect(swing, greaterThan(0.5));
+      expect(turns, greaterThanOrEqualTo(4));
+      expect(waveLines, contains(await bubbleAfter(tester)));
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('going dizzy replaces the earlier line with a dizzy one', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const MayaCompanion(size: 160, place: MayaPlace.about)),
+      );
+      await tester.pump();
+      for (var tap = 0; tap < 3; tap++) {
+        now = now.add(const Duration(milliseconds: 400));
+        await tester.tapAt(globalOf(tester, MayaZone.head, 160));
+        await bubbleAfter(tester);
+      }
+      final state = tester.state<MayaCompanionState>(
+        find.byType(MayaCompanion),
+      );
+      expect(state.pose, MayaPose.dizzy);
+      expect(dizzyLines, contains(await bubbleAfter(tester)));
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('a fast flick beats both wings hard and cheers', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const MayaCompanion(size: 160, place: MayaPlace.about)),
+      );
+      await tester.pump();
+      final state = tester.state<MayaCompanionState>(
+        find.byType(MayaCompanion),
+      );
+
+      await tester.fling(
+        find.byType(MayaCompanion),
+        const Offset(80, -30),
+        1200,
+      );
+      var maxLeft = 0.0;
+      var maxRight = 0.0;
+      for (var i = 0; i < 24; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+        final pose = state.stateMachine.rigPose;
+        maxLeft = math.max(maxLeft, pose[MayaPartId.leftWing].angle.abs());
+        maxRight = math.max(maxRight, pose[MayaPartId.rightWing].angle.abs());
+      }
+      expect(maxLeft, greaterThan(0.6));
+      expect(maxRight, greaterThan(0.6));
+      expect(flickLines, contains(await bubbleAfter(tester)));
+      await tester.pump(const Duration(seconds: 3));
+    });
+  });
+
+  group('camera flash', () {
+    Future<List<int>> render(WidgetTester tester, double flash) async {
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        Center(
+          child: RepaintBoundary(
+            key: key,
+            child: SizedBox.square(
+              dimension: 160,
+              child: CustomPaint(
+                painter: MayaPainter(
+                  parts: MayaFigure.partsFor(MayaPose.idle),
+                  flash: flash,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final data = await image.toByteData();
+        return data!.buffer.asUint8List();
+      });
+      return bytes!;
+    }
+
+    testWidgets('bursts at the flash bulb and leaves the belly alone', (
+      tester,
+    ) async {
+      final rest = await render(tester, 0);
+      final lit = await render(tester, 1);
+      // Gala's 360 x 293 canvas fits a 160 box at scale 160 / 360, centred.
+      const scale = 160 / 360;
+      const top = (160 - 293 * scale) / 2;
+      int index(Offset art) {
+        final x = (art.dx * scale).round();
+        final y = (art.dy * scale + top).round();
+        return (y * 160 + x) * 4;
+      }
+
+      int brightness(List<int> px, int i) => px[i] + px[i + 1] + px[i + 2];
+      final bulb = index(MayaPainter.flashBulb);
+      expect(brightness(lit, bulb), greaterThan(brightness(rest, bulb)));
+      expect(brightness(lit, bulb), greaterThan(700));
+      final belly = index(const Offset(150, 200));
+      expect(lit.sublist(belly, belly + 4), rest.sublist(belly, belly + 4));
     });
   });
 }
