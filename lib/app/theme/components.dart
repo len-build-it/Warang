@@ -538,17 +538,19 @@ class WarangSettingsRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Row(
           children: [
+            // The value ends at the row's right edge. Each has a fixed
+            // share of the row, so at large text sizes both wrap instead of
+            // one crushing the other.
             Expanded(
+              flex: trailing == null ? 1 : 2,
               child: Text(
                 label,
                 style: WarangType.body.copyWith(color: neutrals.ink),
               ),
             ),
-            // Label and value share the row, so at large text sizes both
-            // wrap instead of one crushing the other.
             if (value != null) ...[
               const SizedBox(width: 12),
-              Flexible(
+              Expanded(
                 child: Text(
                   value!,
                   textAlign: TextAlign.end,
