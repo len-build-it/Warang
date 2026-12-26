@@ -220,7 +220,8 @@ class MayaStateMachine extends ChangeNotifier {
   /// Active touch-zone or gesture reaction overlay.
   MayaTouchReaction get touchReaction => _touchReaction;
 
-  /// White camera flash opacity (`0.0` to `0.85`), shown over Gala only.
+  /// Camera flash burst strength (`0.0` to `1.0`), drawn at the camera's
+  /// flash bulb (see `MayaPainter.flash`).
   double get flashOpacity => _flashOpacity;
 
   /// Whether Gala is currently held in a drag gesture.
@@ -478,9 +479,9 @@ class MayaStateMachine extends ChangeNotifier {
 
   static Duration _defaultTouchDuration(MayaTouchReaction reaction) =>
       switch (reaction) {
-        MayaTouchReaction.bellyGiggle => const Duration(milliseconds: 600),
+        MayaTouchReaction.bellyGiggle => const Duration(milliseconds: 760),
         MayaTouchReaction.waveLeftWing ||
-        MayaTouchReaction.waveRightWing => const Duration(milliseconds: 620),
+        MayaTouchReaction.waveRightWing => const Duration(milliseconds: 900),
         MayaTouchReaction.cameraSnap => const Duration(milliseconds: 700),
         MayaTouchReaction.slowStroke => const Duration(milliseconds: 450),
         MayaTouchReaction.fastFlick => const Duration(milliseconds: 720),
@@ -771,6 +772,10 @@ class MayaStateMachine extends ChangeNotifier {
     var targetHeadOffset = Offset(_lookX.value * 1.5, _lookY.value * 1.0);
     var targetLeftWing = 0.0;
     var targetRightWing = 0.0;
+    // Fast wing beats added after the follow-through springs, which would
+    // otherwise smooth a quick wave or flutter down to a twitch.
+    var leftWingBeat = 0.0;
+    var rightWingBeat = 0.0;
     var tailAngle = 0.0;
     var leftFootAngle = 0.0;
     var rightFootAngle = 0.0;
@@ -837,29 +842,53 @@ class MayaStateMachine extends ChangeNotifier {
       final env = math.sin(u * math.pi);
       switch (_touchReaction) {
         case MayaTouchReaction.bellyGiggle:
-          final wiggle = math.sin(u * math.pi * 5) * env;
-          bodyAngle += 0.14 * amplitude * wiggle;
-          bodyScaleX +=
-              0.04 * amplitude * math.sin(u * math.pi * 6).abs() * env;
-          bodyScaleY -=
-              0.03 * amplitude * math.sin(u * math.pi * 6).abs() * env;
-          bellyExtraScale += 0.05 * amplitude * env;
-          targetLeftWing -= 0.18 * amplitude * wiggle;
-          targetRightWing += 0.18 * amplitude * wiggle;
+          // Doubles over laughing: hunches down, wiggles side to side with
+          // little bounces, and flaps both wings against the belly.
+          final wiggle = math.sin(u * math.pi * 6) * env;
+          final bounce = math.sin(u * math.pi * 6).abs() * env;
+          bodyAngle += 0.22 * amplitude * wiggle;
+          bodyY += 5.0 * amplitude * env - 9.0 * amplitude * bounce;
+          bodyScaleX += 0.07 * amplitude * bounce;
+          bodyScaleY -= 0.06 * amplitude * bounce;
+          bellyExtraScale += 0.07 * amplitude * env;
+          targetHeadAngle -= 0.10 * amplitude * wiggle;
+          targetHeadOffset += Offset(0, 5.0 * amplitude * env);
+          leftWingBeat -= 0.30 * amplitude * bounce;
+          rightWingBeat += 0.30 * amplitude * bounce;
           cheeksOpacity = 1.0;
-          cheeksScale = 1.14;
+          cheeksScale = 1.2;
         case MayaTouchReaction.waveLeftWing:
-          final wave = math.sin(u * math.pi * 3) * env;
-          targetLeftWing -= 0.42 * amplitude * wave;
-          targetHeadAngle -= 0.06 * amplitude * env;
-          cheeksOpacity = 1.0;
-          cheeksScale = 1.08;
         case MayaTouchReaction.waveRightWing:
-          final wave = math.sin(u * math.pi * 3) * env;
-          targetRightWing += 0.42 * amplitude * wave;
-          targetHeadAngle += 0.06 * amplitude * env;
+          // Raises the tapped wing high, waves it three times, and leans
+          // toward it with a head tilt.
+          final side = _touchReaction == MayaTouchReaction.waveLeftWing
+              ? -1.0
+              : 1.0;
+          final raise = u < 0.2
+              ? u / 0.2
+              : u > 0.8
+              ? (1.0 - u) / 0.2
+              : 1.0;
+          final wave = u < 0.2 || u > 0.8
+              ? 0.0
+              : math.sin((u - 0.2) / 0.6 * math.pi * 6);
+          // A positive left angle and a negative right angle lift a wing
+          // tip; the camera wing moves less so the camera stays clear of
+          // the head.
+          if (side < 0) {
+            targetLeftWing += 0.16 * raise * amplitude;
+            leftWingBeat += 0.18 * wave * raise * amplitude;
+          } else {
+            // The right wing swings out and back: lifted much further, its
+            // tip would slip behind the head.
+            targetRightWing += 0.05 * raise * amplitude;
+            rightWingBeat -= 0.36 * wave * raise * amplitude;
+          }
+          bodyAngle += side * 0.07 * amplitude * raise;
+          bodyY -= 4.0 * amplitude * raise;
+          targetHeadAngle += side * 0.12 * amplitude * raise;
           cheeksOpacity = 1.0;
-          cheeksScale = 1.08;
+          cheeksScale = 1.12;
         case MayaTouchReaction.cameraSnap:
           final lift = u < 0.25
               ? u / 0.25
@@ -873,10 +902,12 @@ class MayaStateMachine extends ChangeNotifier {
           );
           cameraAngle = 0.12 * amplitude * lift;
           targetHeadAngle -= 0.07 * amplitude * lift;
-          // Brief bright white flash over Gala right after raising the camera.
-          if (u >= 0.18 && u <= 0.42) {
-            final fu = (u - 0.18) / 0.24;
-            _flashOpacity = 0.85 * math.sin(fu * math.pi);
+          // The camera fires once it is up: a fast pop, then a fade.
+          if (u >= 0.2 && u <= 0.5) {
+            final fu = (u - 0.2) / 0.3;
+            _flashOpacity = fu < 0.2
+                ? fu / 0.2
+                : math.pow(1 - (fu - 0.2) / 0.8, 2).toDouble();
           }
           cheeksOpacity = 1.0;
         case MayaTouchReaction.slowStroke:
@@ -907,9 +938,11 @@ class MayaStateMachine extends ChangeNotifier {
           bodyX += _flickDirection * 24.0 * math.sin(theta) * radius;
           bodyY -= 24.0 * (1.0 - math.cos(theta)) * 0.5 * radius;
           bodyAngle += _flickDirection * 0.18 * math.cos(theta) * radius;
-          final flap = math.sin(u * math.pi * 8);
-          targetLeftWing -= 0.42 * flap.abs() * radius;
-          targetRightWing += 0.42 * flap * radius;
+          final flap = math.sin(u * math.pi * 8).abs();
+          leftWingBeat -= 0.55 * flap * radius;
+          rightWingBeat += 0.55 * flap * radius;
+          targetLeftWing -= 0.20 * radius;
+          targetRightWing += 0.20 * radius;
           if (u > 0.84) {
             final lu = (u - 0.84) / 0.16;
             final sq = math.sin(lu * math.pi);
@@ -1164,8 +1197,14 @@ class MayaStateMachine extends ChangeNotifier {
         offset: Offset(targetHeadOffset.dx, _headYSpring.value),
       ),
     );
-    put(MayaPartId.leftWing, MayaPartTransform(angle: _leftWingSpring.value));
-    put(MayaPartId.rightWing, MayaPartTransform(angle: _rightWingSpring.value));
+    put(
+      MayaPartId.leftWing,
+      MayaPartTransform(angle: _leftWingSpring.value + leftWingBeat),
+    );
+    put(
+      MayaPartId.rightWing,
+      MayaPartTransform(angle: _rightWingSpring.value + rightWingBeat),
+    );
     put(MayaPartId.tail, MayaPartTransform(angle: tailAngle));
     put(MayaPartId.leftFoot, MayaPartTransform(angle: leftFootAngle));
     put(MayaPartId.rightFoot, MayaPartTransform(angle: rightFootAngle));

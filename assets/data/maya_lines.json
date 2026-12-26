@@ -8,5 +8,9 @@
   "settings": ["Everything stays here.", "Gala is just resting.", "All safe on this phone."],
   "about": ["Warang means to go out.", "Hello again, it's Gala!", "Thanks for exploring."],
   "milestone": ["Yay!", "Well done!", "Look at you go!"],
-  "tour": ["Follow Gala!", "Right this way.", "Let's take a quick look!"]
+  "tour": ["Follow Gala!", "Right this way.", "Let's take a quick look!"],
+  "giggle": ["Hehe, that tickles!", "Not the belly!", "Haha, stop it!"],
+  "wave": ["Hi there!", "Hello, hello!", "Wave back!"],
+  "dizzy": ["Whoa, so dizzy!", "The world is spinning!", "Too many taps!"],
+  "flick": ["Wheee!", "Up I go!", "That was fun!"]
 }
