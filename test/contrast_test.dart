@@ -3,8 +3,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:warang/app/theme/components.dart';
 import 'package:warang/app/theme/tokens.dart';
 import 'package:warang/core/place_categories.dart';
+import 'package:warang/features/map/warang_map.dart';
 
 /// WCAG 2.x relative luminance, computed from sRGB channels.
 double _luminance(Color color) {
@@ -29,6 +31,39 @@ void main() {
       contrast(const Color(0xFF767676), Colors.white),
       closeTo(4.54, 0.01),
     );
+  });
+
+  for (final brightness in Brightness.values) {
+    test('days inside a picked range stay readable (${brightness.name})', () {
+      final scheme = buildWarangTheme(brightness).colorScheme;
+      expect(
+        contrast(scheme.onSecondaryContainer, scheme.secondaryContainer),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+  }
+
+  test('the night map is dark, with light labels and a clear route', () {
+    // OpenStreetMap's own land, sea, and label colours.
+    Color shown(Color tile) {
+      final m = mapColorMatrix(true);
+      double row(int i) =>
+          (m[i] * tile.r * 255 +
+                  m[i + 1] * tile.g * 255 +
+                  m[i + 2] * tile.b * 255 +
+                  m[i + 4])
+              .clamp(0, 255) /
+          255;
+      return Color.from(alpha: 1, red: row(0), green: row(5), blue: row(10));
+    }
+
+    final land = shown(const Color(0xFFF2EFE9));
+    final sea = shown(const Color(0xFFAAD3DF));
+    final label = shown(const Color(0xFF333333));
+    expect(land.computeLuminance(), lessThan(.05));
+    expect(sea.computeLuminance(), lessThan(land.computeLuminance()));
+    expect(contrast(label, land), greaterThanOrEqualTo(4.5));
+    expect(contrast(WarangKeepsake.amber.fill, land), greaterThanOrEqualTo(3));
   });
 
   for (final brightness in Brightness.values) {

@@ -357,12 +357,28 @@ class _DatesAnswer extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      dates == null
-                          ? 'No dates'
-                          : formatTripRange(dates.start, dates.end),
-                      style: WarangType.bodyL.copyWith(
-                        color: dates == null ? neutrals.inkFaint : neutrals.ink,
+                    // The whole well opens the calendar. Screen readers use
+                    // the button, which has the name.
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      onTap: onPick,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          heightFactor: 1,
+                          child: Text(
+                            dates == null
+                                ? 'No dates'
+                                : formatTripRange(dates.start, dates.end),
+                            style: WarangType.bodyL.copyWith(
+                              color: dates == null
+                                  ? neutrals.inkFaint
+                                  : neutrals.ink,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -222,6 +222,23 @@ void main() {
     expect(cancel.top, confirm.top);
   });
 
+  testWidgets('at 200% text Confirm and Cancel keep whole words', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final moment = await add(tester);
+    final container = await open(tester);
+    container.read(placingMomentProvider.notifier).start(moment.id);
+    await settle(tester);
+    final confirm = tester.getRect(
+      find.widgetWithText(WarangButton, 'Confirm'),
+    );
+    final cancel = tester.getRect(find.widgetWithText(WarangButton, 'Cancel'));
+    expect(cancel.top, greaterThan(confirm.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a pin pointer tip sits on the bottom of its box', (
     tester,
   ) async {

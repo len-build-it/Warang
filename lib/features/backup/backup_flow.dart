@@ -67,18 +67,20 @@ Future<void> restoreLibrary(
   OpenedBackup? opened;
   String? message;
   var restored = false;
+  var backUpFirst = false;
   try {
     final archive = await backup.newArchiveFile();
     if (await files.open(archive)) {
       opened = await backup.open(archive);
-      final agreed = await job.ask(
+      final choice = await job.ask(
         _RestoreDialog(
           backup: opened,
           moments: repository.moments.length,
           trips: repository.trips.where((trip) => !trip.isEveryday).length,
         ),
       );
-      if (agreed) {
+      backUpFirst = choice == _RestoreChoice.backUpFirst;
+      if (choice == _RestoreChoice.restore) {
         job.step('Restoring your moments');
         await backup.restore(opened, onProgress: job.progress);
         restored = true;
@@ -109,6 +111,7 @@ Future<void> restoreLibrary(
   if (message != null) {
     job.say(message, aboveNavigation: firstRun && restored);
   }
+  if (backUpFirst && context.mounted) await backUpLibrary(context, ref);
 }
 
 Future<void> _cleanUp(LibraryBackup backup) async {
@@ -125,6 +128,9 @@ bool _hasNoSpace(Object error) => switch (error) {
   FileSystemException(osError: OSError(errorCode: 28)) => true,
   _ => false,
 };
+
+/// What the person chose when a restore asked first.
+enum _RestoreChoice { restore, backUpFirst }
 
 /// The dialog that covers the app while a backup or restore runs, so nothing
 /// else can change the library.
@@ -152,13 +158,12 @@ class _Job {
   void progress(double fraction) =>
       _state.value = (_state.value.$1, fraction.clamp(0, 1));
 
-  Future<bool> ask(Widget dialog) async =>
-      _navigator.mounted &&
-      (await showDialog<bool>(
-            context: _navigator.context,
-            builder: (_) => dialog,
-          ) ??
-          false);
+  Future<_RestoreChoice?> ask(Widget dialog) async => _navigator.mounted
+      ? showDialog<_RestoreChoice>(
+          context: _navigator.context,
+          builder: (_) => dialog,
+        )
+      : null;
 
   void end() {
     if (_route.isActive) _navigator.removeRoute(_route);
@@ -246,17 +251,24 @@ class _RestoreDialog extends StatelessWidget {
               ? '$holds\n\n'
                     'Warang will delete what is on this phone now: '
                     '${_contents(moments, trips)}. You cannot undo this. '
-                    'To keep them, cancel and back up first.'
+                    'To keep them, back up first.'
               : holds,
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
+        if (replaces)
+          TextButton(
+            onPressed: () =>
+                Navigator.of(context).pop(_RestoreChoice.backUpFirst),
+            child: const Text('Back up first'),
+          ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: () => Navigator.of(context).pop(_RestoreChoice.restore),
+          style: replaces ? dangerDialogButton(context) : null,
           child: Text(replaces ? 'Replace' : 'Restore'),
         ),
       ],

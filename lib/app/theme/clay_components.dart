@@ -124,11 +124,13 @@ class WarangButton extends StatelessWidget {
         tone: tone,
         outline: outline,
         borderRadius: BorderRadius.circular(WarangRadius.control),
-        child: SizedBox(
-          height: math.max(height, 48),
-          width: expand ? double.infinity : null,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(height, 48),
+            minWidth: expand ? double.infinity : 0,
+          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
             child: Row(
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -140,7 +142,9 @@ class WarangButton extends StatelessWidget {
                 Flexible(
                   child: Text(
                     label,
-                    maxLines: 1,
+                    // A second line only at large text sizes.
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                     style: WarangType.button.copyWith(color: labelColor),
                   ),
