@@ -250,5 +250,9 @@ void main() {
           .first,
     );
     expect(well.bottom, lessThanOrEqualTo(_screen.height - _keyboard + 0.01));
+    // Save needs no scrolling and no closing of the keyboard.
+    final save = tester.getRect(find.widgetWithText(WarangButton, 'Save'));
+    expect(save.bottom, lessThanOrEqualTo(_screen.height - _keyboard));
+    expect(save.top, greaterThanOrEqualTo(well.bottom));
   });
 }
