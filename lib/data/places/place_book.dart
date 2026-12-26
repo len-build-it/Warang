@@ -163,7 +163,15 @@ class PlaceBook {
     };
   }
 
+  /// How many FTS rows each candidate pool reads before ranking in Dart.
+  static const _candidatePool = 300;
+
   /// Searches places offline using FTS5, ranked by text match then nearness.
+  ///
+  /// Text match is bucketed coarsely (see [_matchBucket]) so that small BM25
+  /// differences, such as a branch with an empty town column, never outrank
+  /// a nearer branch with the same name. Within a bucket, places nearer to
+  /// [near] come first by real distance.
   Future<List<BookPlace>> search(
     String text, {
     LatLng? near,
@@ -175,8 +183,84 @@ class PlaceBook {
     if (ftsQuery == null) return const [];
     await _ensureQueryOnly();
 
-    final rows = await _queryFtsPlaces(ftsQuery, near: near, limit: limit);
-    return rows.map(_placeFromRow).toList();
+    // Two pools: the best text matches anywhere, and the nearest matches.
+    final pools = [
+      await _queryFtsPlaces(ftsQuery, limit: _candidatePool),
+      if (near != null)
+        await _queryFtsPlaces(ftsQuery, near: near, limit: _candidatePool),
+    ];
+    final queryTokens = [
+      for (final token in searchTokens(trimmed))
+        {for (final v in tokenVariants(token)) ..._normalizedWords(v)},
+    ];
+    final queryText = _normalizedWords(trimmed).join(' ');
+    final seen = <String>{};
+    final ranked = <_RankedPlace>[];
+    for (final row in pools.expand((rows) => rows)) {
+      final place = _placeFromRow(row);
+      if (!seen.add(place.osmRef)) continue;
+      ranked.add(
+        _RankedPlace(
+          place,
+          bucket: _matchBucket(place, queryTokens, queryText),
+          bm25: row.read<double>('score'),
+          metres: near == null
+              ? 0
+              : _distance.as(LengthUnit.Meter, near, place.latLng),
+        ),
+      );
+    }
+    ranked.sort(_RankedPlace.compare);
+    return [for (final r in ranked.take(limit)) r.place];
+  }
+
+  /// 0: the whole name equals the query; 1: every query word starts a word
+  /// of the name; 2: the same over name and alternative names; 3: the match
+  /// also relies on the town or province.
+  static int _matchBucket(
+    BookPlace place,
+    List<Set<String>> queryTokens,
+    String queryText,
+  ) {
+    if (_normalizedWords(place.name).join(' ') == queryText) return 0;
+    bool covers(Set<String> words) => queryTokens.every(
+      (variants) =>
+          variants.any((v) => words.any((word) => word.startsWith(v))),
+    );
+    final name = _wordSet(place.name);
+    if (covers(name)) return 1;
+    if (covers({...name, ..._wordSet(place.altNames)})) return 2;
+    return 3;
+  }
+
+  /// Lowercase, accent-folded words with apostrophes joined, so "McDonald's"
+  /// becomes `mcdonalds`.
+  static List<String> _normalizedWords(String text) => _fold(text.toLowerCase())
+      .replaceAll(apostrophePattern, '')
+      .split(RegExp('[^a-z0-9]+'))
+      .where((word) => word.isNotEmpty)
+      .toList();
+
+  /// Words of [text] with apostrophes both joined and split, matching how
+  /// the FTS tokenizer and [tokenVariants] see them.
+  static Set<String> _wordSet(String text) => {
+    ..._normalizedWords(text),
+    ..._normalizedWords(text.replaceAll(apostrophePattern, ' ')),
+  };
+
+  static const _foldFrom = 'àáâãäåèéêëìíîïòóôõöùúûüñçý';
+  static const _foldTo = 'aaaaaaeeeeiiiiooooouuuuncy';
+
+  /// Folds the accents common in Philippine place names, like the FTS
+  /// tokenizer's `remove_diacritics`.
+  static String _fold(String text) {
+    final out = StringBuffer();
+    for (final rune in text.runes) {
+      final char = String.fromCharCode(rune);
+      final i = _foldFrom.indexOf(char);
+      out.write(i < 0 ? char : _foldTo[i]);
+    }
+    return out.toString();
   }
 
   Future<List<QueryRow>> _queryFtsPlaces(
@@ -184,10 +268,14 @@ class PlaceBook {
     LatLng? near,
     required int limit,
   }) {
-    final distanceOrder = near == null
-        ? ''
-        : '((p.lat - ?) * (p.lat - ?) + (p.lon - ?) * (p.lon - ?)) ASC,\n'
-              '                        ';
+    // Longitude degrees shrink with latitude; scaling keeps the SQL order
+    // close to real distance. The final order uses real distance in Dart.
+    final lonScale = near == null
+        ? 1.0
+        : math.cos(near.latitude * math.pi / 180.0).abs().clamp(0.1, 1.0);
+    final order = near == null
+        ? 'score ASC, p.weight DESC, p.name ASC'
+        : '((p.lat - ?) * (p.lat - ?) + (p.lon - ?) * (p.lon - ?) * ?) ASC';
     final variables = <Variable>[
       Variable.withString(ftsQuery),
       if (near != null) ...[
@@ -195,20 +283,21 @@ class PlaceBook {
         Variable.withReal(near.latitude),
         Variable.withReal(near.longitude),
         Variable.withReal(near.longitude),
+        Variable.withReal(lonScale * lonScale),
       ],
       Variable.withInt(limit),
     ];
-    return _db
-        .customSelect('''SELECT p.osm_ref, p.name, p.alt_names, p.category,
-                      p.lat, p.lon, p.town, p.province, p.weight
+    return _db.customSelect(
+      '''SELECT p.osm_ref, p.name, p.alt_names, p.category,
+                      p.lat, p.lon, p.town, p.province, p.weight,
+                      bm25(places_fts, 10.0, 5.0, 2.0, 1.0) AS score
                FROM places_fts
                JOIN places p ON p.id = places_fts.rowid
                WHERE places_fts MATCH ?
-               ORDER BY ROUND(bm25(places_fts, 10.0, 5.0, 2.0, 1.0), 1) ASC,
-                        ${distanceOrder}p.weight DESC,
-                        p.name ASC
-               LIMIT ?''', variables: variables)
-        .get();
+               ORDER BY $order
+               LIMIT ?''',
+      variables: variables,
+    ).get();
   }
 
   /// Returns places within [radiusMetres] of [point], sorted nearest first.
@@ -267,6 +356,34 @@ class PlaceBook {
     province: row.read<String>('province'),
     weight: row.read<int>('weight'),
   );
+}
+
+/// A search candidate with the keys [PlaceBook.search] sorts by.
+class _RankedPlace {
+  const _RankedPlace(
+    this.place, {
+    required this.bucket,
+    required this.bm25,
+    required this.metres,
+  });
+
+  final BookPlace place;
+  final int bucket;
+  final double bm25;
+  final double metres;
+
+  /// Bucket, then distance, then BM25 (lower is better), weight, and name.
+  static int compare(_RankedPlace a, _RankedPlace b) {
+    var c = a.bucket.compareTo(b.bucket);
+    if (c != 0) return c;
+    c = a.metres.compareTo(b.metres);
+    if (c != 0) return c;
+    c = a.bm25.compareTo(b.bm25);
+    if (c != 0) return c;
+    c = b.place.weight.compareTo(a.place.weight);
+    if (c != 0) return c;
+    return a.place.name.compareTo(b.place.name);
+  }
 }
 
 List<String> _splitSqlStatements(String sql) {

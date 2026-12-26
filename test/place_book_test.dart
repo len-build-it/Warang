@@ -71,12 +71,108 @@ void main() {
       expect(buildFtsQuery(''), isNull);
       expect(buildFtsQuery('   " - * ( )  '), isNull);
       expect(buildFtsQuery('kap'), '"kap"*');
-      expect(buildFtsQuery('kape ni juan'), '"kape" "ni" "juan"*');
+      expect(buildFtsQuery('kape ni juan'), '"kape" AND "ni" AND "juan"*');
       expect(
         buildFtsQuery('NEAR "foo" -bar* (baz)'),
-        '"NEAR" "foo" "bar" "baz"*',
+        '"NEAR" AND "foo" AND "bar" AND "baz"*',
       );
     });
+
+    test('ORs apostrophe and plural spellings of a token', () {
+      expect(
+        buildFtsQuery("McDonald's"),
+        '''("McDonald's"* OR "McDonalds"* OR "McDonald"*)''',
+      );
+      expect(buildFtsQuery('mcdonalds'), '("mcdonalds"* OR "mcdonald"*)');
+      expect(buildFtsQuery('Mcdo'), '"Mcdo"*');
+      expect(buildFtsQuery("'quoted'"), '"quoted"*');
+      expect(buildFtsQuery("'"), isNull);
+    });
+  });
+
+  group('PlaceBook nearest-first ranking', () {
+    late PlaceBook book;
+    const tinigaw = LatLng(11.69, 122.37);
+
+    setUp(() async {
+      book = await PlaceBook.memory(
+        schemaSql: File('tool/place_book/schema.sql').readAsStringSync(),
+        places: const [
+          // Far branch with an empty town: a shorter row, so a better BM25.
+          BookPlace(
+            osmRef: 'n1',
+            name: "McDonald's",
+            category: 'food',
+            latitude: 11.126169,
+            longitude: 122.538991,
+            province: 'Iloilo',
+          ),
+          BookPlace(
+            osmRef: 'n2',
+            name: "McDonald's",
+            category: 'food',
+            latitude: 11.708597,
+            longitude: 122.368588,
+            town: 'Kalibo',
+            province: 'Aklan',
+          ),
+          BookPlace(
+            osmRef: 'n3',
+            name: "McDonald's Dessert Kiosk",
+            category: 'sweets',
+            latitude: 11.6905,
+            longitude: 122.3702,
+            town: 'Kalibo',
+            province: 'Aklan',
+          ),
+          BookPlace(
+            osmRef: 'n4',
+            name: 'Kalibo Burgers',
+            altNames: "McDonald's Kalibo",
+            category: 'food',
+            latitude: 11.6901,
+            longitude: 122.3701,
+            town: 'Kalibo',
+            province: 'Aklan',
+          ),
+        ],
+      );
+    });
+
+    tearDown(() async {
+      await book.close();
+    });
+
+    test('a nearer same-name branch beats a better BM25 far away', () async {
+      final results = await book.search("McDonald's", near: tinigaw);
+      expect(results.map((e) => e.osmRef), ['n2', 'n1', 'n3', 'n4']);
+    });
+
+    test('without a near point, BM25 still orders equal buckets', () async {
+      final results = await book.search("McDonald's");
+      expect(results.first.osmRef, 'n1');
+    });
+
+    test(
+      'apostrophe, plural, and short spellings find the same rows',
+      () async {
+        Future<Set<String>> refs(String q) async =>
+            (await book.search(q, near: tinigaw)).map((e) => e.osmRef).toSet();
+        final expected = {'n1', 'n2', 'n3', 'n4'};
+        for (final q in [
+          "McDonald's",
+          'McDonald’s',
+          'mcdonalds',
+          'McDonalds',
+          'mcdonald',
+          'Mcdo',
+        ]) {
+          expect(await refs(q), expected, reason: q);
+        }
+        final byPrefix = await book.search('Mcdo', near: tinigaw);
+        expect(byPrefix.first.osmRef, 'n3', reason: 'nearest name match first');
+      },
+    );
   });
 
   group('SearchDao FTS5 safety', () {
@@ -226,6 +322,14 @@ void main() {
         final avgMs = sw.elapsedMicroseconds / 20000.0;
         expect(last, isNotEmpty);
         expect(avgMs, lessThan(150.0));
+
+        // Regression: from Tinigaw, Kalibo, the Kalibo branch comes first.
+        final mcdo = await book.search(
+          "McDonald's",
+          near: const LatLng(11.69, 122.37),
+        );
+        expect(mcdo.first.name, "McDonald's");
+        expect(mcdo.first.town, 'Kalibo');
       },
     );
   });
@@ -285,48 +389,45 @@ void main() {
       },
     );
 
-    test(
-      'reinstalls when existing file has wrong schema_version',
-      () async {
-        final tempDir = await Directory.systemTemp.createTemp(
-          'warang_pb_schema_',
-        );
-        addTearDown(() async {
-          if (await tempDir.exists()) {
-            await tempDir.delete(recursive: true);
-          }
-        });
+    test('reinstalls when existing file has wrong schema_version', () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'warang_pb_schema_',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
 
-        final validPayload = await _miniPlaceBookBytes(
-          tempDir,
-          schemaVersion: '1',
-        );
-        final wrongSchemaPayload = await _miniPlaceBookBytes(
-          tempDir,
-          schemaVersion: '999',
-        );
-        final bundle = _FakeAssetBundle({'test/book.sqlite': validPayload});
-        const spec = PlaceBookAssetSpec(
-          assetKey: 'test/book.sqlite',
-          schemaVersion: '1',
-          sourceDate: '2026-11-22',
-        );
-        final target = File(p.join(tempDir.path, spec.fileName));
-        await target.writeAsBytes(wrongSchemaPayload, flush: true);
+      final validPayload = await _miniPlaceBookBytes(
+        tempDir,
+        schemaVersion: '1',
+      );
+      final wrongSchemaPayload = await _miniPlaceBookBytes(
+        tempDir,
+        schemaVersion: '999',
+      );
+      final bundle = _FakeAssetBundle({'test/book.sqlite': validPayload});
+      const spec = PlaceBookAssetSpec(
+        assetKey: 'test/book.sqlite',
+        schemaVersion: '1',
+        sourceDate: '2026-11-22',
+      );
+      final target = File(p.join(tempDir.path, spec.fileName));
+      await target.writeAsBytes(wrongSchemaPayload, flush: true);
 
-        final installer = PlaceBookInstaller(
-          spec: spec,
-          bundle: bundle,
-          supportDirectory: () async => tempDir,
-        );
-        final installed = await installer.ensureInstalled();
-        expect(bundle.loadCount, 1);
-        final book = PlaceBook.openFile(installed);
-        addTearDown(book.close);
-        final meta = await book.readMeta();
-        expect(meta['schema_version'], '1');
-      },
-    );
+      final installer = PlaceBookInstaller(
+        spec: spec,
+        bundle: bundle,
+        supportDirectory: () async => tempDir,
+      );
+      final installed = await installer.ensureInstalled();
+      expect(bundle.loadCount, 1);
+      final book = PlaceBook.openFile(installed);
+      addTearDown(book.close);
+      final meta = await book.readMeta();
+      expect(meta['schema_version'], '1');
+    });
 
     test('reports failed state when asset is missing', () async {
       final tempDir = await Directory.systemTemp.createTemp('warang_pb_fail_');
