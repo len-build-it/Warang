@@ -28,6 +28,7 @@ class WarangRepository extends ChangeNotifier {
   final WarangDatabase database;
   final PhotoStore photoStore;
   late Profile _profile;
+  DateTime? _lastBackupAt;
   List<Trip> _trips = const [];
   List<Place> _places = const [];
   Map<String, Place> _placesById = const {};
@@ -82,6 +83,16 @@ class WarangRepository extends ChangeNotifier {
   }
 
   Profile get profile => _profile;
+
+  /// When a backup of this library was last saved outside the app.
+  DateTime? get lastBackupAt => _lastBackupAt;
+
+  /// Records a backup made at [at]. Call this only after the file has left
+  /// the app: an archive in the app's own folder protects nobody.
+  Future<void> markBackedUp(DateTime at) async {
+    await database.appMetaDao.writeLastBackup(at, DateTime.now());
+    await _refreshAll();
+  }
 
   List<Trip> get trips => List.unmodifiable(_trips);
 
@@ -754,6 +765,7 @@ class WarangRepository extends ChangeNotifier {
       if (_isDisposed) return;
       if (profile == null) throw StateError('Active profile is missing');
       _profile = _profileFromRow(profile);
+      _lastBackupAt = await database.appMetaDao.readLastBackup();
       _trips = (await database.tripsDao.getActive())
           .map(_tripFromRow)
           .toList(growable: false);
