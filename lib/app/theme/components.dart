@@ -327,12 +327,14 @@ class WarangPhotoPin extends StatelessWidget {
     this.file,
     this.selected = false,
     this.ringColor,
+    this.alignment = Alignment.center,
   });
   final File? file;
   final bool selected;
 
   /// The trip's fill; null is Everyday, drawn in `surface`.
   final Color? ringColor;
+  final Alignment alignment;
 
   static const size = 58.0;
   static const selectedSize = 70.0;
@@ -411,6 +413,7 @@ class WarangPhotoPin extends StatelessWidget {
                       : Image.file(
                           file,
                           fit: BoxFit.cover,
+                          alignment: alignment,
                           cacheWidth:
                               (photo * MediaQuery.devicePixelRatioOf(context))
                                   .round(),

@@ -33,7 +33,7 @@ class WarangDatabase extends _$WarangDatabase {
       WarangDatabase(NativeDatabase.createInBackground(file));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   static final _categoryNameCaseSql = _buildCategoryNameCaseSql();
 
@@ -135,6 +135,19 @@ class WarangDatabase extends _$WarangDatabase {
       } else {
         await _createPlacesIndex();
         await _createSearchIndex();
+      }
+      if (from < 4) {
+        await transaction(() async {
+          final photoCols = await customSelect(
+            'PRAGMA table_info(photos)',
+          ).get();
+          final hasCropOffset = photoCols.any(
+            (row) => row.read<String>('name') == 'crop_offset',
+          );
+          if (!hasCropOffset) {
+            await m.addColumn(photos, photos.cropOffset);
+          }
+        });
       }
     },
     beforeOpen: (details) async {
@@ -297,7 +310,8 @@ class WarangDatabase extends _$WarangDatabase {
     ''');
   }
 
-  static String _momentSearchInsertSql() => '''
+  static String _momentSearchInsertSql() =>
+      '''
         INSERT INTO warang_search(entity_type, entity_id, title, place, caption)
         VALUES (
           'moment',

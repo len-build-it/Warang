@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 
+import '../../data/files/photo_store.dart';
 import 'capture_camera.dart';
 
 /// Whether stills captured on the front lens are flipped horizontally before
@@ -147,7 +148,7 @@ class CameraxCaptureCamera implements CaptureCamera {
 
       final controller = CameraController(
         selected,
-        ResolutionPreset.veryHigh,
+        ResolutionPreset.max,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
@@ -320,7 +321,7 @@ class CameraxCaptureCamera implements CaptureCamera {
       if (activeLens == CameraLens.front &&
           kFlipFrontCameraStillsHorizontally) {
         final rawBytes = await rawFile.readAsBytes();
-        final flipped = await Isolate.run(() => _flipHorizontally(rawBytes));
+        final flipped = await _flipFrontCapture(rawBytes);
         await File(outPath).writeAsBytes(flipped ?? rawBytes, flush: true);
       } else {
         await rawFile.copy(outPath);
@@ -390,6 +391,35 @@ class CameraxCaptureCamera implements CaptureCamera {
     await stop();
     await _statusController.close();
   }
+}
+
+Future<Uint8List?> _flipFrontCapture(Uint8List rawBytes) async {
+  // For oversized front-camera captures (>30 MP), downscale via subsampled
+  // native decode before flipping so we never allocate an unbounded buffer.
+  final downscaled = await PhotoStore.trySubsampledDecodeToRgba(rawBytes);
+  if (downscaled != null) {
+    return Isolate.run(
+      () => _flipRgbaHorizontally(
+        downscaled.rgba,
+        downscaled.width,
+        downscaled.height,
+      ),
+    );
+  }
+  return Isolate.run(() => _flipHorizontally(rawBytes));
+}
+
+Uint8List? _flipRgbaHorizontally(Uint8List rgba, int width, int height) {
+  final image = img.Image.fromBytes(
+    width: width,
+    height: height,
+    bytes: rgba.buffer,
+    bytesOffset: rgba.offsetInBytes,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
+  final flipped = img.flipHorizontal(image);
+  return Uint8List.fromList(img.encodeJpg(flipped, quality: 92));
 }
 
 Uint8List? _flipHorizontally(Uint8List bytes) {

@@ -102,6 +102,7 @@ class Moment {
     this.width = 0,
     this.height = 0,
     this.bytes = 0,
+    this.cropOffset = 0.0,
     this.deletedAt,
     this.authorId = 'local',
     this.createdAt,
@@ -128,6 +129,9 @@ class Moment {
   final int width;
   final int height;
   final int bytes;
+
+  /// Normalised 1:1 square crop offset in `[-1.0, 1.0]` along the long axis.
+  final double cropOffset;
   final DateTime? deletedAt;
   final String authorId;
   final DateTime? createdAt;

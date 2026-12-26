@@ -10,6 +10,8 @@ import 'package:warang/data/files/photo_store.dart';
 import 'package:warang/data/repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory documents;
   late PhotoStore store;
 
@@ -37,7 +39,7 @@ void main() {
   });
 
   test(
-    'imports a resized original and a 320px thumbnail at relative paths',
+    'imports a resized original and a 600px square thumbnail at relative paths',
     () async {
       final source = File(p.join(documents.path, 'camera-output.png'))
         ..writeAsBytesSync(_imageBytes(width: 2400, height: 1200));
@@ -59,6 +61,7 @@ void main() {
       }
       expect(stored.width, 2000);
       expect(stored.height, 1000);
+      expect(stored.cropOffset, 0.0);
       final fullImage = img.decodeImage(
         await (await store.resolve(stored.relPath)).readAsBytes(),
       );
@@ -66,7 +69,61 @@ void main() {
         await (await store.resolve(stored.thumbRelPath)).readAsBytes(),
       );
       expect(fullImage!.width, 2000);
-      expect(thumbImage!.width, 320);
+      expect(fullImage.height, 1000);
+      expect(thumbImage!.width, 600);
+      expect(thumbImage.height, 600);
+    },
+  );
+
+  test(
+    'crops 600px square thumbnail according to cropOffset while keeping full 3:4 original',
+    () async {
+      // Portrait 3:4 image (900x1200) with distinct top (red), middle (green),
+      // and bottom (blue) horizontal bands.
+      final portrait = img.Image(width: 900, height: 1200);
+      for (var y = 0; y < portrait.height; y++) {
+        final color = y < 300
+            ? img.ColorRgb8(230, 30, 30)
+            : (y < 900
+                  ? img.ColorRgb8(30, 210, 50)
+                  : img.ColorRgb8(30, 60, 230));
+        for (var x = 0; x < portrait.width; x++) {
+          portrait.setPixel(x, y, color);
+        }
+      }
+      final encoded = Uint8List.fromList(img.encodePng(portrait));
+
+      final topStored = await store.storeBytesAsset(encoded, cropOffset: -1.0);
+      final bottomStored = await store.storeBytesAsset(
+        encoded,
+        cropOffset: 1.0,
+      );
+
+      expect(topStored.width, 900);
+      expect(topStored.height, 1200);
+      expect(topStored.cropOffset, -1.0);
+      expect(bottomStored.cropOffset, 1.0);
+
+      final topThumb = img.decodeImage(
+        await (await store.resolve(topStored.thumbRelPath)).readAsBytes(),
+      )!;
+      final bottomThumb = img.decodeImage(
+        await (await store.resolve(bottomStored.thumbRelPath)).readAsBytes(),
+      )!;
+      expect(topThumb.width, 600);
+      expect(topThumb.height, 600);
+      expect(bottomThumb.width, 600);
+      expect(bottomThumb.height, 600);
+
+      // Top crop includes the red band at the top edge.
+      final topEdgePixel = topThumb.getPixel(300, 10);
+      expect(topEdgePixel.r, greaterThan(180));
+      expect(topEdgePixel.b, lessThan(80));
+
+      // Bottom crop includes the blue band at the bottom edge.
+      final bottomEdgePixel = bottomThumb.getPixel(300, 590);
+      expect(bottomEdgePixel.b, greaterThan(180));
+      expect(bottomEdgePixel.r, lessThan(80));
     },
   );
 
@@ -158,26 +215,150 @@ void main() {
     },
   );
 
-  test('rejects images over 30 MP from header before full decode', () async {
-    final tinyBmp = Uint8List.fromList(
-      img.encodeBmp(img.Image(width: 1, height: 1)),
-    );
-    // BMP DIB header width is bytes 18..21 and height is bytes 22..25 (LE).
-    final headerView = ByteData.sublistView(tinyBmp);
-    headerView.setInt32(18, 6000, Endian.little);
-    headerView.setInt32(22, 6000, Endian.little);
+  test(
+    'downscales synthetic >30 MP (48 MP) JPEG via subsampled decode instead of rejecting (FEAT-009 REQ-002)',
+    () async {
+      final jpeg48Mp = _syntheticBaselineJpeg(width: 8000, height: 6000);
+      final stored = await store.storeBytesAsset(jpeg48Mp, cropOffset: -0.5);
 
-    await expectLater(
-      store.storeBytesAsset(tinyBmp),
-      throwsA(
-        isA<FormatException>().having(
-          (e) => e.message,
-          'message',
-          'Image dimensions are too large',
+      expect(stored.width, 2000);
+      expect(stored.height, 1500);
+      expect(stored.cropOffset, -0.5);
+
+      final fullImage = img.decodeImage(
+        await (await store.resolve(stored.relPath)).readAsBytes(),
+      )!;
+      final thumbImage = img.decodeImage(
+        await (await store.resolve(stored.thumbRelPath)).readAsBytes(),
+      )!;
+      expect(fullImage.width, 2000);
+      expect(fullImage.height, 1500);
+      expect(thumbImage.width, 600);
+      expect(thumbImage.height, 600);
+    },
+  );
+
+  test(
+    'rejects images over 200 MP hard memory guard from header before full decode',
+    () async {
+      final tinyBmp = Uint8List.fromList(
+        img.encodeBmp(img.Image(width: 1, height: 1)),
+      );
+      // BMP DIB header width is bytes 18..21 and height is bytes 22..25 (LE).
+      // 15000 x 15000 = 225 MP exceeds the 200 MP hard memory guard.
+      final headerView = ByteData.sublistView(tinyBmp);
+      headerView.setInt32(18, 15000, Endian.little);
+      headerView.setInt32(22, 15000, Endian.little);
+
+      await expectLater(
+        store.storeBytesAsset(tinyBmp),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            'Image dimensions are too large',
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
+}
+
+/// Builds a valid ISO/IEC 10918-1 baseline grayscale JPEG of exact [width] by
+/// [height] (both multiples of 8) using 1-bit DC=0 / AC=EOB Huffman codes so
+/// a 48 MP image takes <200 KB and builds in milliseconds for codec testing.
+Uint8List _syntheticBaselineJpeg({required int width, required int height}) {
+  assert(width % 8 == 0 && height % 8 == 0);
+  final blocks = (width ~/ 8) * (height ~/ 8);
+  // Each 8x8 block is two 0-bits (DC=0, AC=EOB); pad to whole bytes.
+  final scanByteLength = (blocks * 2 + 7) ~/ 8;
+  final out = BytesBuilder(copy: false);
+
+  // SOI
+  out.add(const [0xFF, 0xD8]);
+
+  // DQT (table 0, 8-bit, 64 entries of 16)
+  out.add(const [0xFF, 0xDB, 0x00, 0x43, 0x00]);
+  out.add(Uint8List(64)..fillRange(0, 64, 16));
+
+  // SOF0 (8-bit precision, height, width, 1 component: Y 1x1 quant 0)
+  out.add([
+    0xFF,
+    0xC0,
+    0x00,
+    0x0B,
+    0x08,
+    (height >> 8) & 0xFF,
+    height & 0xFF,
+    (width >> 8) & 0xFF,
+    width & 0xFF,
+    0x01,
+    0x01,
+    0x11,
+    0x00,
+  ]);
+
+  // DHT DC table 0: one 1-bit code (0) -> symbol 0x00 (DC diff = 0)
+  out.add(const [
+    0xFF,
+    0xC4,
+    0x00,
+    0x14,
+    0x00,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0x00,
+  ]);
+
+  // DHT AC table 0: one 1-bit code (0) -> symbol 0x00 (EOB)
+  out.add(const [
+    0xFF,
+    0xC4,
+    0x00,
+    0x14,
+    0x10,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0x00,
+  ]);
+
+  // SOS (1 component, DC=0 / AC=0, spectral 0..63, approx 0)
+  out.add(const [0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00]);
+
+  // Scan data: all zeros (no 0xFF bytes, so no byte-stuffing required).
+  out.add(Uint8List(scanByteLength));
+
+  // EOI
+  out.add(const [0xFF, 0xD9]);
+  return out.toBytes();
 }
 
 List<int> _imageBytes({required int width, required int height}) {

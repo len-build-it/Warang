@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../core/ids.dart';
 import '../core/milestones.dart';
 import '../core/models.dart';
+import '../core/snap_crop.dart';
 import '../core/stamps.dart';
 import '../core/trip_rules.dart';
 import '../features/stamps/stamp_titles.dart';
@@ -107,9 +108,13 @@ class WarangRepository extends ChangeNotifier {
     double? longitude,
     double? accuracyM,
     BookPlace? place,
+    double cropOffset = 0.0,
     DateTime? capturedAt,
   }) async {
-    final stored = await photoStore.importPhotoAsset(photo);
+    final stored = await photoStore.importPhotoAsset(
+      photo,
+      cropOffset: cropOffset,
+    );
     try {
       return await addMoment(
         caption: caption,
@@ -122,6 +127,7 @@ class WarangRepository extends ChangeNotifier {
         width: stored.width,
         height: stored.height,
         bytes: stored.bytes,
+        cropOffset: stored.cropOffset,
         capturedAt: capturedAt,
       );
     } catch (_) {
@@ -185,6 +191,7 @@ class WarangRepository extends ChangeNotifier {
     int width = 0,
     int height = 0,
     int bytes = 0,
+    double cropOffset = 0.0,
     DateTime? capturedAt,
   }) async {
     final captured = capturedAt ?? DateTime.now();
@@ -234,6 +241,7 @@ class WarangRepository extends ChangeNotifier {
             width: width,
             height: height,
             bytes: bytes,
+            cropOffset: Value(clampCropOffset(cropOffset)),
             createdAt: now,
             updatedAt: now,
           ),
@@ -546,9 +554,7 @@ class WarangRepository extends ChangeNotifier {
       TripsCompanion.insert(
         id: newId(),
         title: title.trim(),
-        place: Value(
-          (place?.trim().isEmpty ?? false) ? null : place?.trim(),
-        ),
+        place: Value((place?.trim().isEmpty ?? false) ? null : place?.trim()),
         startDate: Value(start),
         endDate: Value(end),
         colorKey: Value(colour),
@@ -784,6 +790,7 @@ class WarangRepository extends ChangeNotifier {
             width: moment.width,
             height: moment.height,
             bytes: moment.bytes,
+            cropOffset: moment.cropOffset,
             deletedAt: moment.deletedAt,
             authorId: moment.authorId,
             createdAt: moment.createdAt,
@@ -827,6 +834,7 @@ class WarangRepository extends ChangeNotifier {
       width: photo?.width ?? 0,
       height: photo?.height ?? 0,
       bytes: photo?.bytes ?? 0,
+      cropOffset: photo?.cropOffset ?? 0.0,
       deletedAt: row.deletedAt,
       authorId: row.authorId,
       createdAt: row.createdAt,

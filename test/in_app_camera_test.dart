@@ -22,6 +22,7 @@ import 'package:warang/data/db/database.dart';
 import 'package:warang/data/files/photo_store.dart';
 import 'package:warang/data/repository.dart';
 import 'package:warang/features/capture/capture_screen.dart';
+import 'package:warang/features/capture/viewfinder.dart';
 import 'package:warang/features/map/map_tile_store.dart';
 import 'package:warang/features/maya/maya_companion.dart';
 
@@ -747,12 +748,75 @@ void main() {
   );
 
   testWidgets(
+    'viewfinder fits 3:4 preview to width in portrait and 4:3 to height in landscape with centred 1:1 square window (FEAT-009 REQ-001)',
+    (tester) async {
+      phone(tester);
+      const previewKey = Key('camera_preview_34');
+      final camera = FakeCaptureCamera(
+        tempDirectory: documents,
+        previewBuilder: (_, _) => const SizedBox.expand(key: previewKey),
+      );
+      expect(camera.previewAspectRatio, closeTo(4 / 3, 0.0001));
+
+      await tester.pumpWidget(
+        host(const CaptureScreen(fetchLocation: false), camera: camera),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final portraitPreview = tester.getRect(find.byKey(previewKey));
+      final portraitSquare = tester.getRect(
+        find.byKey(Viewfinder.squareWindowKey),
+      );
+      // Portrait: 390 wide, 3:4 preview height is 520, square is 390x390 centred.
+      expect(portraitPreview.width, closeTo(390, 0.5));
+      expect(portraitPreview.height, closeTo(520, 0.5));
+      expect(portraitSquare.width, closeTo(390, 0.5));
+      expect(portraitSquare.height, closeTo(390, 0.5));
+      expect(portraitSquare.center.dx, closeTo(portraitPreview.center.dx, 0.5));
+      expect(portraitSquare.center.dy, closeTo(portraitPreview.center.dy, 0.5));
+
+      // Tap-to-focus at the top-centre of the preview maps to (0.5, ~0.0).
+      await tester.tapAt(
+        Offset(portraitPreview.center.dx, portraitPreview.top + 5),
+      );
+      await tester.pump();
+      expect(camera.focusCalls, isNotEmpty);
+      expect(camera.focusCalls.last.dx, closeTo(0.5, 0.02));
+      expect(camera.focusCalls.last.dy, closeTo(5 / 520, 0.02));
+
+      // Landscape: 844x390 -> preview height is 390, width is 520, square is 390x390 centred.
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      await tester.pump();
+
+      final landscapePreview = tester.getRect(find.byKey(previewKey));
+      final landscapeSquare = tester.getRect(
+        find.byKey(Viewfinder.squareWindowKey),
+      );
+      expect(landscapePreview.height, closeTo(390, 0.5));
+      expect(landscapePreview.width, closeTo(520, 0.5));
+      expect(landscapeSquare.width, closeTo(390, 0.5));
+      expect(landscapeSquare.height, closeTo(390, 0.5));
+      expect(
+        landscapeSquare.center.dx,
+        closeTo(landscapePreview.center.dx, 0.5),
+      );
+      expect(
+        landscapeSquare.center.dy,
+        closeTo(landscapePreview.center.dy, 0.5),
+      );
+    },
+  );
+
+  testWidgets(
     'viewfinder preview keeps 9/16 aspect in portrait and 16/9 in landscape',
     (tester) async {
       phone(tester);
       const previewKey = Key('camera_preview_surface');
       final camera = FakeCaptureCamera(
         tempDirectory: documents,
+        previewAspectRatio: 16 / 9,
         previewBuilder: (_, _) => Builder(
           builder: (context) {
             final landscape =

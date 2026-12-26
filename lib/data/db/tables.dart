@@ -86,6 +86,10 @@ class Photos extends Table {
   IntColumn get height => integer()();
   IntColumn get bytes => integer()();
   IntColumn get position => integer().withDefault(const Constant(0))();
+
+  /// Normalised 1:1 square crop offset in [-1.0, 1.0] along the long axis
+  /// (FEAT-009 S-1); 0.0 is centred.
+  RealColumn get cropOffset => real().withDefault(const Constant(0.0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();

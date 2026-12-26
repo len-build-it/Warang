@@ -291,6 +291,7 @@ class PhotosDao extends DatabaseAccessor<WarangDatabase> with _$PhotosDaoMixin {
     height: row.read<int>('height'),
     bytes: row.read<int>('bytes'),
     position: row.read<int>('position'),
+    cropOffset: row.read<double>('crop_offset'),
     createdAt: row.read<DateTime>('created_at'),
     updatedAt: row.read<DateTime>('updated_at'),
     deletedAt: row.readNullable<DateTime>('deleted_at'),

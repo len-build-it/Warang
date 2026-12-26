@@ -7,6 +7,7 @@ import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/formatting.dart';
 import '../../core/models.dart';
+import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
 
 /// The moment's photo as a C8 polaroid with its caption and place stamp.
@@ -84,9 +85,14 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
         ),
       );
     }
+    final alignment = snapAlignment(
+      width: moment.width,
+      height: moment.height,
+      cropOffset: moment.cropOffset,
+    );
     return WarangPolaroid(
       caption: moment.caption,
-      photoAspectRatio: 4 / 3,
+      photoAspectRatio: 1,
       stamp: stamp,
       photo: FutureBuilder<File?>(
         future: _file,
@@ -100,6 +106,7 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
           return Image.file(
             file,
             fit: BoxFit.cover,
+            alignment: alignment,
             cacheWidth: cacheWidth > 0 ? cacheWidth : null,
             frameBuilder: (context, child, frame, sync) =>
                 sync || frame != null ? child : placeholder,
