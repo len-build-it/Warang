@@ -51,7 +51,9 @@ void main() {
 
     expect(
       manifest,
-      contains('<uses-permission android:name="android.permission.INTERNET" />'),
+      contains(
+        '<uses-permission android:name="android.permission.INTERNET" />',
+      ),
     );
     expect(
       manifest,

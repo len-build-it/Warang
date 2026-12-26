@@ -152,13 +152,19 @@ void main() {
   });
 
   group('AUDIT-001 Phase 5 hygiene checks', () {
-    test('categoryNameCaseSql covers every PlaceCategories.all key and label', () {
-      final sql = WarangDatabase.categoryNameCaseSql;
-      for (final category in PlaceCategories.all) {
-        expect(sql, contains("WHEN '${category.key}'"));
-        expect(sql, contains("THEN '${category.name.replaceAll("'", "''")}'"));
-      }
-    });
+    test(
+      'categoryNameCaseSql covers every PlaceCategories.all key and label',
+      () {
+        final sql = WarangDatabase.categoryNameCaseSql;
+        for (final category in PlaceCategories.all) {
+          expect(sql, contains("WHEN '${category.key}'"));
+          expect(
+            sql,
+            contains("THEN '${category.name.replaceAll("'", "''")}'"),
+          );
+        }
+      },
+    );
 
     test('coversDay normalizes UTC timestamps to local calendar days', () {
       final localDay = DateTime(2026, 6, 15, 23, 30);

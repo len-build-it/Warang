@@ -248,7 +248,10 @@ void main() {
         fetchedAt: DateTime.now().subtract(const Duration(minutes: 5)),
       ),
     );
-    final client = HttpOverrides.runWithHttpOverrides(() => HttpClient(), _RealHttpOverrides());
+    final client = HttpOverrides.runWithHttpOverrides(
+      () => HttpClient(),
+      _RealHttpOverrides(),
+    );
     addTearDown(() => client.close(force: true));
     final provider = CachedTileProvider(
       store: store,
@@ -299,7 +302,10 @@ void main() {
         etag: '"etag-v1"',
       ),
     );
-    final client = HttpOverrides.runWithHttpOverrides(() => HttpClient(), _RealHttpOverrides());
+    final client = HttpOverrides.runWithHttpOverrides(
+      () => HttpClient(),
+      _RealHttpOverrides(),
+    );
     addTearDown(() => client.close(force: true));
     final provider = CachedTileProvider(
       store: store,
@@ -332,52 +338,58 @@ void main() {
     await store.close();
   });
 
-  test('request timeout returns placeholder and malformed rows return null', () async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final pendingResponses = <HttpResponse>[];
-    server.listen((req) {
-      pendingResponses.add(req.response);
-    });
-    addTearDown(() async {
-      for (final res in pendingResponses) {
-        await res.close();
-      }
-      await server.close(force: true);
-    });
+  test(
+    'request timeout returns placeholder and malformed rows return null',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final pendingResponses = <HttpResponse>[];
+      server.listen((req) {
+        pendingResponses.add(req.response);
+      });
+      addTearDown(() async {
+        for (final res in pendingResponses) {
+          await res.close();
+        }
+        await server.close(force: true);
+      });
 
-    final dbPath = p.join(directory.path, 'timeout_malformed.db');
-    final store = MapTileStore(databasePath: dbPath);
-    final client = HttpOverrides.runWithHttpOverrides(() => HttpClient(), _RealHttpOverrides());
-    addTearDown(() => client.close(force: true));
-    final provider = CachedTileProvider(
-      store: store,
-      layerId: 'osm',
-      client: client,
-      requestTimeout: const Duration(milliseconds: 150),
-    );
-    final bytes = await provider.loadBytes(
-      z: 5,
-      x: 5,
-      y: 5,
-      url: 'http://${server.address.address}:${server.port}/5/5/5.png',
-    );
-    expect(bytes.length, greaterThan(0));
-    expect(await store.get(z: 5, x: 5, y: 5, layerId: 'osm'), isNull);
-    provider.dispose();
-    await store.close();
+      final dbPath = p.join(directory.path, 'timeout_malformed.db');
+      final store = MapTileStore(databasePath: dbPath);
+      final client = HttpOverrides.runWithHttpOverrides(
+        () => HttpClient(),
+        _RealHttpOverrides(),
+      );
+      addTearDown(() => client.close(force: true));
+      final provider = CachedTileProvider(
+        store: store,
+        layerId: 'osm',
+        client: client,
+        requestTimeout: const Duration(milliseconds: 150),
+      );
+      final bytes = await provider.loadBytes(
+        z: 5,
+        x: 5,
+        y: 5,
+        url: 'http://${server.address.address}:${server.port}/5/5/5.png',
+      );
+      expect(bytes.length, greaterThan(0));
+      expect(await store.get(z: 5, x: 5, y: 5, layerId: 'osm'), isNull);
+      provider.dispose();
+      await store.close();
 
-    // Inject a malformed row directly and confirm get returns null cleanly.
-    final raw = await sqflite.openDatabase(dbPath, singleInstance: false);
-    await raw.rawInsert(
-      'INSERT INTO tiles (z, x, y, layerId, bytes, fetchedAt) '
-      "VALUES (9, 9, 9, 'osm', 'not-a-blob', 'bad-timestamp')",
-    );
-    await raw.close();
+      // Inject a malformed row directly and confirm get returns null cleanly.
+      final raw = await sqflite.openDatabase(dbPath, singleInstance: false);
+      await raw.rawInsert(
+        'INSERT INTO tiles (z, x, y, layerId, bytes, fetchedAt) '
+        "VALUES (9, 9, 9, 'osm', 'not-a-blob', 'bad-timestamp')",
+      );
+      await raw.close();
 
-    final reopened = MapTileStore(databasePath: dbPath);
-    expect(await reopened.get(z: 9, x: 9, y: 9, layerId: 'osm'), isNull);
-    await reopened.close();
-  });
+      final reopened = MapTileStore(databasePath: dbPath);
+      expect(await reopened.get(z: 9, x: 9, y: 9, layerId: 'osm'), isNull);
+      await reopened.close();
+    },
+  );
 
   test('upgrades legacy tile database without lastAccessedAt column', () async {
     final dbPath = p.join(directory.path, 'legacy_upgrade.db');
@@ -423,41 +435,44 @@ void main() {
     await verifyDb.close();
   });
 
-  test('serialized LRU eviction removes least-recently-accessed tile first', () async {
-    final store = MapTileStore(
-      databasePath: p.join(directory.path, 'lru_serialized.db'),
-    );
-    final base = DateTime(2026, 11, 20, 12);
-    // Tile A was fetched earlier, but accessed more recently.
-    await store.put(
-      MapTileRecord(
-        z: 1,
-        x: 0,
-        y: 0,
-        layerId: 'osm',
-        bytes: Uint8List(100),
-        fetchedAt: base,
-        lastAccessedAt: base.add(const Duration(days: 5)),
-      ),
-    );
-    // Tile B was fetched later, but accessed earlier.
-    await store.put(
-      MapTileRecord(
-        z: 1,
-        x: 1,
-        y: 0,
-        layerId: 'osm',
-        bytes: Uint8List(100),
-        fetchedAt: base.add(const Duration(days: 1)),
-        lastAccessedAt: base.add(const Duration(days: 1)),
-      ),
-    );
+  test(
+    'serialized LRU eviction removes least-recently-accessed tile first',
+    () async {
+      final store = MapTileStore(
+        databasePath: p.join(directory.path, 'lru_serialized.db'),
+      );
+      final base = DateTime(2026, 11, 20, 12);
+      // Tile A was fetched earlier, but accessed more recently.
+      await store.put(
+        MapTileRecord(
+          z: 1,
+          x: 0,
+          y: 0,
+          layerId: 'osm',
+          bytes: Uint8List(100),
+          fetchedAt: base,
+          lastAccessedAt: base.add(const Duration(days: 5)),
+        ),
+      );
+      // Tile B was fetched later, but accessed earlier.
+      await store.put(
+        MapTileRecord(
+          z: 1,
+          x: 1,
+          y: 0,
+          layerId: 'osm',
+          bytes: Uint8List(100),
+          fetchedAt: base.add(const Duration(days: 1)),
+          lastAccessedAt: base.add(const Duration(days: 1)),
+        ),
+      );
 
-    await Future.wait([store.evictToLimit(120), store.evictToLimit(120)]);
+      await Future.wait([store.evictToLimit(120), store.evictToLimit(120)]);
 
-    expect(await store.totalBytes(), lessThanOrEqualTo(120));
-    expect(await store.get(z: 1, x: 1, y: 0, layerId: 'osm'), isNull);
-    expect(await store.get(z: 1, x: 0, y: 0, layerId: 'osm'), isNotNull);
-    await store.close();
-  });
+      expect(await store.totalBytes(), lessThanOrEqualTo(120));
+      expect(await store.get(z: 1, x: 1, y: 0, layerId: 'osm'), isNull);
+      expect(await store.get(z: 1, x: 0, y: 0, layerId: 'osm'), isNotNull);
+      await store.close();
+    },
+  );
 }
