@@ -208,7 +208,7 @@ void main() {
     await expectWellIntact(tester, find.byType(TextField), 'Len');
     // Its Start button stays above the keyboard too.
     expect(
-      tester.getRect(find.byType(WarangButton)).bottom,
+      tester.getRect(find.widgetWithText(WarangButton, 'Start')).bottom,
       lessThanOrEqualTo(_screen.height - _keyboard),
     );
   });

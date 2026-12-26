@@ -7,6 +7,8 @@ import '../../app/app_state.dart';
 import '../../app/shell/you_sheet.dart';
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/formatting.dart';
+import '../backup/backup_flow.dart';
 import '../maya/maya_companion.dart';
 import 'about_screen.dart';
 
@@ -78,6 +80,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
               _Group(
+                label: 'Backup',
+                children: [
+                  AnimatedBuilder(
+                    animation: repository,
+                    builder: (context, _) => WarangSettingsRow(
+                      label: 'Last backup',
+                      value: switch (repository.lastBackupAt) {
+                        final date? => formatDate(date),
+                        null => 'Never',
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    child: _BackupActions(
+                      onBackUp: () => _runBackupJob(backUpLibrary),
+                      onRestore: () => _runBackupJob(restoreLibrary),
+                    ),
+                  ),
+                ],
+              ),
+              _Group(
                 label: 'Map',
                 children: [
                   const WarangSettingsRow(
@@ -132,6 +156,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _runBackupJob(
+    Future<void> Function(BuildContext, WidgetRef) job,
+  ) async {
+    await job(context, ref);
+    if (!mounted) return;
+    setState(() {
+      _photoBytes = ref.read(photoStoreProvider).storageBytes();
+    });
   }
 
   Future<void> _clearMapCache() async {
@@ -202,6 +236,46 @@ class _Group extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _BackupActions extends StatelessWidget {
+  const _BackupActions({required this.onBackUp, required this.onRestore});
+  final VoidCallback onBackUp;
+  final VoidCallback onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final backUp = WarangButton.quiet(label: 'Back up', onPressed: onBackUp);
+    final restore = WarangButton.quiet(label: 'Restore', onPressed: onRestore);
+    // Side by side, large text would cut the labels short.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (stacked) ...[
+          backUp,
+          const SizedBox(height: 12),
+          restore,
+        ] else
+          Row(
+            children: [
+              Expanded(child: backUp),
+              const SizedBox(width: 12),
+              Expanded(child: restore),
+            ],
+          ),
+        const SizedBox(height: 12),
+        Text(
+          'A backup is one file with all your photos and their places. Save it '
+          'outside this phone, for example in Google Drive, and keep it '
+          'private.',
+          style: WarangType.meta.copyWith(
+            color: WarangNeutrals.of(context).inkSoft,
+          ),
+        ),
+      ],
     );
   }
 }
