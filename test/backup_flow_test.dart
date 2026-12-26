@@ -239,6 +239,32 @@ void main() {
     await pumpUntil(tester, find.text('26 Dec 2026'));
   });
 
+  testWidgets('a restore offers to back up this phone first', (tester) async {
+    phone = _Phone('Ana');
+    await tester.runAsync(() async {
+      await phone.start(moments: 1);
+      await saveOldBackup();
+    });
+    await openSettings(tester);
+
+    await tapRow(tester, 'Restore');
+    await pumpUntil(tester, find.text('Back up first'));
+    // Replacing everything never wears the amber of Save.
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Replace'))
+          .style
+          ?.backgroundColor
+          ?.resolve({}),
+      isNot(WarangColors.accent),
+    );
+    await tester.tap(find.text('Back up first'));
+    await pumpUntil(tester, find.text('Backup saved.'));
+
+    expect(phone.repository.profile.name, 'Ana');
+    expect(phone.repository.moments, hasLength(1));
+  });
+
   testWidgets('a wrong file is refused in plain words', (tester) async {
     phone = _Phone('Ana');
     await tester.runAsync(() => phone.start(moments: 1));
