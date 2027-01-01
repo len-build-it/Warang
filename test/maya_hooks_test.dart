@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart' as sqflite;
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
 import 'package:warang/app/theme/components.dart';
@@ -35,11 +33,6 @@ void main() {
   late WarangDatabase database;
   late WarangRepository repository;
   var now = DateTime(2026, 11, 30, 14);
-
-  setUpAll(() {
-    sqfliteFfiInit();
-    sqflite.databaseFactory = databaseFactoryFfi;
-  });
 
   setUp(() async {
     now = DateTime(2026, 11, 30, 14);
