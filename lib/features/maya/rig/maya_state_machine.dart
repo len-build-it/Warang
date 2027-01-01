@@ -783,7 +783,6 @@ class MayaStateMachine extends ChangeNotifier {
     var cameraAngle = 0.0;
     var binocularsOffset = Offset.zero;
     var binocularsAngle = 0.0;
-    var binocularsOpacity = 1.0;
     var cheeksOpacity = 0.78;
     var cheeksScale = 1.0;
     _flashOpacity = 0.0;
@@ -1044,11 +1043,9 @@ class MayaStateMachine extends ChangeNotifier {
             targetHeadOffset += Offset(4.0 * sweep, -1.5 * sweep.abs());
             binocularsOffset = Offset(5.5 * sweep, -2.0 * sweep.abs());
             binocularsAngle = 0.05 * sweep;
-            targetLeftWing -= 0.16 + 0.08 * sweep;
           } else if (lower > 0.01) {
-            binocularsOffset = Offset(0, 30.0 * lower);
-            binocularsOpacity = (1.0 - lower * 0.85).clamp(0.0, 1.0);
-            targetLeftWing += 0.12 * lower;
+            // Down from the eyes; past halfway the wing holds them instead.
+            binocularsOffset = Offset(-10.0 * lower, 24.0 * lower);
           }
         default:
           break;
@@ -1114,8 +1111,19 @@ class MayaStateMachine extends ChangeNotifier {
 
     final transforms = <MayaPartId, MayaPartTransform>{};
 
+    final looksThrough =
+        pose == MayaPose.binoculars && _binocularsLowerSpring.value < 0.5;
+    if (pose == MayaPose.binoculars && !looksThrough) {
+      // Lowered: the same wing holds the binoculars, as it does the camera.
+      nextParts
+        ..remove(MayaPartId.wingRaised)
+        ..remove(MayaPartId.propBinoculars)
+        ..add(MayaPartId.leftWing)
+        ..add(MayaPartId.propBinocularsHeld);
+    }
+
     // Eye & beak selection.
-    if (pose == MayaPose.binoculars && _binocularsLowerSpring.value < 0.5) {
+    if (looksThrough) {
       nextParts.add(MayaPartId.beakClosed);
     } else if (pose == MayaPose.dizzy) {
       nextParts.add(MayaPartId.eyesSwirl);
@@ -1214,16 +1222,10 @@ class MayaStateMachine extends ChangeNotifier {
         MayaPartTransform(angle: cameraAngle, offset: cameraOffset),
       );
     }
-    if (binocularsOffset != Offset.zero ||
-        binocularsAngle != 0 ||
-        binocularsOpacity < 1.0) {
+    if (binocularsOffset != Offset.zero || binocularsAngle != 0) {
       put(
         MayaPartId.propBinoculars,
-        MayaPartTransform(
-          angle: binocularsAngle,
-          offset: binocularsOffset,
-          opacity: binocularsOpacity,
-        ),
+        MayaPartTransform(angle: binocularsAngle, offset: binocularsOffset),
       );
     }
     if (cheeksOpacity < 1.0 || cheeksScale != 1.0) {

@@ -23,6 +23,11 @@ OUT = 6.0
 EYE_L = (140.7, 72.6)
 EYE_R = (213.9, 84.3)
 
+# Three feather tips that grip the left lens from below, open at the wrist.
+HAND = [('M', 98, 80), ('Q', 110, 72, 122, 76), ('Q', 132, 80, 127, 87),
+        ('Q', 138, 88, 133, 97), ('Q', 140, 102, 130, 107),
+        ('Q', 118, 116, 100, 113)]
+
 
 def shape(cmds, fill=None, stroke=None, width=0.0):
     return {'fill': fill, 'stroke': stroke, 'width': width, 'cmds': cmds}
@@ -77,7 +82,14 @@ def drawn_parts(eyes_black_center):
         shape([('M', 31, 56), ('L', 62, 56)], stroke=BROWN, width=3.2),
         shape([('M', 31, 66), ('L', 56, 66)], stroke=BROWN, width=3.2),
     ])
-    # Binoculars over the eyes.
+    # The left wing folded up to the binoculars. It hangs behind the body and
+    # the head; its hand is drawn with the binoculars, in front of the face.
+    p['wingRaised'] = ((104, 150), [
+        shape([('M', 88, 184), ('Q', 50, 152, 62, 112), ('Q', 70, 86, 100, 80),
+               ('L', 126, 112), ('L', 134, 160), ('Z',)],
+              fill=CARAMEL, stroke=INK, width=OUT),
+    ])
+    # Binoculars over the eyes, and the hand that holds them.
     p['propBinoculars'] = ((177, 78), [
         shape([('M', *(EYE_L[0] + 8, EYE_L[1] - 7)), ('L', *(EYE_R[0] - 8, EYE_R[1] - 7)),
                ('L', *(EYE_R[0] - 8, EYE_R[1] + 6)), ('L', *(EYE_L[0] + 8, EYE_L[1] + 6)),
@@ -88,6 +100,19 @@ def drawn_parts(eyes_black_center):
         shape(oval(*EYE_R, 8.5, 8.5), fill=MIDGREY, stroke=INK, width=OUT * 0.5),
         shape(oval(EYE_L[0] - 3, EYE_L[1] - 3, 2.6, 2.6), fill=WHITE),
         shape(oval(EYE_R[0] - 3, EYE_R[1] - 3, 2.6, 2.6), fill=WHITE),
+        shape(HAND + [('L', 80, 120), ('L', 76, 98), ('Z',)], fill=CARAMEL),
+        shape(HAND, stroke=INK, width=OUT),
+    ])
+    # The same binoculars, lowered into the raised hand.
+    p['propBinocularsHeld'] = ((56, 70), [
+        shape([('M', 48, 50), ('L', 74, 56), ('L', 72, 72), ('L', 46, 66), ('Z',)],
+              fill=GREY, stroke=INK, width=OUT),
+        shape(oval(40, 58, 17, 17), fill=GREY, stroke=INK, width=OUT),
+        shape(oval(82, 68, 17, 17), fill=GREY, stroke=INK, width=OUT),
+        shape(oval(40, 58, 9, 9), fill=MIDGREY, stroke=INK, width=OUT * 0.5),
+        shape(oval(82, 68, 9, 9), fill=MIDGREY, stroke=INK, width=OUT * 0.5),
+        shape(oval(37, 55, 2.6, 2.6), fill=WHITE),
+        shape(oval(79, 65, 2.6, 2.6), fill=WHITE),
     ])
     # Nightcap drooping to the right with a pom, sitting on the head dome.
     p['propNightcap'] = ((190, 30), [

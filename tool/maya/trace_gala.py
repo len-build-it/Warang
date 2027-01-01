@@ -404,10 +404,11 @@ def dart_cmd(c):
     return 'MayaPathCmd.close()'
 
 
-ORDER = ['tail', 'camera', 'leftWing', 'body', 'belly', 'bellyW', 'rightWing',
+ORDER = ['tail', 'camera', 'leftWing', 'wingRaised', 'body', 'belly', 'bellyW', 'rightWing',
          'leftFoot', 'rightFoot', 'head', 'cheeks', 'eyesHappy', 'eyesOpen',
          'eyesClosed', 'eyesSwirl', 'beakOpen', 'beakClosed', 'propBag',
-         'propPostcard', 'propBinoculars', 'propNightcap', 'propPartyHat']
+         'propPostcard', 'propBinoculars',
+         'propBinocularsHeld', 'propNightcap', 'propPartyHat']
 
 
 def write(parts, eyes_black):

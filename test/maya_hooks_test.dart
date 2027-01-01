@@ -149,7 +149,16 @@ void main() {
     expect(state.stateMachine.isSearching, isFalse);
     expect(state.stateMachine.binocularsLowered, isTrue);
     expect(state.stateMachine.binocularsLowerProgress, greaterThan(0.7));
-    expect(state.stateMachine.parts, contains(MayaPartId.eyesOpen));
+    expect(
+      state.stateMachine.parts,
+      allOf(
+        contains(MayaPartId.eyesOpen),
+        contains(MayaPartId.propBinocularsHeld),
+        contains(MayaPartId.leftWing),
+        isNot(contains(MayaPartId.propBinoculars)),
+        isNot(contains(MayaPartId.wingRaised)),
+      ),
+    );
   });
 
   testWidgets('Trips shelf leans on scroll and nods at a new trip card (I2)', (
