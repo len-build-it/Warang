@@ -186,7 +186,10 @@ void main() {
           ),
         );
 
-        final result = await store.sweepOrphans(database);
+        // The sweep runs at launch, over what earlier runs left behind.
+        final result = await PhotoStore(
+          documentsDirectory: documents,
+        ).sweepOrphans(database);
 
         expect(result.deletedFiles, 2);
         expect(result.softDeletedRows, 1);
