@@ -189,7 +189,7 @@ States:
 | REQ-026 | Nothing counts down, shows a next goal, or shows an empty stamp. | Code review and a test that the You sheet and stamp page contain no stamp for an unearned category and no text matching "more to", "next", "left", "until", or "/". |
 | REQ-027 | The You sheet shows earned stamps and the stamp page shows title, visits, places, first visit, and the place list. | Widget tests on a fixture with two earned categories. |
 | REQ-028 | Stamp names come from one bundled data file. | `assets/data/stamps.json` holds every title; a test checks every stamp category has four titles. |
-| REQ-029 | OpenStreetMap place data is credited. | The map credit and the About screen say "Places and map © OpenStreetMap contributors"; About adds "Place data is available under the ODbL" and names `tool/place_book`. |
+| REQ-029 | OpenStreetMap place data is credited. | The map credit opens by itself as "© OpenStreetMap contributors"; its button adds "Open Database License, openstreetmap.org/copyright". About says "Places and map © OpenStreetMap contributors" with the same address. The Licences page holds the ODbL notice and names `tool/place_book`. |
 | REQ-030 | No new network call is added. | `grep -rn "HttpClient\|http\.\|Uri.https\|Uri.parse" lib` lists only the existing tile fetch; reviewed in evidence. |
 | REQ-031 | All new screens work at 200% text and with reduced motion. | The FEAT-003 200% text render and `reduced_motion_test.dart` include the search sheet, place picker, capture chip, filter row, You sheet stamps, and stamp page with no overflow and no animation under reduced motion. |
 | REQ-032 | All new interactive elements have labels and 48 dp targets. | `icon_semantics_test.dart` and a tap-target check cover the new elements. |
@@ -280,7 +280,7 @@ No new table is needed.
 | `heritage` | Heritage and museums | yes | `tourism=museum`, `historic=*`, `tourism=attraction`, `tourism=gallery` |
 | `market` | Markets and malls | yes | `amenity=marketplace`, `shop=mall`, `shop=department_store` |
 | `stay` | Stays | yes | `tourism=hotel`, `tourism=resort`, `tourism=guest_house`, `tourism=hostel` |
-| `transit` | On the way | no | `aeroway=aerodrome`, `amenity=ferry_terminal`, `amenity=bus_station` |
+| `transit` | Transport | no | `aeroway=aerodrome`, `amenity=ferry_terminal`, `amenity=bus_station` |
 | `town` | Towns and cities | no | `place=city`, `place=town`, `place=village`, `place=suburb` |
 
 The exact tag mapping, with precedence when a feature has several tags, lives in `tool/place_book/categories.json`.

@@ -459,7 +459,7 @@ Both themes are required for every screen.
 
 - A dock tab. Title "Search" in `displayL`, then a pill-shaped C5 field that is focused on open.
 - Results are rows with a 56 polaroid thumbnail, caption in `titleS`, and place and date in `meta`, appearing in a 30 ms stagger.
-- No results: the maya with binoculars and "Nothing here yet, try another word" in `hand`.
+- No results: the maya lowers the binoculars, with "Nothing here yet, try another word" in `hand`.
 
 ### S10. News
 
@@ -500,7 +500,8 @@ The artwork itself needs an illustrator or Len (see D-2).
 | Milestone toast | 48 | Cheer |
 | Settings footer, About | 40 and 120 | Sitting |
 
-The maya never appears on the map, over a photo, or on the capture screen.
+The maya never appears on the map, over a photo, or on the live capture screen.
+One exception (UI review 2, 2027-01-01): the camera message cards show a still maya, because there is no photo and no viewfinder behind them.
 
 ### M3. Touch
 
