@@ -107,6 +107,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
   late CachedTileProvider _cachedTileProvider;
   final _mapController = MapController();
   AnimationController? _moveAnim;
+  VoidCallback? _moveTick;
   Position? _position;
   DateTime? _staleSince;
   double _currentZoom = 5.8;
@@ -515,6 +516,9 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
       vsync: this,
       duration: WarangMotion.sheet.duration,
     );
+    // A stopped move never completes, so its listener is removed here.
+    final previous = _moveTick;
+    if (previous != null) controller.removeListener(previous);
     controller.reset();
     void tick() {
       if (!mounted) return;
@@ -528,9 +532,8 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
       );
     }
 
-    controller
-      ..removeListener(tick)
-      ..addListener(tick);
+    _moveTick = tick;
+    controller.addListener(tick);
     unawaited(
       controller.forward().whenComplete(() => controller.removeListener(tick)),
     );

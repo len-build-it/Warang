@@ -56,7 +56,7 @@ class _MomentPhotoState extends State<MomentPhoto> {
   @override
   void didUpdateWidget(covariant MomentPhoto oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final oldPath = widget.thumbnail
+    final oldPath = oldWidget.thumbnail
         ? oldWidget.moment?.thumbRelPath ?? oldWidget.moment?.relPath
         : oldWidget.moment?.relPath ?? oldWidget.moment?.thumbRelPath;
     if (oldPath != _path || oldWidget.photoStore != widget.photoStore) {

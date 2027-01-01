@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -100,6 +102,9 @@ final locationReaderProvider = Provider<LocationReader>((ref) {
         longitude: position.longitude,
         accuracyM: position.accuracy.isFinite ? position.accuracy : null,
       );
+    } on TimeoutException {
+      // Directions tells a slow fix apart from no location (FEAT-005).
+      rethrow;
     } on Exception catch (_) {
       // Location is optional; a capture never waits for it or fails without it.
       return null;
