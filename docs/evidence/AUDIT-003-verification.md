@@ -34,3 +34,25 @@ The full suite and the build ran once, on the final tree, not after each phase c
 
 - The CI workflow has never run.
 - The map, capture, and location fixes are not checked on a phone.
+
+## Follow-up after external review (2027-01-01T22:45:00+08:00)
+
+The review pointed out that skipping every file written this run would stop a restore from removing replaced photos.
+F-01 now uses `PhotoStore.exclusive`, the same method as `build/phone-check-4`: a capture or avatar change and the sweep take turns.
+The new race tests replace the earlier ones.
+
+The first version of that lock hung widget tests on a trial merge, because its starting future belonged to the fake clock.
+The chain now starts empty.
+
+| Check | Result |
+| --- | --- |
+| Branch: `flutter analyze --no-pub` | No issues found |
+| Branch: `flutter test --no-pub` | 475 passed, exit 0 |
+| Trial merge with `build/phone-check-4`: analyze | No issues found |
+| Trial merge with `build/phone-check-4`: full suite | 537 passed, 1 skipped, exit 0 |
+
+The trial merge was made in a throwaway worktree and was not committed.
+Its conflicts were resolved this way:
+
+- `photo_store.dart`: keep `restoreFolder`, and take this branch's comment on `exclusive`.
+- `pubspec.yaml`: keep `assets/badges/` and `assets/postcards/`, and leave `assets/maya/body.png` out.

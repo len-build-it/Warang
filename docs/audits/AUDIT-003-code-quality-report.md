@@ -3,6 +3,10 @@
 Created: 2027-01-01T20:30:00+08:00.
 Revised: 2027-01-01T20:45:00+08:00, after an external review whose corrections were re-checked against the source.
 
+Audited checkout: `Warang-master`, branch `master`, commit `f7f9cb016e2ef515c2e84dcb36b62b9abaf9c4af`.
+Changes made: none to product code, tests, tools, config, or existing documents.
+This file is the only file added, and it is not committed.
+
 ## Corrections found during implementation
 
 Read these before the sections below, which are left as approved.
@@ -10,14 +14,12 @@ Read these before the sections below, which are left as approved.
 - F-01 was reproduced by `test/photo_sweep_race_test.dart`, for both a capture and an avatar, so it is no longer only inferred.
 - This audit covered `master` only and did not look at the unmerged branches on `origin`.
   `origin/fix/ui-review-2` and `origin/build/phone-check-4` already add `PhotoStore.exclusive` around the sweep for restore, which does not cover captures or avatar changes.
+  The F-01 fix extends that lock to both.
 - Do not delete `assets/Logo.png` or `design/warang-canvas.html`.
   You approved keeping both as brand and design sources (AUDIT-001 remediation D-2), which section 4 and AUDIT-002 missed.
 - Do not delete the `site/mockup-r2/design/` pages.
   Their README says they are canvas sources kept for reference, so "broken" was wrong.
 - The net figure in section 4 drops from about 1,900 removable lines to well under half of that.
-Audited checkout: `Warang-master`, branch `master`, commit `f7f9cb016e2ef515c2e84dcb36b62b9abaf9c4af`.
-Changes made: none to product code, tests, tools, config, or existing documents.
-This file is the only file added, and it is not committed.
 
 ## 1. How far to trust this report
 
@@ -144,7 +146,6 @@ AUDIT-001 already discussed the size-only check.
 | F-17 | Low | `math.Random()` bypasses the injectable `randomFactory`. | `lib/features/maya/maya_companion.dart:498` [read] |
 | F-18 | Low | Day counting skips `.toLocal()`, unlike the two other day rules. | `lib/core/memory_stats.dart`, `lib/core/stamps.dart`, `lib/core/trip_rules.dart` [read] |
 | F-19 | Low | Settings reads repository trips and moments outside a listener. | `lib/features/settings/settings_screen.dart`, `_SettingsScreenState.build` [read] |
-
 | F-20 | Low | On a successful fallback capture, a resume that arrives before the picker returns would restart the camera, and nothing stops it on the review screen or in `dispose`. The picker is only offered from the permission card, so the restart may fail anyway. | `lib/features/capture/capture_screen.dart:113-123`, `:167-181`, `:406-411` [read, inferred] |
 
 ### 3.3 Maintainability
