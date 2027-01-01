@@ -32,7 +32,7 @@ The full suite and the build ran once, on the final tree, not after each phase c
 
 ## Limits
 
-- The CI workflow has never run.
+- The first CI run passed on `e64569a` (run 53153825009, 4m16s, Windows).
 - The map, capture, and location fixes are not checked on a phone.
 
 ## Follow-up after external review (2027-01-01T22:45:00+08:00)

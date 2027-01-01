@@ -43,5 +43,5 @@ Updated: 2026-12-26T15:50:00+08:00
 | Evidence | FEAT-005 | [docs/evidence/FEAT-005-verification.md](evidence/FEAT-005-verification.md) | - | Phases 0-4 recorded | - |
 | Audit report | AUDIT-003 | [docs/audits/AUDIT-003-code-quality-report.md](audits/AUDIT-003-code-quality-report.md) | Revision 2 (audits `f7f9cb0`) | Approved for implementation | - |
 | Plan | AUDIT-003 | [docs/plans/AUDIT-003-implementation.md](plans/AUDIT-003-implementation.md) | 1 | Complete on `fix/audit-003`, not merged | - |
-| Evidence | AUDIT-003 | [docs/evidence/AUDIT-003-verification.md](evidence/AUDIT-003-verification.md) | - | Host checks recorded; CI and phone pending | - |
+| Evidence | AUDIT-003 | [docs/evidence/AUDIT-003-verification.md](evidence/AUDIT-003-verification.md) | - | Host and CI checks recorded; phone pending | - |
 | Handoff | - | [HANDOFF.md](../HANDOFF.md) | - | Current | - |

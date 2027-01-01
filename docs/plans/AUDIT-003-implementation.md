@@ -12,7 +12,7 @@ Pushing the branch was approved on 2027-01-01, after implementation.
 - [x] Phase 0: commit the report and this plan.
 - [x] Phase 1: reproduce F-01 with a failing test, then fix it.
 - [x] Phase 2: fix F-02 to F-05 and guard F-07, each with a test.
-- [x] Phase 3: CI running analyze and test (F-06). It is unproven until the branch is pushed.
+- [x] Phase 3: CI running analyze and test (F-06). Its first run passed on `e64569a`.
 - [x] Phase 4: the deletions that are safe today.
 - [x] Phase 5: evidence and handoff.
 
