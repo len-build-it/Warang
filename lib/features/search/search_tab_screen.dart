@@ -318,11 +318,7 @@ class _ResultRow extends StatelessWidget {
                 width: 56,
                 child: WarangPolaroid(
                   frame: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-                  photo: MomentPhoto(
-                    moment: moment,
-                    photoStore: photoStore,
-                    glyphSize: 18,
-                  ),
+                  photo: MomentPhoto(moment: moment, photoStore: photoStore),
                 ),
               ),
               const SizedBox(width: 16),

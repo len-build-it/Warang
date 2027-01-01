@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'clay.dart';
 import 'clay_components.dart';
+import 'drawings.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'tokens.dart';
@@ -12,6 +13,7 @@ import 'warang_icons.dart';
 
 export 'clay.dart';
 export 'clay_components.dart';
+export 'drawings.dart';
 export 'keepsakes.dart';
 export 'motion.dart';
 export 'palette.dart';
@@ -150,7 +152,7 @@ class WarangTopScrim extends StatelessWidget {
 }
 
 /// C2 capture button: a 76 amber clay disc inside a 4 px `surface` ring,
-/// with the aperture ring pressed into it.
+/// with Gala's silver camera on it.
 ///
 /// Pressing plays `press` and a light haptic; the camera opens on release
 /// with no added delay while the button springs back underneath.
@@ -177,52 +179,11 @@ class WarangCaptureButton extends StatelessWidget {
         circle: true,
         child: const SizedBox.square(
           dimension: diameter,
-          child: Center(
-            child: CustomPaint(
-              size: Size.square(30),
-              painter: _AperturePainter(),
-            ),
-          ),
+          child: Center(child: GalaCamera()),
         ),
       ),
     ),
   );
-}
-
-/// The aperture: a 2.5 px `ink` ring with an inset shade inside it.
-class _AperturePainter extends CustomPainter {
-  const _AperturePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 1.25;
-    final inner = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            WarangKeepsake.amber.clayShade,
-            WarangKeepsake.amber.fill.withValues(alpha: 0),
-          ],
-        ).createShader(inner),
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..color = WarangColors.lightInk,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _AperturePainter oldDelegate) => false;
 }
 
 class WarangPositionMarker extends StatefulWidget {
@@ -340,11 +301,16 @@ class WarangPhotoPin extends StatelessWidget {
   const WarangPhotoPin({
     super.key,
     this.file,
+    this.loading = false,
     this.selected = false,
     this.ringColor,
     this.alignment = Alignment.center,
   });
   final File? file;
+
+  /// Whether the photo is still being looked up, so the sketch of a missing
+  /// photo does not flash first.
+  final bool loading;
   final bool selected;
 
   /// The trip's fill; null is Everyday, drawn in `surface`.
@@ -369,12 +335,8 @@ class WarangPhotoPin extends StatelessWidget {
         ringColor == null && Theme.of(context).brightness == Brightness.dark
         ? Border.all(color: neutrals.boundary)
         : null;
-    final placeholder = ColoredBox(
-      color: Theme.of(context).extension<MapPalette>()!.landAlt,
-      child: Center(
-        child: WarangIcon(WarangGlyphs.photo, size: selected ? 28 : 24),
-      ),
-    );
+    const waiting = ColoredBox(color: AlbumSpot.page);
+    const missing = AlbumSpot(corners: false);
     final file = this.file;
     return SizedBox(
       width: outer,
@@ -424,7 +386,7 @@ class WarangPhotoPin extends StatelessWidget {
                 // The photo itself is drawn flat, with nothing over it.
                 child: ClipOval(
                   child: file == null
-                      ? placeholder
+                      ? (loading ? waiting : missing)
                       : Image.file(
                           file,
                           fit: BoxFit.cover,
@@ -433,8 +395,8 @@ class WarangPhotoPin extends StatelessWidget {
                               (photo * MediaQuery.devicePixelRatioOf(context))
                                   .round(),
                           frameBuilder: (_, child, frame, sync) =>
-                              sync || frame != null ? child : placeholder,
-                          errorBuilder: (_, _, _) => placeholder,
+                              sync || frame != null ? child : waiting,
+                          errorBuilder: (_, _, _) => missing,
                         ),
                 ),
               ),

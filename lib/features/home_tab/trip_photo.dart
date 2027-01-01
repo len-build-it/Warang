@@ -4,13 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme/components.dart';
-import '../../app/theme/tokens.dart';
 import '../../core/models.dart';
 import '../../core/snap_crop.dart';
 import '../../data/files/photo_store.dart';
 
-/// A moment's photo, flat, filling its box; the polaroid glyph on the map's
-/// land colour while it loads or when there is none. Nothing is drawn over
+/// A moment's photo, flat, filling its box; a plain album page while it
+/// loads, and an empty album spot when there is none. Nothing is drawn over
 /// the photo.
 class MomentPhoto extends StatefulWidget {
   const MomentPhoto({
@@ -18,7 +17,7 @@ class MomentPhoto extends StatefulWidget {
     required this.moment,
     required this.photoStore,
     this.thumbnail = true,
-    this.glyphSize = 28,
+    this.tone,
   });
 
   final Moment? moment;
@@ -26,7 +25,9 @@ class MomentPhoto extends StatefulWidget {
 
   /// Uses the small copy, which is enough below about 320 px.
   final bool thumbnail;
-  final double glyphSize;
+
+  /// The trip's colour, for the corners of an empty spot.
+  final KeepsakeTone? tone;
 
   @override
   State<MomentPhoto> createState() => _MomentPhotoState();
@@ -66,12 +67,8 @@ class _MomentPhotoState extends State<MomentPhoto> {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(
-      color: Theme.of(context).extension<MapPalette>()!.landAlt,
-      child: Center(
-        child: WarangIcon(WarangGlyphs.photo, size: widget.glyphSize),
-      ),
-    );
+    const waiting = ColoredBox(color: AlbumSpot.page);
+    final missing = AlbumSpot(tone: widget.tone);
     final moment = widget.moment;
     final alignment = moment == null
         ? Alignment.center
@@ -84,7 +81,11 @@ class _MomentPhotoState extends State<MomentPhoto> {
       future: _file,
       builder: (context, snapshot) {
         final file = snapshot.data;
-        if (file == null) return placeholder;
+        if (file == null) {
+          return snapshot.connectionState == ConnectionState.done
+              ? missing
+              : waiting;
+        }
         return Image.file(
           file,
           fit: BoxFit.cover,
@@ -92,8 +93,8 @@ class _MomentPhotoState extends State<MomentPhoto> {
           width: double.infinity,
           height: double.infinity,
           frameBuilder: (context, child, frame, sync) =>
-              sync || frame != null ? child : placeholder,
-          errorBuilder: (_, _, _) => placeholder,
+              sync || frame != null ? child : waiting,
+          errorBuilder: (_, _, _) => missing,
         );
       },
     );

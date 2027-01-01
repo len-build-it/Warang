@@ -726,14 +726,7 @@ class _LensCapShimmer extends StatelessWidget {
             ),
             child: const SizedBox.square(
               dimension: 96,
-              child: Center(
-                child: WarangIcon(
-                  WarangGlyphs.capture,
-                  size: 32,
-                  color: WarangColors.darkSoft,
-                  fillColor: WarangColors.darkSurfaceRaised,
-                ),
-              ),
+              child: Center(child: GalaCamera(size: 60)),
             ),
           ),
         ),

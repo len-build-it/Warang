@@ -507,9 +507,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                   width: double.infinity,
                   height: double.infinity,
                   cacheWidth: photoCacheWidth > 0 ? photoCacheWidth : null,
-                  errorBuilder: (context, _, _) => const Center(
-                    child: WarangIcon(WarangGlyphs.photo, size: 36),
-                  ),
+                  errorBuilder: (_, _, _) => const AlbumSpot(),
                 ),
         );
         return GestureDetector(

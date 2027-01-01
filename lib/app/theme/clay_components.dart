@@ -909,3 +909,80 @@ class CategoryDisc extends StatelessWidget {
     );
   }
 }
+
+/// A chosen place on the map: a round pin in its category's colour, whose
+/// tip is the point.
+class WarangPlacePin extends StatelessWidget {
+  const WarangPlacePin({super.key, required this.category});
+
+  final PlaceCategory category;
+
+  static const width = 48.0;
+  static const height = 59.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tone = category.tone;
+    final fill = tone?.fill ?? WarangNeutrals.of(context).ink;
+    final ink = tone != null || dark
+        ? WarangColors.lightInk
+        : WarangColors.lightSurface;
+    return CustomPaint(
+      painter: _PlacePinPainter(
+        fill: fill,
+        rim: dark ? WarangColors.darkSurface : WarangColors.lightSurface,
+      ),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: height - width),
+          child: Center(
+            child: WarangIcon(
+              category.glyph,
+              size: 26,
+              color: ink,
+              fillColor: ink.withValues(alpha: .22),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlacePinPainter extends CustomPainter {
+  const _PlacePinPainter({required this.fill, required this.rim});
+
+  final Color fill;
+  final Color rim;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = Path.combine(
+      PathOperation.union,
+      Path()..addOval(const Rect.fromLTWH(3, 3, 42, 42)),
+      Path()
+        ..moveTo(13, 40)
+        ..lineTo(24, 56)
+        ..lineTo(35, 40)
+        ..close(),
+    );
+    canvas
+      ..drawShadow(shape, Colors.black, 4, false)
+      ..drawPath(
+        shape,
+        Paint()
+          ..color = rim
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(shape, Paint()..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlacePinPainter old) =>
+      old.fill != fill || old.rim != rim;
+}

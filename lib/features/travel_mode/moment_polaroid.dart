@@ -17,6 +17,7 @@ class MomentPolaroid extends StatefulWidget {
     required this.photoStore,
     required this.onPlaceOnMap,
     this.town,
+    this.tone,
   });
 
   final Moment moment;
@@ -25,6 +26,9 @@ class MomentPolaroid extends StatefulWidget {
 
   /// The town on the postmark, when it is known.
   final String? town;
+
+  /// The trip's colour, for the corners of a missing photo.
+  final KeepsakeTone? tone;
 
   @override
   State<MomentPolaroid> createState() => _MomentPolaroidState();
@@ -59,10 +63,8 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
   Widget build(BuildContext context) {
     final moment = widget.moment;
     final hasCoordinates = moment.latitude != null && moment.longitude != null;
-    final placeholder = ColoredBox(
-      color: Theme.of(context).extension<MapPalette>()!.landAlt,
-      child: const Center(child: WarangIcon(WarangGlyphs.photo, size: 36)),
-    );
+    const waiting = ColoredBox(color: AlbumSpot.page);
+    final missing = AlbumSpot(tone: widget.tone);
     // A moment without a place has an action on its paper, not a postmark.
     final postmark = !hasCoordinates && widget.onPlaceOnMap != null
         ? _AddLocation(onPressed: widget.onPlaceOnMap!)
@@ -85,7 +87,11 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
         future: _file,
         builder: (context, snapshot) {
           final file = snapshot.data;
-          if (file == null) return placeholder;
+          if (file == null) {
+            return snapshot.connectionState == ConnectionState.done
+                ? missing
+                : waiting;
+          }
           final cacheWidth =
               (MediaQuery.sizeOf(context).width *
                       MediaQuery.devicePixelRatioOf(context))
@@ -96,8 +102,8 @@ class _MomentPolaroidState extends State<MomentPolaroid> {
             alignment: alignment,
             cacheWidth: cacheWidth > 0 ? cacheWidth : null,
             frameBuilder: (context, child, frame, sync) =>
-                sync || frame != null ? child : placeholder,
-            errorBuilder: (_, _, _) => placeholder,
+                sync || frame != null ? child : waiting,
+            errorBuilder: (_, _, _) => missing,
           );
         },
       ),
