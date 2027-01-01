@@ -211,6 +211,9 @@ void main() {
       tester.getRect(find.byType(DirectionsCard)).bottom,
       lessThanOrEqualTo(buttons.top),
     );
+    // Let the tile reads that the last camera move started come to an end.
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
   });
 
   testWidgets(
@@ -259,7 +262,7 @@ void main() {
     ('bottom', LatLng(11.7386, 122.3646)),
   ]) {
     testWidgets(
-      'place label stays on screen with a route ending at the $edge edge',
+      'place pin and label stay on screen with a route ending at the $edge edge',
       (tester) async {
         phone(tester);
         await tester.pumpWidget(
@@ -292,7 +295,13 @@ void main() {
           expect(close.bottom, lessThanOrEqualTo(card.top));
         }
 
-        expectLabelInView();
+        // With the card open, the place is a pin; the card has the name.
+        expect(find.byTooltip('Close place marker'), findsNothing);
+        final pin = tester.getRect(find.byType(WarangPlacePin));
+        expect(pin.left, greaterThanOrEqualTo(0));
+        expect(pin.right, lessThanOrEqualTo(390));
+        expect(pin.top, greaterThanOrEqualTo(pill.bottom));
+        expect(pin.bottom, lessThanOrEqualTo(card.top));
 
         // Closing the card keeps the camera, so the label must still fit and
         // its close button must still work.

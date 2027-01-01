@@ -21,7 +21,20 @@ String formatRouteDuration(double seconds) {
   return 'about $hours h $minutes min';
 }
 
-/// Clay summary card for FEAT-005 directions.
+/// The travel time as a big value and the word below it: "31" and "min", or
+/// "1 h" and "20 min".
+(String, String) routeTimeParts(double seconds) {
+  final minutes = (seconds / 60).round().clamp(1, 100000);
+  if (minutes < 60) return ('$minutes', 'min');
+  final rest = minutes % 60;
+  return ('${minutes ~/ 60} h', rest == 0 ? '' : '$rest min');
+}
+
+/// Summary card for FEAT-005 directions: a ticket to the place, with the
+/// time and the distance on its stub.
+///
+/// The ticket is paper, which stays light in the dark theme, so everything
+/// on it uses the light theme.
 class DirectionsCard extends StatelessWidget {
   const DirectionsCard({
     super.key,
@@ -38,267 +51,286 @@ class DirectionsCard extends StatelessWidget {
   final VoidCallback onOpenLocationSettings;
   final VoidCallback onClose;
 
-  static const sourceAttribution = 'Route online from OpenStreetMap (OSRM)';
+  static const sourceAttribution = 'Route © OpenStreetMap (OSRM)';
+
+  static final _paperTheme = buildWarangTheme(Brightness.light);
+
+  static const _stubWidth = 104.0;
 
   @override
   Widget build(BuildContext context) {
-    final neutrals = WarangNeutrals.of(context);
-    final placeName = state.place?.name ?? 'Directions';
-
-    return ClaySurface(
-      depth: ClayDepth.clay2,
-      borderRadius: BorderRadius.circular(WarangRadius.card),
-      outline: BorderSide(color: neutrals.boundary),
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  placeName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: WarangType.titleS.copyWith(color: neutrals.ink),
+    // Beside a stub, large words would break in the middle. The ticket then
+    // has no stub, and the time is a line of its own.
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    final close = IconButton(
+      tooltip: 'Close directions',
+      onPressed: onClose,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: const WarangIcon(
+        WarangGlyphs.close,
+        size: 18,
+        color: WarangPaper.ink,
+      ),
+    );
+    return CustomPaint(
+      painter: WarangTicketPainter(
+        paper: WarangPaper.of(context),
+        stripe: WarangKeepsake.amber.fill,
+        stub: largeText ? 0 : _stubWidth,
+        corner: 10,
+        notch: 9,
+        lifted: true,
+      ),
+      child: Theme(
+        data: _paperTheme,
+        child: largeText
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(26, 0, 0, 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: _heading(maxLines: 3),
+                          ),
+                        ),
+                        close,
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (state.route case final route?) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              _summary(route),
+                              style: WarangType.body.copyWith(
+                                color: WarangPaper.ink,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          ..._body(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(26, 14, 14, 14),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _heading(),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: _body(),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: _stubWidth,
+                      child: Column(
+                        children: [
+                          Align(alignment: Alignment.centerRight, child: close),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 10, 14),
+                              child: Center(child: _stub()),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Close directions',
-                onPressed: onClose,
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const WarangIcon(WarangGlyphs.close, size: 18),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: _body(context, neutrals),
-          ),
-        ],
       ),
     );
   }
 
-  Widget _body(BuildContext context, WarangNeutrals neutrals) {
+  Widget _heading({int maxLines = 2}) {
+    final place = state.place;
+    final title = WarangType.titleS.copyWith(
+      color: WarangPaper.ink,
+      height: 1.2,
+    );
+    if (place == null) return Text('Directions', style: title);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('To', style: WarangType.meta.copyWith(color: WarangPaper.inkSoft)),
+        Text(
+          place.name,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+          style: title,
+        ),
+      ],
+    );
+  }
+
+  /// "about 31 min, 2.4 km", or the distance alone for a straight line.
+  static String _summary(RouteResult route) {
+    final distance = formatRouteDistance(route.metres);
+    final seconds = route.seconds;
+    return seconds == null
+        ? distance
+        : '${formatRouteDuration(seconds)}, $distance';
+  }
+
+  /// The stub: the time over the distance, a spinner, or a mark.
+  Widget _stub() {
+    final route = state.route;
     switch (state.status) {
       case DirectionsStatus.idle:
         return const SizedBox.shrink();
       case DirectionsStatus.locating:
       case DirectionsStatus.routing:
-        return Row(
-          children: [
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: neutrals.inkSoft,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Finding a route',
-                style: WarangType.body.copyWith(color: neutrals.inkSoft),
-              ),
-            ),
-          ],
+        return const SizedBox.square(
+          dimension: 28,
+          child: CircularProgressIndicator(
+            strokeWidth: 3,
+            color: WarangPaper.ink,
+          ),
         );
       case DirectionsStatus.noLocation:
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Turn on location to get directions',
-              style: WarangType.body.copyWith(color: neutrals.ink),
-            ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: WarangButton.quiet(
-                label: 'Open location settings',
-                expand: false,
-                onPressed: onOpenLocationSettings,
-              ),
-            ),
-          ],
-        );
       case DirectionsStatus.locationTimeout:
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Could not find where you are',
-              style: WarangType.body.copyWith(color: neutrals.ink),
-            ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: WarangButton.quiet(
-                label: 'Try again',
-                expand: false,
-                onPressed: onRetry,
-              ),
-            ),
-          ],
+        return const WarangIcon(
+          WarangGlyphs.pin,
+          size: 32,
+          color: WarangPaper.inkSoft,
         );
       case DirectionsStatus.alreadyHere:
-        return Text(
-          'You are already here',
-          style: WarangType.body.copyWith(color: neutrals.ink),
+        return const WarangIcon(
+          WarangGlyphs.check,
+          size: 32,
+          color: WarangPaper.ink,
         );
       case DirectionsStatus.road:
-        final route = state.route!;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _ModeToggle(mode: state.mode, onChanged: onModeChanged),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 12,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  formatRouteDistance(route.metres),
-                  style: WarangType.titleS.copyWith(color: neutrals.ink),
-                ),
-                if (route.seconds case final seconds?)
-                  Text(
-                    formatRouteDuration(seconds),
-                    style: WarangType.body.copyWith(color: neutrals.inkSoft),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              sourceAttribution,
-              style: WarangType.meta.copyWith(color: neutrals.inkFaint),
-            ),
-          ],
-        );
       case DirectionsStatus.fallback:
-        final route = state.route!;
-        final message = state.failureReason == RouteFailureReason.noRoute
-            ? 'No road route found. Straight line shown.'
-            : 'Straight line, not a road route';
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _ModeToggle(mode: state.mode, onChanged: onModeChanged),
-            const SizedBox(height: 10),
-            Text(
-              formatRouteDistance(route.metres),
-              style: WarangType.titleS.copyWith(color: neutrals.ink),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              message,
-              style: WarangType.body.copyWith(color: neutrals.inkSoft),
-            ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: WarangButton.quiet(
-                label: 'Try again',
-                expand: false,
-                onPressed: onRetry,
-              ),
-            ),
-          ],
+        if (route == null) return const SizedBox.shrink();
+        final distance = formatRouteDistance(route.metres);
+        final seconds = route.seconds;
+        final small = WarangType.meta.copyWith(
+          color: WarangPaper.inkSoft,
+          height: 1.25,
         );
+        final big = WarangType.displayM.copyWith(
+          color: WarangPaper.ink,
+          fontSize: 40,
+          height: 1,
+        );
+        if (seconds == null) {
+          final gap = distance.lastIndexOf(' ');
+          return _stubText(_summary(route), [
+            Text(distance.substring(0, gap), style: big),
+            Text(distance.substring(gap + 1), style: small),
+          ]);
+        }
+        final (value, unit) = routeTimeParts(seconds);
+        return _stubText(_summary(route), [
+          Text('about', style: small),
+          Text(value, style: big),
+          if (unit.isNotEmpty)
+            Text(unit, style: small.copyWith(color: WarangPaper.ink)),
+          const SizedBox(height: 4),
+          Text(distance, style: small),
+        ]);
     }
   }
-}
 
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({required this.mode, required this.onChanged});
+  Widget _stubText(String label, List<Widget> lines) => Semantics(
+    label: label,
+    excludeSemantics: true,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(mainAxisSize: MainAxisSize.min, children: lines),
+    ),
+  );
 
-  final TravelMode mode;
-  final ValueChanged<TravelMode> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        _ModeChip(
-          label: 'Walk',
-          selected: mode == TravelMode.walk,
-          onTap: () => onChanged(TravelMode.walk),
-        ),
-        _ModeChip(
-          label: 'Drive',
-          selected: mode == TravelMode.drive,
-          onTap: () => onChanged(TravelMode.drive),
+  List<Widget> _body() {
+    final soft = WarangType.body.copyWith(color: WarangPaper.inkSoft);
+    final ink = WarangType.body.copyWith(color: WarangPaper.ink);
+    final retry = [
+      const SizedBox(height: 10),
+      WarangButton.quiet(label: 'Try again', expand: false, onPressed: onRetry),
+    ];
+    return switch (state.status) {
+      DirectionsStatus.idle => const [],
+      DirectionsStatus.locating ||
+      DirectionsStatus.routing => [Text('Finding a route', style: soft)],
+      DirectionsStatus.noLocation => [
+        Text('Turn on location to get directions', style: ink),
+        const SizedBox(height: 10),
+        WarangButton.quiet(
+          label: 'Location settings',
+          expand: false,
+          onPressed: onOpenLocationSettings,
         ),
       ],
-    );
-  }
-}
-
-class _ModeChip extends StatelessWidget {
-  const _ModeChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final neutrals = WarangNeutrals.of(context);
-    final brightness = Theme.of(context).brightness;
-    final fillColor = selected ? WarangKeepsake.amber.tint(brightness) : null;
-    final textColor = selected
-        ? WarangKeepsake.amber.text(brightness)
-        : neutrals.inkSoft;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48, minWidth: 72),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(WarangRadius.chip),
-            child: ClaySurface(
-              depth: selected ? ClayDepth.clay1 : ClayDepth.inset,
-              color: fillColor,
-              borderRadius: BorderRadius.circular(WarangRadius.chip),
-              outline: BorderSide(
-                color: selected ? WarangKeepsake.amber.fill : neutrals.boundary,
-                width: selected ? 1.5 : 1,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  label,
-                  style: WarangType.titleS.copyWith(
-                    color: textColor,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ),
+      DirectionsStatus.locationTimeout => [
+        Text('Could not find where you are', style: ink),
+        ...retry,
+      ],
+      DirectionsStatus.alreadyHere => [
+        Text('You are already here', style: ink),
+      ],
+      DirectionsStatus.road => [
+        _modes(),
+        const SizedBox(height: 6),
+        Text(
+          sourceAttribution,
+          style: WarangType.caption.copyWith(color: WarangPaper.inkSoft),
         ),
-      ),
-    );
+      ],
+      DirectionsStatus.fallback => [
+        _modes(),
+        const SizedBox(height: 6),
+        Text(
+          state.failureReason == RouteFailureReason.noRoute
+              ? 'No road route found. Straight line shown.'
+              : 'Straight line, not a road route',
+          style: soft,
+        ),
+        ...retry,
+      ],
+    };
   }
+
+  Widget _modes() => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final (mode, label) in const [
+        (TravelMode.walk, 'Walk'),
+        (TravelMode.drive, 'Drive'),
+      ])
+        WarangChip(
+          label: label,
+          tone: WarangKeepsake.amber,
+          selected: state.mode == mode,
+          onSelected: () => onModeChanged(mode),
+        ),
+    ],
+  );
 }

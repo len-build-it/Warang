@@ -471,6 +471,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                     ? null
                     : () => unawaited(_directions.request(_markedPlace!)),
                 route: _directions.state.route,
+                markedPlaceAsPin: _directions.state.isActive,
                 onUserPan: () {
                   if (_pendingPlacementPlace != null) {
                     setState(() => _pendingPlacementPlace = null);
@@ -587,16 +588,23 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                   left: 16,
                   right: 16,
                   bottom: WarangLayout.mapControlsClearance(context),
-                  child: KeyedSubtree(
-                    key: _directionsCardKey,
-                    child: DirectionsCard(
-                      state: _directions.state,
-                      onModeChanged: (mode) =>
-                          unawaited(_directions.switchMode(mode)),
-                      onRetry: () => unawaited(_directions.retry()),
-                      onOpenLocationSettings: () =>
-                          unawaited(Geolocator.openLocationSettings()),
-                      onClose: _directions.clear,
+                  // A ticket, not a banner, on wide screens.
+                  child: Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: KeyedSubtree(
+                        key: _directionsCardKey,
+                        child: DirectionsCard(
+                          state: _directions.state,
+                          onModeChanged: (mode) =>
+                              unawaited(_directions.switchMode(mode)),
+                          onRetry: () => unawaited(_directions.retry()),
+                          onOpenLocationSettings: () =>
+                              unawaited(Geolocator.openLocationSettings()),
+                          onClose: _directions.clear,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1180,6 +1188,7 @@ class _MomentCardState extends State<MomentCard> {
                     photoStore: widget.photoStore,
                     onPlaceOnMap: widget.onPlaceOnMap,
                     town: widget.town,
+                    tone: _tripTone(widget.repository, moment.tripId),
                   ),
                 ),
               ),

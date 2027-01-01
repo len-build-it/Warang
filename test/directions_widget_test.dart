@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:warang/app/theme/components.dart';
 import 'package:warang/app/theme/tokens.dart';
 import 'package:warang/data/places/place_book.dart';
 import 'package:warang/features/directions/directions_card.dart';
@@ -168,13 +169,123 @@ void main() {
     );
 
     expect(find.text('2.4 km'), findsOneWidget);
-    expect(find.textContaining('31 min'), findsOneWidget);
-    expect(find.text('Route online from OpenStreetMap (OSRM)'), findsOneWidget);
+    expect(find.text('31'), findsOneWidget);
+    expect(find.text('min'), findsOneWidget);
+    expect(find.bySemanticsLabel('about 31 min, 2.4 km'), findsOneWidget);
+    expect(find.text('Route © OpenStreetMap (OSRM)'), findsOneWidget);
     expect(find.text('Walk'), findsOneWidget);
     expect(find.text('Drive'), findsOneWidget);
 
     await tester.tap(find.text('Drive'));
     expect(switched, TravelMode.drive);
+  });
+
+  test('the stub splits a long time into hours and minutes', () {
+    expect(routeTimeParts(20), ('1', 'min'));
+    expect(routeTimeParts(1860), ('31', 'min'));
+    expect(routeTimeParts(3600), ('1 h', ''));
+    expect(routeTimeParts(4800), ('1 h', '20 min'));
+  });
+
+  for (final status in DirectionsStatus.values) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('the ticket fits for ${status.name} at $scale text', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final hasRoute =
+            status == DirectionsStatus.road ||
+            status == DirectionsStatus.fallback;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildWarangTheme(Brightness.dark),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: DirectionsCard(
+                    state: DirectionsState(
+                      status: status,
+                      mode: TravelMode.walk,
+                      place: kaliboAirport,
+                      route: hasRoute
+                          ? RouteResult(
+                              points: routePoints,
+                              metres: 124300,
+                              seconds: status == DirectionsStatus.road
+                                  ? 92000
+                                  : null,
+                              isStraightLine:
+                                  status == DirectionsStatus.fallback,
+                            )
+                          : null,
+                    ),
+                    onModeChanged: (_) {},
+                    onRetry: () {},
+                    onOpenLocationSettings: () {},
+                    onClose: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final close = tester.getSize(find.byTooltip('Close directions'));
+        expect(close.shortestSide, greaterThanOrEqualTo(48));
+      });
+    }
+  }
+
+  testWidgets('with directions open the place is a pin without its label', (
+    tester,
+  ) async {
+    final tileStore = MapTileStore(databasePath: sqflite.inMemoryDatabasePath);
+    addTearDown(() => tester.runAsync(tileStore.close));
+    Widget map({required bool asPin}) => MaterialApp(
+      theme: buildWarangTheme(Brightness.light),
+      home: Scaffold(
+        body: WarangMapSurface(
+          moments: const [],
+          selectedId: null,
+          palette: MapPalette.light,
+          dark: false,
+          tileStore: tileStore,
+          onMomentTap: (_) {},
+          markedPlace: kaliboAirport,
+          markedPlaceAsPin: asPin,
+        ),
+      ),
+    );
+    await tester.pumpWidget(map(asPin: false));
+    await tester.pump();
+    tester
+        .state<WarangMapSurfaceState>(find.byType(WarangMapSurface))
+        .moveToPlace(kaliboAirport.latLng, zoom: 15);
+    // The camera moves there over a moment.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text(kaliboAirport.name), findsOneWidget);
+    expect(find.byType(WarangPlacePin), findsNothing);
+
+    await tester.pumpWidget(map(asPin: true));
+    await tester.pump();
+    expect(find.text(kaliboAirport.name), findsNothing);
+    // The tip of the pin is the place, in the middle of the map.
+    final pin = tester.getRect(find.byType(WarangPlacePin));
+    final centre = tester.getCenter(find.byType(WarangMapSurface));
+    expect(pin.bottomCenter.dx, closeTo(centre.dx, 1));
+    expect(pin.bottomCenter.dy, closeTo(centre.dy, 1));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('REQ-007 & REQ-008: fallback card messages and dashed line', (
@@ -229,7 +340,7 @@ void main() {
     final layer = tester.widget<PolylineLayer>(find.byType(PolylineLayer));
     expect(layer.polylines.single.pattern, isNot(const StrokePattern.solid()));
     expect(find.text('Straight line, not a road route'), findsOneWidget);
-    expect(find.text('3.7 km'), findsOneWidget);
+    expect(find.bySemanticsLabel('3.7 km'), findsOneWidget);
     expect(find.text(DirectionsCard.sourceAttribution), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
     await tester.tap(find.text('Try again'));
