@@ -274,7 +274,7 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('routing.openstreetmap.de'), findsOneWidget);
-    expect(find.textContaining('start coordinate'), findsOneWidget);
+    expect(find.textContaining('only the start point'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

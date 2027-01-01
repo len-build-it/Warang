@@ -649,7 +649,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 24),
                             child: Text(
-                              'I-drag para ayusin ang kuha',
+                              'Drag the photo to adjust it',
                               textAlign: TextAlign.center,
                               style: WarangType.meta.copyWith(
                                 color: neutrals.inkFaint,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -11,6 +12,7 @@ import 'data/db/database.dart';
 import 'data/files/photo_store.dart';
 import 'data/places/place_book_installer.dart';
 import 'data/repository.dart';
+import 'features/settings/about_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +28,7 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [repositoryProvider.overrideWithValue(repository)],
   );
+  LicenseRegistry.addLicense(mapDataLicences);
   runApp(
     UncontrolledProviderScope(container: container, child: const WarangApp()),
   );
