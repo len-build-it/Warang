@@ -452,6 +452,8 @@ class MayaCompanionState extends State<MayaCompanion>
       _taps.clear();
       _lastTappedZone = null;
       _play(MayaPose.dizzy, hold: const Duration(milliseconds: 400));
+      // Replaces whatever the first two taps said, so the bubble matches.
+      if (!_calm) await _sayFrom('dizzy');
       return;
     }
 
@@ -474,32 +476,34 @@ class MayaCompanionState extends State<MayaCompanion>
       case MayaZone.belly:
         WarangHaptic.light.play();
         _playTouch(MayaTouchReaction.bellyGiggle);
+        if (!_calm) await _sayFrom('giggle');
         return;
       case MayaZone.leftWing:
         WarangHaptic.light.play();
         _playTouch(MayaTouchReaction.waveLeftWing);
+        if (!_calm) await _sayFrom('wave');
         return;
       case MayaZone.rightWing:
         WarangHaptic.light.play();
         _playTouch(MayaTouchReaction.waveRightWing);
+        if (!_calm) await _sayFrom('wave');
         return;
       case MayaZone.head:
       case null:
         WarangHaptic.light.play();
         _play(MayaPose.hop);
-        if (_calm) return;
-        final lines = (await MayaLines.load(
-          DefaultAssetBundle.of(context),
-        ))[widget.place.name];
-        if (!mounted || lines == null || lines.isEmpty) return;
-        // Never the same line twice in a row.
-        final choices = lines.where((line) => line != _lastLine).toList();
-        final line =
-            (choices.isEmpty ? lines : choices)[math.Random().nextInt(
-              choices.isEmpty ? lines.length : choices.length,
-            )];
-        _showBubble(line);
+        if (!_calm) await _sayFrom(widget.place.name);
     }
+  }
+
+  /// Shows a line from the [key] group of [MayaLines], never the same line
+  /// twice in a row.
+  Future<void> _sayFrom(String key) async {
+    final lines = (await MayaLines.load(DefaultAssetBundle.of(context)))[key];
+    if (!mounted || lines == null || lines.isEmpty) return;
+    final choices = lines.where((line) => line != _lastLine).toList();
+    final pool = choices.isEmpty ? lines : choices;
+    _showBubble(pool[math.Random().nextInt(pool.length)]);
   }
 
   void _onLongPressStart(LongPressStartDetails _) {
@@ -606,6 +610,7 @@ class MayaCompanionState extends State<MayaCompanion>
         MayaTouchReaction.fastFlick,
         flickDirection: velocity.dx >= 0 ? 1.0 : -1.0,
       );
+      unawaited(_sayFrom('flick'));
     }
 
     final from = _offset;
@@ -633,38 +638,14 @@ class MayaCompanionState extends State<MayaCompanion>
         ? MayaFigure(key: _figureKey, pose: pose, size: size)
         : ListenableBuilder(
             listenable: _machine,
-            builder: (context, _) {
-              final flash = _machine.flashOpacity;
-              final child = MayaFigure(
-                key: _figureKey,
-                pose: pose,
-                size: size,
-                rigPose: _machine.rigPose,
-                parts: _machine.parts,
-              );
-              if (flash <= 0) return child;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  child,
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: flash),
-                              Colors.white.withValues(alpha: 0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+            builder: (context, _) => MayaFigure(
+              key: _figureKey,
+              pose: pose,
+              size: size,
+              rigPose: _machine.rigPose,
+              parts: _machine.parts,
+              flash: _machine.flashOpacity,
+            ),
           );
     if (_offset != Offset.zero) {
       figure = Transform.translate(offset: _offset, child: figure);
@@ -721,12 +702,16 @@ class MayaFigure extends StatelessWidget {
     required this.size,
     this.rigPose = MayaRigPose.rest,
     this.parts,
+    this.flash = 0,
   });
 
   final MayaPose pose;
   final double size;
   final MayaRigPose rigPose;
   final Set<MayaPartId>? parts;
+
+  /// The camera flash burst strength, see [MayaPainter.flash].
+  final double flash;
 
   /// The parts on show in [pose], at rest.
   static Set<MayaPartId> partsFor(MayaPose pose) {
@@ -771,7 +756,11 @@ class MayaFigure extends StatelessWidget {
       dimension: size,
       child: Padding(
         padding: EdgeInsets.only(top: settled ? size * .06 : 0),
-        child: MayaRig(parts: parts ?? partsFor(pose), pose: rigPose),
+        child: MayaRig(
+          parts: parts ?? partsFor(pose),
+          pose: rigPose,
+          flash: flash,
+        ),
       ),
     );
   }

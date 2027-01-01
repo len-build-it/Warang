@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -99,12 +101,20 @@ class MayaPainter extends CustomPainter {
     required this.parts,
     this.pose = MayaRigPose.rest,
     this.crop,
+    this.flash = 0,
   });
 
   /// The parts to draw; any order, they are painted in [MayaPartId] order.
   final Set<MayaPartId> parts;
   final MayaRigPose pose;
   final Rect? crop;
+
+  /// Strength (`0` to `1`) of the camera's flash burst, drawn at the
+  /// camera's flash bulb and moving with the camera. `0` draws nothing.
+  final double flash;
+
+  /// The camera's flash bulb in [MayaArtCanvas] units, at rest.
+  static const flashBulb = Offset(31.6, 33.1);
 
   static const canvasRect = Rect.fromLTWH(
     0,
@@ -230,14 +240,63 @@ class MayaPainter extends CustomPainter {
       if (opacity < 1) canvas.restore();
       canvas.restore();
     }
+    if (flash > 0 && parts.contains(MayaPartId.camera)) {
+      canvas
+        ..save()
+        ..transform(_matrixOf(MayaPartId.camera).storage);
+      _paintFlash(canvas, flash.clamp(0.0, 1.0));
+      canvas.restore();
+    }
     canvas.restore();
+  }
+
+  /// A camera flash: a soft glow, an eight-point starburst, and a hot core
+  /// at the bulb, all growing with [strength].
+  static void _paintFlash(Canvas canvas, double strength) {
+    const centre = flashBulb;
+    final glowRadius = 30 + 60 * strength;
+    canvas.drawCircle(
+      centre,
+      glowRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Color.fromRGBO(255, 255, 255, 0.95 * strength),
+            Color.fromRGBO(255, 236, 170, 0.55 * strength),
+            const Color.fromRGBO(255, 236, 170, 0),
+          ],
+          stops: const [0, 0.35, 1],
+        ).createShader(Rect.fromCircle(center: centre, radius: glowRadius)),
+    );
+    final rays = Path();
+    for (var i = 0; i < 8; i++) {
+      final long = i.isEven;
+      final length = (long ? 58.0 : 34.0) * (0.4 + 0.6 * strength);
+      final half = long ? 5.0 : 3.4;
+      final angle = i * math.pi / 4 - math.pi / 2;
+      final dir = Offset(math.cos(angle), math.sin(angle));
+      final side = Offset(-dir.dy, dir.dx) * half;
+      rays
+        ..moveTo(centre.dx + side.dx, centre.dy + side.dy)
+        ..lineTo(centre.dx + dir.dx * length, centre.dy + dir.dy * length)
+        ..lineTo(centre.dx - side.dx, centre.dy - side.dy)
+        ..close();
+    }
+    canvas
+      ..drawPath(rays, Paint()..color = Color.fromRGBO(255, 255, 255, strength))
+      ..drawCircle(
+        centre,
+        7 + 6 * strength,
+        Paint()..color = Color.fromRGBO(255, 255, 255, strength),
+      );
   }
 
   @override
   bool shouldRepaint(MayaPainter oldDelegate) =>
       !setEquals(oldDelegate.parts, parts) ||
       oldDelegate.pose != pose ||
-      oldDelegate.crop != crop;
+      oldDelegate.crop != crop ||
+      oldDelegate.flash != flash;
 }
 
 /// One built shape: its path and its fill and stroke paints.
