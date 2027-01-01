@@ -409,10 +409,9 @@ class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
 
 // ------------------------------------------------------------------ C7
 
-/// C7 chip: a flat paper tab in a keepsake tint; selected turns the solid
-/// colour, rises to `clay1`, and shows an `ink` label and a check mark. A null [tone] is the neutral chip
-/// used for Everyday: it has no solid colour, so selected adds a 2 px
-/// `boundary` outline instead.
+/// C7 chip: a flat paper tab in a keepsake tint. Selected keeps the tint and
+/// adds a 2 px `ink` outline, an `ink` label, and a check mark. A null [tone]
+/// is the neutral chip, used for Everyday.
 class WarangChip extends StatelessWidget {
   const WarangChip({
     super.key,
@@ -434,22 +433,18 @@ class WarangChip extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final neutrals = WarangNeutrals.of(context);
     final tone = this.tone;
-    final fill = tone == null
-        ? neutrals.surfaceRaised
-        : (selected ? tone.fill : tone.tint(brightness));
-    final ink = tone == null
-        ? (selected ? neutrals.ink : neutrals.inkSoft)
-        : (selected ? WarangColors.lightInk : tone.text(brightness));
+    final fill = tone?.tint(brightness) ?? neutrals.surfaceRaised;
+    final ink = selected
+        ? neutrals.ink
+        : tone?.text(brightness) ?? neutrals.inkSoft;
+    final edge = tone?.text(brightness).withValues(alpha: .28);
     Widget surface(double press) => ClaySurface(
       depth: selected ? ClayDepth.clay1 : ClayDepth.flat,
       press: press,
       color: fill,
-      tone: selected ? tone : null,
-      outline: tone == null
-          ? BorderSide(color: neutrals.boundary, width: selected ? 2 : 1)
-          : selected
-          ? null
-          : BorderSide(color: tone.text(brightness).withValues(alpha: .28)),
+      outline: selected
+          ? BorderSide(color: neutrals.ink, width: 2)
+          : BorderSide(color: edge ?? neutrals.boundary),
       borderRadius: BorderRadius.circular(WarangRadius.chip),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 36),
