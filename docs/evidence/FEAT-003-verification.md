@@ -286,3 +286,30 @@ The design changes from the same review (camera button, empty photo box, directi
 
 Not checked: a real phone and a screen reader pass.
 At 200% text with directions open, the place label still covers part of the route, because the card and the label leave little room.
+
+## UI review 2: design changes (2027-01-01)
+
+Branch `feat/ui-review-2-design`, from `build/phone-check-4` at `543ceba`.
+Len approved the corrections of UI review 2 ("they look right you can proceed") and chose the three larger designs on decision cards: "Ticket with a stub", "Gala's silver camera", and "Album page with a sketch".
+Len has not yet reviewed the built screens.
+
+| Change | Result |
+| --- | --- |
+| Directions card | A paper ticket; the time and distance are on the stub |
+| Chosen place, directions open | A category pin in place of the label, and a thicker route line with an ink edge |
+| Capture button and opening camera | Gala's silver camera in place of a ring |
+| Empty photo | An album page with photo corners in the trip colour and an island sketch |
+| Camera messages | A still Gala; at 200% text the card no longer covers Close |
+| Gala in search | Holds the binoculars with a raised wing, and lowers them without a fade |
+| Selected chip | Keeps its light colour, with an ink outline and a check |
+| Words | "Transport", "Drag the photo to adjust it", shorter About credits |
+| Map credit | One line by itself; the licence lines are on the button and on the Licences page |
+
+| Check | Where | Result | Notes |
+| --- | --- | --- | --- |
+| `flutter analyze` | Cloud host, Flutter 3.44.7 | Passed | No issues. |
+| `flutter test` | Cloud host | Passed (552 tests, in three parts) | One test in `map_places_test.dart` ended while tiles were still read; it now waits. |
+| Screens, light, dark, and 200% text | Cloud host | Reviewed by eye | Selected screens: [ui-review-2-design](FEAT-001/ui-review-2-design/). |
+| Dependencies | `git diff 543ceba -- pubspec.yaml` | Passed | No change. |
+
+Not checked: a real phone and a screen reader pass.
