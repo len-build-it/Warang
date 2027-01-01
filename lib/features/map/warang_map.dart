@@ -330,10 +330,15 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
               markers: [
                 if (_position != null) _positionMarker(_position!),
                 ..._momentMarkers(),
-                if (widget.markedPlace != null)
-                  _placeMarker(widget.markedPlace!),
               ],
             ),
+            if (widget.markedPlace case final place?)
+              // Follows the camera, so the label can slide along its point.
+              Builder(
+                builder: (context) => MarkerLayer(
+                  markers: [_placeMarker(place, MapCamera.of(context))],
+                ),
+              ),
             if (widget.dimmed)
               SizedBox.expand(
                 child: GestureDetector(
@@ -559,22 +564,41 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     moveToPlace(fitted.center, zoom: fitted.zoom);
   }
 
-  Marker _placeMarker(BookPlace place) {
+  double get _placeLabelScale =>
+      MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.5);
+
+  /// The room a marked place's label takes above its point.
+  double get placeLabelHeight =>
+      (_markedPlaceUncached ? 108.0 : 82.0) * _placeLabelScale;
+
+  /// The marked place's label, centred above its point.
+  ///
+  /// Near a side of the map the label slides inwards, so its name and
+  /// buttons stay on screen for as long as the point does.
+  Marker _placeMarker(BookPlace place, MapCamera camera) {
     final category =
         PlaceCategories.byKey(place.category) ?? PlaceCategories.town;
     final neutrals = WarangNeutrals.of(context);
-    final textScale = MediaQuery.textScalerOf(
-      context,
-    ).scale(1.0).clamp(1.0, 2.5);
-    final maxWidth = math.max(240.0, MediaQuery.sizeOf(context).width - 24.0);
+    const edge = 12.0;
+    final viewWidth = camera.nonRotatedSize.width;
+    final width = math.min(
+      (296 * (1 + (_placeLabelScale - 1) * 0.25)).clamp(296.0, 356.0),
+      math.max(240.0, viewWidth - 2 * edge),
+    );
+    final x = camera.latLngToScreenOffset(place.latLng).dx;
+    final left = (x - width / 2).clamp(
+      edge,
+      math.max(edge, viewWidth - width - edge),
+    );
     return Marker(
       point: place.latLng,
-      width: math.min(
-        (296 * (1 + (textScale - 1) * 0.25)).clamp(296.0, 356.0),
-        maxWidth,
+      width: width,
+      height: placeLabelHeight,
+      // -1 puts the whole label left of its point, 1 puts it right.
+      alignment: Alignment(
+        (2 * (left - x) / width + 1).clamp(-1.0, 1.0).toDouble(),
+        -1,
       ),
-      height: (_markedPlaceUncached ? 108.0 : 82.0) * textScale,
-      alignment: Alignment.topCenter,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -618,7 +642,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
                       minWidth: 48,
                       minHeight: 48,
                     ),
-                    icon: const WarangIcon(WarangGlyphs.explore, size: 18),
+                    icon: const WarangIcon(WarangGlyphs.directions, size: 18),
                   ),
                 IconButton(
                   tooltip: 'Close place marker',
