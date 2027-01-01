@@ -82,6 +82,7 @@ final locationPermissionProvider = Provider<LocationPermissionCheck>(
 );
 
 /// One-shot location read; null when permission or a fix is unavailable.
+/// A fix that takes too long throws a [TimeoutException] instead.
 final locationReaderProvider = Provider<LocationReader>((ref) {
   final checkPermission = ref.watch(locationPermissionProvider);
   return () async {

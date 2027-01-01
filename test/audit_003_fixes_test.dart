@@ -210,11 +210,18 @@ void main() {
       photoStore: PhotoStore(documentsDirectory: documents),
     );
     await tester.runAsync(repository.initialize);
-    // An empty database has no places table, so the lookup throws.
-    final empty = File(p.join(documents.path, 'empty.sqlite'))
-      ..writeAsBytesSync(const []);
-    final book = PlaceBook.openFile(empty);
+    // No places table, so the lookup throws.
+    late final PlaceBook book;
+    await tester.runAsync(() async {
+      book = await PlaceBook.memory(
+        schemaSql:
+            'CREATE TABLE meta (key TEXT, value TEXT);'
+            'CREATE VIRTUAL TABLE places_fts USING fts5(name);',
+        places: const [],
+      );
+    });
     addTearDown(() async {
+      await tester.runAsync(book.close);
       repository.dispose();
       await database.close();
     });

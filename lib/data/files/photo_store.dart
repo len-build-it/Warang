@@ -46,10 +46,7 @@ class PhotoStore {
   PhotoStore({this.documentsDirectory});
   final Directory? documentsDirectory;
   Directory? _documentsDirectory;
-
-  /// Files this run has written. Their rows may not be saved yet, so the
-  /// orphan sweep leaves them for a later launch to judge.
-  final Set<String> _writtenThisRun = {};
+  Future<void> _lastExclusive = Future.value();
   static const maxLongEdge = 2000;
   static const squareThumbnailEdge = 600;
   static const thumbnailLongEdge = squareThumbnailEdge;
@@ -89,7 +86,6 @@ class PhotoStore {
     );
     final destination = await resolve(relative);
     await destination.parent.create(recursive: true);
-    _writtenThisRun.add(relative);
     await destination.writeAsBytes(bytes, flush: true);
     return relative;
   }
@@ -251,7 +247,21 @@ class PhotoStore {
     return _storeDecoded(bytes, cropOffset: cropOffset, now: now);
   }
 
-  Future<PhotoSweepResult> sweepOrphans(WarangDatabase database) async {
+  /// Runs [action] after every earlier exclusive action has ended.
+  ///
+  /// The orphan sweep deletes files that no row names yet, which is what a
+  /// photo is until its row is saved, so the two take turns. [action] must not
+  /// call this again, or it would wait for itself.
+  Future<T> exclusive<T>(Future<T> Function() action) {
+    final result = _lastExclusive.then((_) => action());
+    _lastExclusive = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<PhotoSweepResult> sweepOrphans(WarangDatabase database) =>
+      exclusive(() => _sweepOrphans(database));
+
+  Future<PhotoSweepResult> _sweepOrphans(WarangDatabase database) async {
     final activeRows = await database.photosDao.getActive();
     final liveRows = await database.photosDao.getLive();
     final liveIds = liveRows.map((row) => row.id).toSet();
@@ -314,10 +324,7 @@ class PhotoStore {
         final relative = _relativePath(
           p.relative(entity.path, from: root.path),
         );
-        if (referenced.contains(relative) ||
-            _writtenThisRun.contains(relative)) {
-          continue;
-        }
+        if (referenced.contains(relative)) continue;
         try {
           await entity.delete();
           deletedFiles++;
@@ -365,7 +372,6 @@ class PhotoStore {
     final thumbDestination = await resolve(thumbRelative);
     await destination.parent.create(recursive: true);
     await thumbDestination.parent.create(recursive: true);
-    _writtenThisRun.addAll([relative, thumbRelative]);
     try {
       await destination.writeAsBytes(encoded.fullBytes, flush: true);
       await thumbDestination.writeAsBytes(encoded.thumbBytes, flush: true);
