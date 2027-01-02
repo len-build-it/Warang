@@ -150,8 +150,8 @@ void main() {
     ]);
     await _loadFont('WarangIcons', [p.join(fonts, 'WarangIcons.ttf')]);
     final material = _materialFontsDirectory();
-    // The SDK's file name differs in case between releases, which only a
-    // case-sensitive file system notices.
+    // The SDK names this file MaterialIcons-Regular.otf; Windows matches it
+    // case-insensitively, Linux and macOS do not, so find it by name.
     final icons = Directory(material).listSync().whereType<File>().firstWhere(
       (file) =>
           p.basename(file.path).toLowerCase() == 'materialicons-regular.otf',
