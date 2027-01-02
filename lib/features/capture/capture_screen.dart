@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -298,7 +299,12 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   }
 
   Future<void> _getPosition() async {
-    final position = await ref.read(locationReaderProvider)();
+    LocationFix? position;
+    try {
+      position = await ref.read(locationReaderProvider)();
+    } on TimeoutException {
+      // A capture goes on without a location.
+    }
     if (!mounted) return;
     setState(() {
       _position = position;
@@ -316,11 +322,18 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     final book = state.book;
     if (!state.isReady || book == null) return;
     final radius = (position.accuracyM ?? 50.0).clamp(25.0, 75.0);
-    final nearby = await book.nearby(
-      LatLng(position.latitude, position.longitude),
-      radius,
-      limit: 1,
-    );
+    final List<BookPlace> nearby;
+    try {
+      nearby = await book.nearby(
+        LatLng(position.latitude, position.longitude),
+        radius,
+        limit: 1,
+      );
+    } on Exception catch (e) {
+      // The suggestion is optional; the capture goes on without it.
+      if (kDebugMode) debugPrint('CaptureScreen nearby lookup failed: $e');
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _suggestedPlace = nearby.isEmpty ? null : nearby.first;

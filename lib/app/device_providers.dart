@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -80,6 +82,7 @@ final locationPermissionProvider = Provider<LocationPermissionCheck>(
 );
 
 /// One-shot location read; null when permission or a fix is unavailable.
+/// A fix that takes too long throws a [TimeoutException] instead.
 final locationReaderProvider = Provider<LocationReader>((ref) {
   final checkPermission = ref.watch(locationPermissionProvider);
   return () async {
@@ -100,6 +103,9 @@ final locationReaderProvider = Provider<LocationReader>((ref) {
         longitude: position.longitude,
         accuracyM: position.accuracy.isFinite ? position.accuracy : null,
       );
+    } on TimeoutException {
+      // Directions tells a slow fix apart from no location (FEAT-005).
+      rethrow;
     } on Exception catch (_) {
       // Location is optional; a capture never waits for it or fails without it.
       return null;

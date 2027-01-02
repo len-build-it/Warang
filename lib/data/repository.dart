@@ -121,7 +121,7 @@ class WarangRepository extends ChangeNotifier {
     BookPlace? place,
     double cropOffset = 0.0,
     DateTime? capturedAt,
-  }) async {
+  }) => photoStore.exclusive(() async {
     final stored = await photoStore.importPhotoAsset(
       photo,
       cropOffset: cropOffset,
@@ -145,7 +145,7 @@ class WarangRepository extends ChangeNotifier {
       await photoStore.discard(stored);
       rethrow;
     }
-  }
+  });
 
   Future<void> setName(String name) async {
     final now = DateTime.now();
@@ -158,19 +158,22 @@ class WarangRepository extends ChangeNotifier {
 
   Future<void> setAvatar(File source) async {
     final previousAvatar = _profile.avatarRelPath;
-    final relativePath = await photoStore.importAvatar(source);
-    try {
-      await database.profilesDao.updateProfile(
-        _profile.id,
-        ProfilesCompanion(
-          avatarRelPath: Value(relativePath),
-          updatedAt: Value(DateTime.now()),
-        ),
-      );
-    } catch (_) {
-      await _deleteAvatarBestEffort(relativePath);
-      rethrow;
-    }
+    final relativePath = await photoStore.exclusive(() async {
+      final path = await photoStore.importAvatar(source);
+      try {
+        await database.profilesDao.updateProfile(
+          _profile.id,
+          ProfilesCompanion(
+            avatarRelPath: Value(path),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      } catch (_) {
+        await _deleteAvatarBestEffort(path);
+        rethrow;
+      }
+      return path;
+    });
     await _refreshAll();
     if (previousAvatar != null &&
         previousAvatar.isNotEmpty &&

@@ -46,7 +46,7 @@ class PhotoStore {
   PhotoStore({this.documentsDirectory});
   final Directory? documentsDirectory;
   Directory? _documentsDirectory;
-  Future<void> _lastExclusive = Future.value();
+  Future<void>? _lastExclusive;
 
   /// The folder a restore unpacks photos into before they join the library.
   /// Nothing in it is ever part of the library.
@@ -253,10 +253,14 @@ class PhotoStore {
 
   /// Runs [action] after every earlier exclusive action has ended.
   ///
-  /// The orphan sweep deletes files that no row names yet, which is what
-  /// restored photos are until the restore commits, so the two take turns.
+  /// The orphan sweep deletes files that no row names yet, which is what a
+  /// photo is until its row is saved or its restore commits, so they take
+  /// turns. [action] must not call this again, or it would wait for itself.
   Future<T> exclusive<T>(Future<T> Function() action) {
-    final result = _lastExclusive.then((_) => action());
+    // No finished future to start from: one made here would belong to whichever
+    // zone built the store, which in a widget test never runs it.
+    final previous = _lastExclusive;
+    final result = previous == null ? action() : previous.then((_) => action());
     _lastExclusive = result.then<void>((_) {}, onError: (_) {});
     return result;
   }
