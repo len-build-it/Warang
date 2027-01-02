@@ -5,6 +5,18 @@ Updated: 2026-12-26T17:20:00+08:00
 State: FEAT-003 revision 3 and FEAT-004 revision 2 (keepsake shapes, object-shaped badges) implemented on `feat/keepsake-stickers`, not merged, awaiting Len's review of the screens; FEAT-009 Part A (Phases 0-3), FEAT-005 Phases 0-4, and the nearest-first place search fix merged into `master` on 2026-12-26 (Len, project thread: "yes go do step 1"); FEAT-009 paused at mandatory Part A Device Stop awaiting Len's real-phone verification before Phase 4 (Part B share-out); FEAT-006 Phases 0-7 (PR #2) merged with `master` (including FEAT-008 portrait viewfinder fix and PR #1 keyboard field fix); AUDIT-001 remediation Phases 1-6 complete (awaiting Independent verification); FEAT-004 Phases 0-8 complete, physical-device checks pending; FEAT-003 Phases 1-10 complete, physical-device checks pending (D-2 closed in code by FEAT-006); FEAT-001 and FEAT-002 physical-device checks pending
 Feature: FEAT-009 Warang snap and share-out (spec and plan revision 2, approved); FEAT-008 in-app camera (spec and plan revision 2, approved); FEAT-006 living Gala (spec and plan revision 1, approved); AUDIT-001 remediation (plan revision 2, Phases 1-6 complete); FEAT-005 directions (spec and plan revision 1, approved); AUDIT-001 code quality audit report (plan revision 1, complete; report revision 2); FEAT-004 places, place search, and category stamps (spec and plan revision 1, approved); FEAT-003 clay keepsake redesign (spec and plan revision 1)
 
+## Latest: one branch (2027-01-03)
+
+This section replaces any older branch, merge, or push instruction below.
+Len's instruction on 2027-01-02: merge every branch into `main`, push, keep one branch, and build a test APK, on the assumption that Len's tests passed.
+`main` is now the default and only branch, with the branch protection that `master` had.
+It holds `build/phone-check-6` (all features and fixes, including AUDIT-003 and the UI review 2 work), the promo render tooling in `tool/ad/`, and the first commit with `LICENSE`.
+Load-dependent test failures on a busy Windows machine were fixed in `test/`.
+CI passed on `main` at `5d80f89`.
+Older branch names in this file and in `docs/` are history only.
+Physical-device checks of the new APK are pending Len.
+New work starts from `main` and reaches it through a pull request.
+
 ## Read first
 
 - [docs/features/FEAT-009-warang-snap-and-share.md](docs/features/FEAT-009-warang-snap-and-share.md), [docs/plans/FEAT-009-implementation.md](docs/plans/FEAT-009-implementation.md), and [docs/research/RES-006-snap-format-and-growth.md](docs/research/RES-006-snap-format-and-growth.md) (approved revision 2; Part A merged on `master`)
