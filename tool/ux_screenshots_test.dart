@@ -916,6 +916,8 @@ void main() {
                 tileStore: tileStore,
                 onMomentTap: (_) {},
                 markedPlace: airport,
+                // As the app does while the directions card is open.
+                markedPlaceAsPin: true,
                 onClearMarkedPlace: () {},
                 onDirections: () {},
                 route: route,
