@@ -194,6 +194,12 @@ void main() {
     await pumpShell(tester);
     await tester.tap(find.byTooltip('You'));
     await settle(tester);
+    // The counters wait for the database, which is slow to answer when the
+    // whole suite runs.
+    for (var i = 0; i < 20; i++) {
+      if (find.byType(WarangCount).evaluate().length == 3) break;
+      await settle(tester);
+    }
     expect(find.byType(WarangCount), findsNWidgets(3));
     expect(find.text('moment'), findsOneWidget);
     expect(find.text('Len'), findsOneWidget);

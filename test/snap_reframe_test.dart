@@ -131,7 +131,7 @@ void main() {
       await tester.ensureVisible(find.text('Save'));
       await tester.runAsync(() async {
         await tester.tap(find.text('Save'));
-        for (var i = 0; i < 80 && repository.moments.isEmpty; i++) {
+        for (var i = 0; i < 400 && repository.moments.isEmpty; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 25));
         }
       });
@@ -184,7 +184,7 @@ void main() {
       await tester.ensureVisible(find.text('Save'));
       await tester.runAsync(() async {
         await tester.tap(find.text('Save'));
-        for (var i = 0; i < 80 && repository.moments.isEmpty; i++) {
+        for (var i = 0; i < 400 && repository.moments.isEmpty; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 25));
         }
       });

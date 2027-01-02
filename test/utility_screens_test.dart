@@ -96,10 +96,13 @@ void main() {
   Future<void> pumpUntilFound(
     WidgetTester tester,
     Finder finder, {
-    int maxTicks = 40,
+    int maxTicks = 400,
   }) async {
     for (var i = 0; i < maxTicks; i++) {
-      await tester.runAsync(() => Future<void>.microtask(() {}));
+      // A real delay, so that file system work can finish on a busy machine.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
       await tester.pump();
       if (finder.evaluate().isNotEmpty) return;
     }

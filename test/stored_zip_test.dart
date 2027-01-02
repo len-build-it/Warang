@@ -109,25 +109,31 @@ void main() {
     }
   });
 
-  test('damage anywhere in the directory never gives another error', () async {
-    for (final limits in [(null, null), (2, 1000)]) {
-      await write(limit16: limits.$1, limit32: limits.$2);
-      final bytes = archive.readAsBytesSync();
-      final directory = bytes.length - 420;
-      for (var at = directory; at < bytes.length; at++) {
-        for (final value in [0x00, 0x7F, 0xFF]) {
-          final damaged = Uint8List.fromList(bytes)..[at] = value;
-          archive.writeAsBytesSync(damaged);
-          try {
-            final reader = await StoredZipReader.open(archive);
-            await reader.close();
-          } on FormatException {
-            // Refused, as it should be.
+  // The file is rewritten 2520 times, which can pass the default 30 seconds
+  // when a virus scanner checks every write.
+  test(
+    'damage anywhere in the directory never gives another error',
+    () async {
+      for (final limits in [(null, null), (2, 1000)]) {
+        await write(limit16: limits.$1, limit32: limits.$2);
+        final bytes = archive.readAsBytesSync();
+        final directory = bytes.length - 420;
+        for (var at = directory; at < bytes.length; at++) {
+          for (final value in [0x00, 0x7F, 0xFF]) {
+            final damaged = Uint8List.fromList(bytes)..[at] = value;
+            archive.writeAsBytesSync(damaged);
+            try {
+              final reader = await StoredZipReader.open(archive);
+              await reader.close();
+            } on FormatException {
+              // Refused, as it should be.
+            }
           }
         }
       }
-    }
-  });
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 
   test('two directory records cannot share the same bytes', () async {
     // The way to make a small file unpack into a large one without
