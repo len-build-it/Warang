@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:warang/features/maya/maya_companion.dart';
 import 'package:warang/app/app.dart';
 import 'package:warang/app/app_state.dart';
 import 'package:warang/app/camera/camerax_capture_camera.dart';
@@ -24,7 +25,6 @@ import 'package:warang/data/repository.dart';
 import 'package:warang/features/capture/capture_screen.dart';
 import 'package:warang/features/capture/viewfinder.dart';
 import 'package:warang/features/map/map_tile_store.dart';
-import 'package:warang/features/maya/maya_companion.dart';
 
 import 'support/fake_capture_camera.dart';
 
@@ -182,6 +182,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Allow camera'), findsOneWidget);
+    expect(
+      tester.widget<MayaFigure>(find.byType(MayaFigure)).pose,
+      MayaPose.idle,
+    );
     expect(find.text("Use my phone's camera"), findsOneWidget);
 
     camera.setNextStatus(CaptureCameraStatus.ready);
@@ -220,6 +224,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Open settings'), findsOneWidget);
+    expect(
+      tester.widget<MayaFigure>(find.byType(MayaFigure)).pose,
+      MayaPose.sleepy,
+    );
     expect(find.text("Use my phone's camera"), findsOneWidget);
     await tester.tap(find.text('Open settings'));
     await tester.pump();
@@ -238,6 +246,10 @@ void main() {
     camera.emitStatus(CaptureCameraStatus.failed);
     await tester.pump();
     expect(find.text("The camera didn't start."), findsOneWidget);
+    expect(
+      tester.widget<MayaFigure>(find.byType(MayaFigure)).pose,
+      MayaPose.dizzy,
+    );
     expect(find.text('Try again'), findsOneWidget);
     expect(find.text("Use my phone's camera"), findsOneWidget);
 
@@ -245,6 +257,31 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+  });
+
+  testWidgets('the camera card stays below Close at 200% text', (tester) async {
+    phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final camera = FakeCaptureCamera(
+      tempDirectory: documents,
+      initialStatus: CaptureCameraStatus.denied,
+    );
+    await tester.pumpWidget(
+      host(const CaptureScreen(fetchLocation: false), camera: camera),
+    );
+    await tester.pump();
+    final close = tester.getRect(find.bySemanticsLabel('Close camera'));
+    final card = tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(MayaFigure),
+            matching: find.byType(ClaySurface),
+          )
+          .first,
+    );
+    expect(card.overlaps(close), isFalse);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('R-6: fallback button calls picker and lands on review', (

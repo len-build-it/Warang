@@ -406,7 +406,7 @@ void main() {
           : WarangNeutrals.light;
       final clay = tester.widget<ClaySurface>(find.byType(ClaySurface));
       expect(clay.color, neutrals.surfaceRaised);
-      expect(clay.outline?.color, neutrals.boundary);
+      expect(clay.outline?.color, neutrals.ink);
       expect(clay.outline?.width, 2);
       expect(
         tester.widget<Text>(find.text('Everyday')).style?.color,

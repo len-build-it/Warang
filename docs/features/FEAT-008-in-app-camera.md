@@ -75,6 +75,9 @@ Out of scope:
 
 ### F4. Camera denied, restricted, or broken
 
+Each card shows a still Gala: glad when it asks, asleep when the camera is off, and dizzy when the camera did not start.
+The card stays below the Close button at every text size.
+
 - Denied once: card says "Warang can't use the camera yet." with "Allow camera" (asks again) and "Use my phone's camera".
 - Permanently denied or restricted: "Camera is off for Warang in your phone settings." with "Open settings" and "Use my phone's camera".
 - The camera fails to start or errors mid-use (no camera, busy in another app, CameraX error): "The camera didn't start." with "Try again" and "Use my phone's camera".

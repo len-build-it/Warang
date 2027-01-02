@@ -38,6 +38,7 @@ class WarangMapSurface extends StatefulWidget {
     this.moving,
     this.markedPlace,
     this.onClearMarkedPlace,
+    this.markedPlaceAsPin = false,
     this.onDirections,
     this.route,
     this.onUserPan,
@@ -79,6 +80,10 @@ class WarangMapSurface extends StatefulWidget {
   /// A place chosen from map search (FEAT-004 F1), shown as a stamp marker.
   final BookPlace? markedPlace;
   final VoidCallback? onClearMarkedPlace;
+
+  /// Shows [markedPlace] as a pin without its label, while the directions
+  /// card carries the name.
+  final bool markedPlaceAsPin;
 
   /// Called when the user taps Directions on the marked place (FEAT-005).
   final VoidCallback? onDirections;
@@ -315,10 +320,14 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
                 polylines: [
                   Polyline(
                     points: route.points,
-                    strokeWidth: 5,
+                    strokeWidth: 6,
                     color: WarangKeepsake.amber.fill,
-                    borderStrokeWidth: 1.5,
-                    borderColor: WarangNeutrals.of(context).boundary,
+                    // Ink in both themes: the amber needs a dark edge on
+                    // light land, and is its own contrast on dark land.
+                    borderStrokeWidth: 3,
+                    borderColor: WarangColors.lightInk,
+                    // Ends at the tip of the place pin, not below it.
+                    strokeCap: StrokeCap.butt,
                     pattern: route.isStraightLine
                         ? StrokePattern.dashed(segments: const [10, 8])
                         : const StrokePattern.solid(),
@@ -335,7 +344,15 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
               // Follows the camera, so the label can slide along its point.
               Builder(
                 builder: (context) => MarkerLayer(
-                  markers: [_placeMarker(place, MapCamera.of(context))],
+                  markers: [
+                    if (!widget.markedPlaceAsPin)
+                      _placeMarker(place, MapCamera.of(context))
+                    else ...[
+                      if (_isBlankUnder(place, MapCamera.of(context)))
+                        _placeNotice(place, MapCamera.of(context)),
+                      _placePin(place),
+                    ],
+                  ],
                 ),
               ),
             if (widget.dimmed)
@@ -566,11 +583,29 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
   double get _placeLabelScale =>
       MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.5);
 
-  /// The room a marked place's label takes above its point.
+  /// The room a marked place's label takes above its point. A route leaves
+  /// this room even while the place is a pin, because the label comes back
+  /// when the directions close.
   double get placeLabelHeight {
     final place = widget.markedPlace;
     final notice = place != null && _isBlankUnder(place, _mapController.camera);
     return (notice ? 108.0 : 82.0) * _placeLabelScale;
+  }
+
+  static const _labelEdge = 12.0;
+
+  /// Keeps something [width] wide, above [place], inside the map's sides.
+  /// -1 puts all of it left of the point, 1 puts it right.
+  Alignment _labelAlignment(BookPlace place, MapCamera camera, double width) {
+    final x = camera.latLngToScreenOffset(place.latLng).dx;
+    final left = (x - width / 2).clamp(
+      _labelEdge,
+      math.max(_labelEdge, camera.nonRotatedSize.width - width - _labelEdge),
+    );
+    return Alignment(
+      (2 * (left - x) / width + 1).clamp(-1.0, 1.0).toDouble(),
+      -1,
+    );
   }
 
   /// The marked place's label, centred above its point.
@@ -581,26 +616,15 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
     final category =
         PlaceCategories.byKey(place.category) ?? PlaceCategories.town;
     final neutrals = WarangNeutrals.of(context);
-    const edge = 12.0;
-    final viewWidth = camera.nonRotatedSize.width;
     final width = math.min(
       (296 * (1 + (_placeLabelScale - 1) * 0.25)).clamp(296.0, 356.0),
-      math.max(240.0, viewWidth - 2 * edge),
-    );
-    final x = camera.latLngToScreenOffset(place.latLng).dx;
-    final left = (x - width / 2).clamp(
-      edge,
-      math.max(edge, viewWidth - width - edge),
+      math.max(240.0, camera.nonRotatedSize.width - 2 * _labelEdge),
     );
     return Marker(
       point: place.latLng,
       width: width,
       height: placeLabelHeight,
-      // -1 puts the whole label left of its point, 1 puts it right.
-      alignment: Alignment(
-        (2 * (left - x) / width + 1).clamp(-1.0, 1.0).toDouble(),
-        -1,
-      ),
+      alignment: _labelAlignment(place, camera, width),
       // At the foot of its box, so it stays by its point at any text size.
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -661,18 +685,43 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
           ),
           if (_isBlankUnder(place, camera)) ...[
             const SizedBox(height: 4),
-            ClaySurface(
-              depth: ClayDepth.clay1,
-              borderRadius: BorderRadius.circular(WarangRadius.chip),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              child: Text(
-                'Map not saved here yet',
-                style: WarangType.caption.copyWith(color: neutrals.inkSoft),
-              ),
-            ),
+            const _NotSavedNotice(),
           ],
           const SizedBox(height: 10),
         ],
+      ),
+    );
+  }
+
+  /// The marked place as a pin whose tip is the point.
+  Marker _placePin(BookPlace place) => Marker(
+    point: place.latLng,
+    width: WarangPlacePin.width,
+    height: WarangPlacePin.height,
+    alignment: Alignment.topCenter,
+    child: Semantics(
+      label: 'Destination, ${place.name}',
+      excludeSemantics: true,
+      child: WarangPlacePin(
+        category: PlaceCategories.byKey(place.category) ?? PlaceCategories.town,
+      ),
+    ),
+  );
+
+  /// The notice above the place pin, which slides inwards as the label does.
+  Marker _placeNotice(BookPlace place, MapCamera camera) {
+    final width = math.min(
+      170 * _placeLabelScale,
+      camera.nonRotatedSize.width - 2 * _labelEdge,
+    );
+    return Marker(
+      point: place.latLng,
+      width: width,
+      height: WarangPlacePin.height + 30 * _placeLabelScale,
+      alignment: _labelAlignment(place, camera, width),
+      child: const Align(
+        alignment: Alignment.topCenter,
+        child: _NotSavedNotice(),
       ),
     );
   }
@@ -846,6 +895,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
             child: ExcludeSemantics(
               child: WarangPhotoPin(
                 file: snapshot.data,
+                loading: snapshot.connectionState != ConnectionState.done,
                 selected: selected,
                 ringColor: widget.tripRings[moment.tripId],
                 alignment: snapAlignment(
@@ -907,6 +957,7 @@ class WarangMapSurfaceState extends State<WarangMapSurface>
         future: _photoFile(moment),
         builder: (context, snapshot) => WarangPhotoPin(
           file: snapshot.data,
+          loading: snapshot.connectionState != ConnectionState.done,
           selected: true,
           ringColor: widget.tripRings[moment.tripId],
           alignment: snapAlignment(
@@ -1201,3 +1252,21 @@ List<double> mapColorMatrix(bool dark) => dark
         1,
         0,
       ];
+
+/// Says that the map under a marked place has no saved tiles.
+class _NotSavedNotice extends StatelessWidget {
+  const _NotSavedNotice();
+
+  @override
+  Widget build(BuildContext context) => ClaySurface(
+    depth: ClayDepth.clay1,
+    borderRadius: BorderRadius.circular(WarangRadius.chip),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    child: Text(
+      'Map not saved here yet',
+      style: WarangType.caption.copyWith(
+        color: WarangNeutrals.of(context).inkSoft,
+      ),
+    ),
+  );
+}

@@ -158,7 +158,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Fallback landscape icon is present
-      expect(find.byIcon(WarangGlyphs.photo.stroke), findsOneWidget);
+      expect(find.byType(AlbumSpot), findsOneWidget);
       expect(
         find.textContaining('Your moments from this trip will appear here.'),
         findsOneWidget,

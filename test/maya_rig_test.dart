@@ -190,6 +190,9 @@ void main() {
       MayaFigure.partsFor(MayaPose.binoculars),
       allOf(
         contains(MayaPartId.propBinoculars),
+        contains(MayaPartId.wingRaised),
+        isNot(contains(MayaPartId.leftWing)),
+        isNot(contains(MayaPartId.camera)),
         isNot(contains(MayaPartId.eyesHappy)),
       ),
     );

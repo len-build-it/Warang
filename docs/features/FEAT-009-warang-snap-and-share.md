@@ -91,7 +91,7 @@ Out of scope:
 ### F2. Reframe on review and save
 
 1. The frozen square develops into the framed 1:1 Warang snap on the review screen with `WarangMotion.slide` (cut under reduced motion), starting at `cropOffset = 0.0` (matching the viewfinder window).
-2. For non-square photos (such as 3:4 portrait or 4:3 landscape, from either the in-app camera or the `image_picker` fallback), a subtle Taglish hint below the frame tells the user they can drag to reframe.
+2. For non-square photos (such as 3:4 portrait or 4:3 landscape, from either the in-app camera or the `image_picker` fallback), a short hint below the frame tells the user they can drag to reframe.
 3. Dragging vertically on a portrait photo (or horizontally on a landscape photo) moves the image 1:1 with the finger inside the 1:1 frame, clamped strictly to the photo edges (`cropOffset` in `[-1.0, 1.0]`), with no zoom and no gesture fight against the surrounding scroll view.
 4. Tapping Retake resets `cropOffset` to `0.0`, deletes the temp file, and returns to the live viewfinder (or reopens `image_picker` when on the fallback path).
 5. Tapping Save stores the full orientation-baked original (up to 2000 px long edge), writes a cropped 600x600 square thumbnail for `cropOffset`, persists `cropOffset` on the `Photos` row, deletes the temp capture file, plays `mediumImpact`, shrinks the snap into its map pin, and returns to the map.
@@ -167,7 +167,7 @@ Every user-visible string avoids `"Polaroid"`, `"Instax"`, and `"passport"`.
 
 | Where | Copy | Semantic label / notes |
 | --- | --- | --- |
-| Review reframe hint | `I-drag para ayusin ang kuha` | Shown only when photo is non-square (`width != height`). |
+| Review reframe hint | `Drag the photo to adjust it` | Shown only when photo is non-square (`width != height`). |
 | Moment card share button | `I-share` | `Share this snap` |
 | Share sheet title | `I-share ang Warang snap` | Heading (`titleS`). |
 | Format chip: Feed | `Feed 4:5` | `Feed card, 4 by 5 framed snap` |

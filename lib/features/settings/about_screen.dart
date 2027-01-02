@@ -1,9 +1,23 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme/components.dart';
 import '../../app/theme/tokens.dart';
 import '../maya/maya_companion.dart';
+
+/// The map and place data's entry on the Licences page, which [main] adds.
+Stream<LicenseEntry> mapDataLicences() async* {
+  yield const LicenseEntryWithLineBreaks(
+    ['OpenStreetMap (map and places)'],
+    'Places and map © OpenStreetMap contributors.\n\n'
+    'Place data is available under the Open Database License (ODbL) 1.0: '
+    'openstreetmap.org/copyright and opendatacommons.org/licenses/odbl.\n\n'
+    'The place book in this app is built from that data with '
+    'tool/place_book, in the Warang source code.\n\n'
+    'Directions come from FOSSGIS OSRM (routing.openstreetmap.de).',
+  );
+}
 
 /// About Warang (S12), opened from the You sheet.
 class AboutScreen extends StatefulWidget {
@@ -85,14 +99,12 @@ class _AboutScreenState extends State<AboutScreen> {
               Padding(
                 padding: const EdgeInsets.only(left: 12),
                 child: Text(
-                  'Places and map © OpenStreetMap contributors.\n'
-                  'Place data is available under the ODbL '
-                  '(openstreetmap.org/copyright), built with tool/place_book.\n\n'
-                  'When you tap Directions, Warang sends only your start '
-                  'coordinate, destination coordinate, and travel mode '
-                  '(Walk or Drive) to FOSSGIS OSRM (routing.openstreetmap.de). '
-                  'No moments, photos, place names, or device identifiers '
-                  'are sent.',
+                  'Places and map © OpenStreetMap contributors\n'
+                  'openstreetmap.org/copyright\n\n'
+                  'When you tap Directions, Warang sends only the start point, '
+                  'the end point, and Walk or Drive to '
+                  'routing.openstreetmap.de. It never sends your moments, '
+                  'photos, or place names.',
                   textAlign: TextAlign.center,
                   style: WarangType.meta.copyWith(color: neutrals.inkFaint),
                 ),

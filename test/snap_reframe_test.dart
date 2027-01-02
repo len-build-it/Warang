@@ -110,7 +110,7 @@ void main() {
       expect(surfaceFinder, findsOneWidget);
       final surfaceSize = tester.getSize(surfaceFinder);
       expect(surfaceSize.width, closeTo(surfaceSize.height, 0.5));
-      expect(find.text('I-drag para ayusin ang kuha'), findsOneWidget);
+      expect(find.text('Drag the photo to adjust it'), findsOneWidget);
 
       // Drag downward to bring the top of the portrait photo into view (negative cropOffset).
       await tester.drag(surfaceFinder, const Offset(0, 60));
@@ -175,7 +175,7 @@ void main() {
       expect(surfaceFinder, findsOneWidget);
       final surfaceSize = tester.getSize(surfaceFinder);
       expect(surfaceSize.width, closeTo(surfaceSize.height, 0.5));
-      expect(find.text('I-drag para ayusin ang kuha'), findsOneWidget);
+      expect(find.text('Drag the photo to adjust it'), findsOneWidget);
 
       // Drag right on a landscape 4:3 fallback photo -> negative cropOffset.
       await tester.drag(surfaceFinder, const Offset(60, 0));

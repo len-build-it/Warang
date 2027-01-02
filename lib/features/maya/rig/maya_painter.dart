@@ -86,7 +86,8 @@ MayaPartId? mayaPartParent(MayaPartId id) => switch (id) {
   MayaPartId.propPartyHat => MayaPartId.head,
   MayaPartId.camera ||
   MayaPartId.propBag ||
-  MayaPartId.propPostcard => MayaPartId.leftWing,
+  MayaPartId.propPostcard ||
+  MayaPartId.propBinocularsHeld => MayaPartId.leftWing,
   _ => MayaPartId.body,
 };
 

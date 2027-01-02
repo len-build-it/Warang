@@ -130,7 +130,7 @@ abstract final class PlaceCategories {
   );
   static const transit = PlaceCategory(
     key: 'transit',
-    name: 'On the way',
+    name: 'Transport',
     glyph: WarangGlyphs.catTransit,
     toneKey: null,
     countsForStamps: false,

@@ -507,9 +507,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                   width: double.infinity,
                   height: double.infinity,
                   cacheWidth: photoCacheWidth > 0 ? photoCacheWidth : null,
-                  errorBuilder: (context, _, _) => const Center(
-                    child: WarangIcon(WarangGlyphs.photo, size: 36),
-                  ),
+                  errorBuilder: (_, _, _) => const AlbumSpot(),
                 ),
         );
         return GestureDetector(
@@ -649,7 +647,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 24),
                             child: Text(
-                              'I-drag para ayusin ang kuha',
+                              'Drag the photo to adjust it',
                               textAlign: TextAlign.center,
                               style: WarangType.meta.copyWith(
                                 color: neutrals.inkFaint,

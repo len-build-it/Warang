@@ -355,11 +355,7 @@ class _Fan extends StatelessWidget {
                 child: WarangPolaroid(
                   frame: const EdgeInsets.fromLTRB(5, 5, 5, 16),
                   rotationDegrees: places[index].$1,
-                  photo: MomentPhoto(
-                    moment: moment,
-                    photoStore: photoStore,
-                    glyphSize: 18,
-                  ),
+                  photo: MomentPhoto(moment: moment, photoStore: photoStore),
                 ),
               ),
             ),
@@ -422,6 +418,7 @@ class TripShelfCard extends StatelessWidget {
                   frame: const EdgeInsets.fromLTRB(6, 6, 6, 18),
                   photo: MomentPhoto(
                     moment: coverMoment(trip, moments),
+                    tone: tone,
                     photoStore: photoStore,
                   ),
                 ),

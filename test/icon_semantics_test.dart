@@ -230,10 +230,7 @@ void main() {
       // Map credit + Find a place pill.
       await tester.pumpWidget(host(const AppShell()));
       await settle(tester);
-      expect(
-        find.textContaining('Places and map © OpenStreetMap contributors'),
-        findsOneWidget,
-      );
+      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
       final pill = find.bySemanticsLabel('Find a place');
       expect(pill, findsOneWidget);
       expect(tester.getSize(pill).height, greaterThanOrEqualTo(48));
@@ -246,10 +243,18 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Place data is available under the ODbL'),
+        find.textContaining('openstreetmap.org/copyright'),
         findsOneWidget,
       );
-      expect(find.textContaining('tool/place_book'), findsOneWidget);
+      // The details are on the Licences page, not here.
+      expect(find.textContaining('tool/place_book'), findsNothing);
+      final licence = await tester.runAsync(
+        () async => (await mapDataLicences().single).paragraphs
+            .map((paragraph) => paragraph.text)
+            .join(' '),
+      );
+      expect(licence, contains('Open Database License (ODbL)'));
+      expect(licence, contains('tool/place_book'));
 
       // Stamp page place row target >= 48 dp and labelled.
       final stamp = CategoryStamp(

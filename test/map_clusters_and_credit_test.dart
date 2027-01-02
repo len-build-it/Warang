@@ -277,13 +277,16 @@ void main() {
       ) async {
         if (filled) await addNorth(tester, [0]);
         await open(tester, size: size, textScale: textScale);
+        expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+        expect(button.hitTestable(), findsOneWidget);
+        await tester.tap(button);
+        await settle(tester);
         expect(credit, findsOneWidget);
         expect(find.textContaining('Open Database License'), findsOneWidget);
         expect(
           find.textContaining('openstreetmap.org/copyright'),
           findsOneWidget,
         );
-        expect(button.hitTestable(), findsOneWidget);
 
         final card = tester.getRect(
           find.ancestor(of: credit, matching: find.byType(ClaySurface)).first,

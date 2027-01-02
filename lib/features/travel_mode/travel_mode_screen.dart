@@ -77,6 +77,9 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
   /// OpenStreetMap's credit must be seen without a tap. It may fold into
   /// its button after five seconds.
   bool _creditOpen = true;
+
+  /// The map opens with one short line; its button shows the licence too.
+  bool _creditDetails = false;
   Timer? _creditTimer;
 
   @override
@@ -123,7 +126,10 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
 
   void _toggleCredit() {
     _creditTimer?.cancel();
-    setState(() => _creditOpen = !_creditOpen);
+    setState(() {
+      _creditOpen = !_creditOpen || !_creditDetails;
+      _creditDetails = true;
+    });
   }
 
   @override
@@ -465,6 +471,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                     ? null
                     : () => unawaited(_directions.request(_markedPlace!)),
                 route: _directions.state.route,
+                markedPlaceAsPin: _directions.state.isActive,
                 onUserPan: () {
                   if (_pendingPlacementPlace != null) {
                     setState(() => _pendingPlacementPlace = null);
@@ -559,7 +566,7 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                       AnimatedSwitcher(
                         duration: WarangMotion.fade,
                         child: _creditOpen
-                            ? const _MapCredit()
+                            ? _MapCredit(details: _creditDetails)
                             : const SizedBox.shrink(),
                       ),
                       const SizedBox(height: 12),
@@ -581,16 +588,23 @@ class TravelModeScreenState extends ConsumerState<TravelModeScreen> {
                   left: 16,
                   right: 16,
                   bottom: WarangLayout.mapControlsClearance(context),
-                  child: KeyedSubtree(
-                    key: _directionsCardKey,
-                    child: DirectionsCard(
-                      state: _directions.state,
-                      onModeChanged: (mode) =>
-                          unawaited(_directions.switchMode(mode)),
-                      onRetry: () => unawaited(_directions.retry()),
-                      onOpenLocationSettings: () =>
-                          unawaited(Geolocator.openLocationSettings()),
-                      onClose: _directions.clear,
+                  // A ticket, not a banner, on wide screens.
+                  child: Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: KeyedSubtree(
+                        key: _directionsCardKey,
+                        child: DirectionsCard(
+                          state: _directions.state,
+                          onModeChanged: (mode) =>
+                              unawaited(_directions.switchMode(mode)),
+                          onRetry: () => unawaited(_directions.retry()),
+                          onOpenLocationSettings: () =>
+                              unawaited(Geolocator.openLocationSettings()),
+                          onClose: _directions.clear,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -981,10 +995,13 @@ class _MapButton extends StatelessWidget {
 }
 
 /// The map's credit (T17.7), worded as the OpenStreetMap attribution
-/// guideline asks: the source, the licence, and where to read it. It is
-/// printed rather than linked, because the app has no way to open links.
+/// guideline asks. One short line names the source when the map opens; with
+/// [details] it adds the licence and where to read it, printed rather than
+/// linked, because the app has no way to open links.
 class _MapCredit extends StatelessWidget {
-  const _MapCredit();
+  const _MapCredit({required this.details});
+
+  final bool details;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -992,8 +1009,10 @@ class _MapCredit extends StatelessWidget {
       borderRadius: BorderRadius.circular(WarangRadius.chip),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child: Text(
-        'Places and map © OpenStreetMap contributors\n'
-        'Open Database License, openstreetmap.org/copyright',
+        details
+            ? 'Places and map © OpenStreetMap contributors\n'
+                  'Open Database License, openstreetmap.org/copyright'
+            : '© OpenStreetMap contributors',
         style: WarangType.caption.copyWith(
           color: WarangNeutrals.of(context).inkSoft,
           height: 1.15,
@@ -1169,6 +1188,7 @@ class _MomentCardState extends State<MomentCard> {
                     photoStore: widget.photoStore,
                     onPlaceOnMap: widget.onPlaceOnMap,
                     town: widget.town,
+                    tone: _tripTone(widget.repository, moment.tripId),
                   ),
                 ),
               ),

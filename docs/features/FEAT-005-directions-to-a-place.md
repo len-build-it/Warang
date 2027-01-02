@@ -58,7 +58,7 @@ Non-goals:
 4. The app reads the current location once.
    While it works, a summary card rises from the bottom with "Finding a route" and a calm spinner.
 5. The route line draws from the user's position to the place, and the camera fits the whole route with the FEAT-003 map spring (a jump under reduced motion).
-6. The summary card shows the mode toggle (Walk, Drive), the distance, the rough time, and a source line: "Route online from OpenStreetMap (OSRM)".
+6. The summary card shows the mode toggle (Walk, Drive), the distance, the rough time, and a source line: "Route © OpenStreetMap (OSRM)".
 7. Switching mode requests that mode's route and replaces the line.
 8. Closing the card, closing the place marker, or tapping the map elsewhere removes the line and the card.
 
@@ -81,7 +81,7 @@ Non-goals:
 | REQ-002 | A route request happens only on a user action. | A test with a fake route source counts zero requests after marking a place, panning, and zooming; one request after tapping Directions; one more after switching mode. |
 | REQ-003 | The request carries only two coordinates and the mode. | A test captures the outgoing URL and headers: the path holds exactly two `lon,lat` pairs and the mode profile; the query holds only the fixed route options in D-1; headers hold only the User-Agent and standard HTTP headers. |
 | REQ-004 | A road route draws as a solid line and the camera fits it. | With a fake route of known geometry, the map shows a polyline with those points and the camera bounds contain every point. |
-| REQ-005 | The summary shows distance, time, mode, and source. | For a 2,430 m, 1,860 s route the card shows "2.4 km" and "31 min" and "Route online from OpenStreetMap (OSRM)". |
+| REQ-005 | The summary shows distance, time, mode, and source. | For a 2,430 m, 1,860 s route the card shows "2.4 km" and "31 min" and "Route © OpenStreetMap (OSRM)". |
 | REQ-006 | Walk and Drive both work. | Each mode sends its own profile path from D-1 and shows the returned route. |
 | REQ-007 | Offline or failure falls back to a labelled straight line. | With the fake source throwing a socket error, a 429, a 5xx, or timing out after 10 s, the map shows a dashed two-point line and the card shows "Straight line, not a road route" with the haversine distance and Try again. |
 | REQ-008 | No road route falls back with its own message. | With the service answering `NoRoute`, the card shows "No road route found. Straight line shown." |
@@ -122,7 +122,12 @@ User-Agent: `Warang/<app version> (ph.warang.app)`, the same identity the tile l
 ### D-3. Map layers
 
 The route draws in a polyline layer above the tiles and below every marker, so pins and the place marker stay on top.
-Road route: solid, 5 dp, in the amber keepsake tone with a 1.5 dp `boundary` outline for contrast on both map filters.
+Road route: solid, 6 dp, in the amber keepsake tone with an ink outline for contrast on both map filters.
+The summary card is a paper ticket (Len, 2027-01-01): the place, the modes, and the source on the left, and the time and distance on the stub.
+It is at most 480 wide.
+Above 140% text the ticket has no stub, and the time and distance are a line under the name.
+While the card is open, the marker's label is hidden, because the card carries the name, and a pin in the category's colour marks the place.
+Closing the card brings the label back.
 Straight-line fallback: the same colour, dashed.
 The current-location dot stays as it is.
 

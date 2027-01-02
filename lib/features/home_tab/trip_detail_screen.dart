@@ -195,6 +195,7 @@ class _TripDetailView extends StatelessWidget {
                                   rotationDegrees: -2,
                                   photo: MomentPhoto(
                                     moment: coverMoment(trip, moments),
+                                    tone: tone,
                                     photoStore: photoStore,
                                   ),
                                 ),
@@ -299,6 +300,7 @@ class _TripDetailView extends StatelessWidget {
                               ? _MomentPrint(
                                   moment: moments[row * 2 + column],
                                   photoStore: photoStore,
+                                  tone: tone,
                                   onTap: () =>
                                       onOpenMoment(moments[row * 2 + column]),
                                 )
@@ -328,11 +330,13 @@ class _MomentPrint extends StatelessWidget {
   const _MomentPrint({
     required this.moment,
     required this.photoStore,
+    required this.tone,
     required this.onTap,
   });
 
   final Moment moment;
   final PhotoStore photoStore;
+  final KeepsakeTone? tone;
   final VoidCallback onTap;
 
   @override
@@ -355,7 +359,11 @@ class _MomentPrint extends StatelessWidget {
                 ? WarangType.hand.copyWith(color: WarangPaper.ink)
                 : WarangType.meta.copyWith(color: WarangPaper.inkSoft),
             caption: label,
-            photo: MomentPhoto(moment: moment, photoStore: photoStore),
+            photo: MomentPhoto(
+              moment: moment,
+              photoStore: photoStore,
+              tone: tone,
+            ),
           ),
           if (category != null)
             Positioned(

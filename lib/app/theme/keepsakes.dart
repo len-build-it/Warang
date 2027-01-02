@@ -549,7 +549,7 @@ class WarangTicket extends StatelessWidget {
       label: '$title, $detail, $days $word',
       excludeSemantics: true,
       child: CustomPaint(
-        painter: _TicketPainter(
+        painter: WarangTicketPainter(
           paper: WarangPaper.of(context),
           stripe: tone.fill,
           stub: _stub,
@@ -611,41 +611,76 @@ class WarangTicket extends StatelessWidget {
   }
 }
 
-class _TicketPainter extends CustomPainter {
-  const _TicketPainter({
+/// The ticket's paper: a stripe on the left, a stub on the right, and a
+/// notch and a dotted tear line between them.
+class WarangTicketPainter extends CustomPainter {
+  const WarangTicketPainter({
     required this.paper,
     required this.stripe,
     required this.stub,
+    this.corner = 0,
+    this.notch = 7,
+    this.lifted = false,
   });
 
   final Color paper;
   final Color stripe;
+
+  /// The stub's width; 0 draws a ticket without a stub.
   final double stub;
 
-  static const _notch = 7.0;
+  /// The radius of the outer corners.
+  final double corner;
+  final double notch;
+
+  /// Draws a shadow, for a ticket that lies over the map.
+  final bool lifted;
 
   @override
   void paint(Canvas canvas, Size size) {
     final tear = size.width - stub;
-    const notch = Radius.circular(_notch);
-    final shape = Path()
-      ..lineTo(tear - _notch, 0)
-      ..arcToPoint(Offset(tear + _notch, 0), radius: notch, clockwise: false)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height)
-      ..lineTo(tear + _notch, size.height)
-      ..arcToPoint(
-        Offset(tear - _notch, size.height),
-        radius: notch,
-        clockwise: false,
-      )
-      ..lineTo(0, size.height)
+    final bite = Radius.circular(notch);
+    final round = Radius.circular(corner);
+    final shape = Path()..moveTo(corner, 0);
+    if (stub > 0) {
+      shape
+        ..lineTo(tear - notch, 0)
+        ..arcToPoint(Offset(tear + notch, 0), radius: bite, clockwise: false);
+    }
+    shape
+      ..lineTo(size.width - corner, 0)
+      ..arcToPoint(Offset(size.width, corner), radius: round)
+      ..lineTo(size.width, size.height - corner)
+      ..arcToPoint(Offset(size.width - corner, size.height), radius: round);
+    if (stub > 0) {
+      shape
+        ..lineTo(tear + notch, size.height)
+        ..arcToPoint(
+          Offset(tear - notch, size.height),
+          radius: bite,
+          clockwise: false,
+        );
+    }
+    shape
+      ..lineTo(corner, size.height)
+      ..arcToPoint(Offset(0, size.height - corner), radius: round)
+      ..lineTo(0, corner)
+      ..arcToPoint(Offset(corner, 0), radius: round)
       ..close();
-    canvas.drawPath(shape, Paint()..color = paper);
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, 13, size.height),
-      Paint()..color = stripe,
-    );
+    if (lifted) {
+      canvas.drawPath(
+        shape.shift(const Offset(0, 5)),
+        Paint()
+          ..color = const Color(0x40000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+      );
+    }
+    canvas
+      ..drawPath(shape, Paint()..color = paper)
+      ..save()
+      ..clipPath(shape)
+      ..drawRect(Rect.fromLTWH(0, 0, 13, size.height), Paint()..color = stripe)
+      ..restore();
     final line = Paint()
       ..color = WarangPaper.ink
       ..style = PaintingStyle.stroke
@@ -653,14 +688,20 @@ class _TicketPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.8;
     canvas.drawPath(shape, line);
-    for (var y = _notch + 6; y < size.height - _notch - 4; y += 6) {
+    if (stub <= 0) return;
+    for (var y = notch + 6; y < size.height - notch - 4; y += 6) {
       canvas.drawLine(Offset(tear, y), Offset(tear, y + .1), line);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _TicketPainter old) =>
-      old.paper != paper || old.stripe != stripe || old.stub != stub;
+  bool shouldRepaint(covariant WarangTicketPainter old) =>
+      old.paper != paper ||
+      old.stripe != stripe ||
+      old.stub != stub ||
+      old.corner != corner ||
+      old.notch != notch ||
+      old.lifted != lifted;
 }
 
 // ----------------------------------------------------------- flat cards

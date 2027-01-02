@@ -216,6 +216,15 @@ void main() {
           ),
           findsOneWidget,
         );
+        // Selected keeps the light tint; a solid red-pink looked like an error.
+        final chip = tester.widget<ClaySurface>(
+          find.descendant(
+            of: find.widgetWithText(WarangChip, 'Boracay'),
+            matching: find.byType(ClaySurface),
+          ),
+        );
+        expect(chip.color, WarangKeepsake.dagat.tint(brightness));
+        expect(chip.outline?.width, 2);
         expect(
           tester.getSemantics(find.text('Boracay')),
           isSemantics(isSelected: true),

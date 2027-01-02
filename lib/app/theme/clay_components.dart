@@ -409,10 +409,9 @@ class _WarangFieldState extends State<WarangField> with WidgetsBindingObserver {
 
 // ------------------------------------------------------------------ C7
 
-/// C7 chip: a flat paper tab in a keepsake tint; selected turns the solid
-/// colour, rises to `clay1`, and shows an `ink` label and a check mark. A null [tone] is the neutral chip
-/// used for Everyday: it has no solid colour, so selected adds a 2 px
-/// `boundary` outline instead.
+/// C7 chip: a flat paper tab in a keepsake tint. Selected keeps the tint and
+/// adds a 2 px `ink` outline, an `ink` label, and a check mark. A null [tone]
+/// is the neutral chip, used for Everyday.
 class WarangChip extends StatelessWidget {
   const WarangChip({
     super.key,
@@ -434,22 +433,18 @@ class WarangChip extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final neutrals = WarangNeutrals.of(context);
     final tone = this.tone;
-    final fill = tone == null
-        ? neutrals.surfaceRaised
-        : (selected ? tone.fill : tone.tint(brightness));
-    final ink = tone == null
-        ? (selected ? neutrals.ink : neutrals.inkSoft)
-        : (selected ? WarangColors.lightInk : tone.text(brightness));
+    final fill = tone?.tint(brightness) ?? neutrals.surfaceRaised;
+    final ink = selected
+        ? neutrals.ink
+        : tone?.text(brightness) ?? neutrals.inkSoft;
+    final edge = tone?.text(brightness).withValues(alpha: .28);
     Widget surface(double press) => ClaySurface(
       depth: selected ? ClayDepth.clay1 : ClayDepth.flat,
       press: press,
       color: fill,
-      tone: selected ? tone : null,
-      outline: tone == null
-          ? BorderSide(color: neutrals.boundary, width: selected ? 2 : 1)
-          : selected
-          ? null
-          : BorderSide(color: tone.text(brightness).withValues(alpha: .28)),
+      outline: selected
+          ? BorderSide(color: neutrals.ink, width: 2)
+          : BorderSide(color: edge ?? neutrals.boundary),
       borderRadius: BorderRadius.circular(WarangRadius.chip),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 36),
@@ -913,4 +908,81 @@ class CategoryDisc extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A chosen place on the map: a round pin in its category's colour, whose
+/// tip is the point.
+class WarangPlacePin extends StatelessWidget {
+  const WarangPlacePin({super.key, required this.category});
+
+  final PlaceCategory category;
+
+  static const width = 48.0;
+  static const height = 59.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tone = category.tone;
+    final fill = tone?.fill ?? WarangNeutrals.of(context).ink;
+    final ink = tone != null || dark
+        ? WarangColors.lightInk
+        : WarangColors.lightSurface;
+    return CustomPaint(
+      painter: _PlacePinPainter(
+        fill: fill,
+        rim: dark ? WarangColors.darkSurface : WarangColors.lightSurface,
+      ),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: height - width),
+          child: Center(
+            child: WarangIcon(
+              category.glyph,
+              size: 26,
+              color: ink,
+              fillColor: ink.withValues(alpha: .22),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlacePinPainter extends CustomPainter {
+  const _PlacePinPainter({required this.fill, required this.rim});
+
+  final Color fill;
+  final Color rim;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = Path.combine(
+      PathOperation.union,
+      Path()..addOval(const Rect.fromLTWH(3, 3, 42, 42)),
+      Path()
+        ..moveTo(13, 40)
+        ..lineTo(24, 56)
+        ..lineTo(35, 40)
+        ..close(),
+    );
+    canvas
+      ..drawShadow(shape, Colors.black, 4, false)
+      ..drawPath(
+        shape,
+        Paint()
+          ..color = rim
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(shape, Paint()..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlacePinPainter old) =>
+      old.fill != fill || old.rim != rim;
 }

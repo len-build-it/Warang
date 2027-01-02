@@ -1,8 +1,8 @@
 # FEAT-003: Clay keepsake redesign
 
 Created: 2026-11-21T20:40:00+08:00
-Updated: 2026-12-26T17:20:00+08:00
-Revision: 3
+Updated: 2027-01-01T22:30:00+08:00
+Revision: 4
 Status: Approved - plan approved, not started
 
 ## Purpose and success
@@ -228,7 +228,7 @@ No runtime SVG package is added.
 | `news` | `article`, `article_outlined`, `auto_stories_outlined` | Postcard with a stamp |
 | `search` | `search` | Magnifier |
 | `searchEmpty` | `search_off_outlined` | Magnifier with a feather |
-| `capture` | `photo_camera_outlined`, `camera_alt_outlined` | Kept as the existing aperture ring |
+| `capture` | `photo_camera_outlined`, `camera_alt_outlined` | Kept as the aperture ring in the icon font; the capture button and the opening camera show Gala's silver camera (C2) |
 | `recenter` | `gps_fixed`, `near_me_outlined` | Small compass |
 | `back` | `arrow_back` | Rounded arrow |
 | `close` | `close`, `clear` | Rounded cross |
@@ -286,7 +286,8 @@ Every component is built once under `lib/app/theme/` and reused.
 ### C2. Capture button
 
 - 76 diameter amber clay disc at `clay3`, with a 4 px `surface` ring drawn as an outer spread, as today.
-- The aperture glyph (30 diameter, 2.5 px `ink` ring) looks pressed into the surface: it has an `inset` shade inside the ring.
+- Gala's silver camera (54 wide, ink outlines, leaning a little to the left) is drawn on the disc.
+  Len chose it on 2027-01-01 in place of the aperture ring, which did not read as a camera.
 - Press: `press`, plus `lightImpact`. Release: the camera opens at once, and the button plays `release` underneath.
 - Semantic label: "Capture a moment".
 
@@ -348,6 +349,10 @@ Each job now has its own shape, in `lib/app/theme/keepsakes.dart`:
 - The photo sits inside with 3 px corners and no depth effects.
 - The caption is written on the bottom strip in `handL` ink, two lines at most with an ellipsis.
 - An optional postmark sits at the end of the bottom strip. Nothing covers the photo.
+
+A polaroid without a photo shows an empty album page (Len, 2027-01-01): photo corners in the trip colour, or amber without a trip, and a pencil sketch of an island.
+Below 56 only the corners show, and a round map pin shows only the sketch.
+While a photo loads, the page is plain, so the sketch never flashes before a photo.
 
 ### C9. Sheet
 
@@ -459,7 +464,7 @@ Both themes are required for every screen.
 
 - A dock tab. Title "Search" in `displayL`, then a pill-shaped C5 field that is focused on open.
 - Results are rows with a 56 polaroid thumbnail, caption in `titleS`, and place and date in `meta`, appearing in a 30 ms stagger.
-- No results: the maya with binoculars and "Nothing here yet, try another word" in `hand`.
+- No results: the maya lowers the binoculars, with "Nothing here yet, try another word" in `hand`.
 
 ### S10. News
 
@@ -500,7 +505,8 @@ The artwork itself needs an illustrator or Len (see D-2).
 | Milestone toast | 48 | Cheer |
 | Settings footer, About | 40 and 120 | Sitting |
 
-The maya never appears on the map, over a photo, or on the capture screen.
+The maya never appears on the map, over a photo, or on the live capture screen.
+One exception (UI review 2, 2027-01-01): the camera message cards show a still maya, because there is no photo and no viewfinder behind them.
 
 ### M3. Touch
 

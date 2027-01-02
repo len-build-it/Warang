@@ -693,8 +693,8 @@ class MayaCompanionState extends State<MayaCompanion>
 
 /// The maya drawn in one pose from its traced parts (FEAT-006 REQ-001).
 /// A pose's prop is held or worn: the bag and the postcard take the
-/// camera's place, the binoculars cover the eyes, and the hats sit on the
-/// head.
+/// camera's place, one wing lifts the binoculars to the eyes, and the hats
+/// sit on the head.
 class MayaFigure extends StatelessWidget {
   const MayaFigure({
     super.key,
@@ -731,10 +731,11 @@ class MayaFigure extends StatelessWidget {
     };
     final holdsProp =
         prop == MayaPartId.propBag || prop == MayaPartId.propPostcard;
+    final looks = prop == MayaPartId.propBinoculars;
     return {
       MayaPartId.tail,
-      if (!holdsProp) MayaPartId.camera,
-      MayaPartId.leftWing,
+      if (!holdsProp && !looks) MayaPartId.camera,
+      if (looks) MayaPartId.wingRaised else MayaPartId.leftWing,
       MayaPartId.body,
       MayaPartId.belly,
       MayaPartId.bellyW,

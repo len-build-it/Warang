@@ -45,9 +45,12 @@ enum MayaZone {
         MayaPainter.partContains(MayaPartId.rightWing, artPoint, pose: pose)) {
       return MayaZone.rightWing;
     }
-    if (parts.contains(MayaPartId.leftWing) &&
-        MayaPainter.partContains(MayaPartId.leftWing, artPoint, pose: pose)) {
-      return MayaZone.leftWing;
+    // The left wing is drawn folded while it lifts the binoculars.
+    for (final wing in const [MayaPartId.leftWing, MayaPartId.wingRaised]) {
+      if (parts.contains(wing) &&
+          MayaPainter.partContains(wing, artPoint, pose: pose)) {
+        return MayaZone.leftWing;
+      }
     }
     if ((parts.contains(MayaPartId.belly) &&
             MayaPainter.partContains(MayaPartId.belly, artPoint, pose: pose)) ||
